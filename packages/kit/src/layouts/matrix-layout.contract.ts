@@ -3,14 +3,7 @@ import type { FieldProblem } from '@deckster/engine/layout';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  RevealField,
-  textField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, RevealField, textField } from '#layout-fields.ts';
 
 /**
  * The fewest items a matrix places: fewer is a sentence, not a map.
@@ -199,6 +192,7 @@ export function matrixProblems(items: readonly MatrixItemEntry[]): FieldProblem[
  */
 export const matrixLayoutContract = defineLayoutContract({
   name: 'matrix',
+  role: 'content',
   description:
     'A two-by-two map: two axes that cross at the centre, a label at each end of each axis, an ' +
     'optional caption in each quadrant, and three to ten items placed by judgement on a square ' +
@@ -237,7 +231,6 @@ export const matrixLayoutContract = defineLayoutContract({
       }),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -259,7 +252,6 @@ export const matrixLayoutContract = defineLayoutContract({
     reveal:
       'Write `reveal: true` to show the axes first, then the other items, then the item marked ' +
       '`us` with the note, or leave it out to show the whole map at once.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => matrixProblems(frontmatter.items),
   title: { required: true, maxChars: MATRIX_TITLE_MAX_CHARS },

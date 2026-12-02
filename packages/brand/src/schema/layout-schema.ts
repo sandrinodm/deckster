@@ -1,3 +1,4 @@
+import { SlideRole } from '@deckster/engine/chrome-config';
 import { SLOT_NAME_PATTERN } from '@deckster/engine/slots';
 import { Schema } from 'effect';
 
@@ -163,14 +164,26 @@ const BrandLayoutTitle = Schema.Struct({
 });
 
 /**
+ * Validates the normal names in a brand layout's chrome map.
+ */
+const isChromeName = Schema.is(KebabName('chrome item name', 'classification'));
+
+/**
+ * A named item, with an alias for legacy page-number layouts.
+ */
+const LayoutChromeName = Schema.String.check(
+  Schema.makeFilter((name) => name === 'pageNumber' || isChromeName(name), {
+    message: 'Expected a kebab-case chrome item name',
+  }),
+);
+
+/**
  * Which chrome a layout keeps, hides or moves.
  */
-const BrandLayoutChrome = Schema.Struct({
-  pageNumber: Schema.optionalKey(Schema.Union([Schema.Boolean, LayoutBoxSchema])),
-  footer: Schema.optionalKey(Schema.Boolean),
-  progress: Schema.optionalKey(Schema.Boolean),
-  logo: Schema.optionalKey(Schema.Boolean),
-});
+const BrandLayoutChrome = Schema.Record(
+  LayoutChromeName,
+  Schema.Union([Schema.Boolean, LayoutBoxSchema]),
+);
 
 /**
  * How much a slot holds before the slide is too full.
@@ -235,6 +248,7 @@ export const BrandLayoutSpec = Schema.Struct({
   background: Schema.optionalKey(LayoutBackground),
   layers: Schema.optionalKey(Schema.Literals(['replace', 'over'])),
   chrome: Schema.optionalKey(BrandLayoutChrome),
+  role: Schema.optionalKey(SlideRole),
   fields: Schema.optionalKey(Schema.Array(FieldName)),
   budget: Schema.optionalKey(Schema.Record(SlotName, SlotBudget)),
   source: Schema.optionalKey(LayoutSource),

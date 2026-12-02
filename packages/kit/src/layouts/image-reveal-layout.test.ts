@@ -29,6 +29,7 @@ function decode(fields: Record<string, unknown>): unknown {
 
 describe('the image-reveal layout contract', () => {
   it('defaults to a gradient cover that docks to a default footer bar with cover fit and no chrome', () => {
+    expect(imageRevealLayoutContract.defaultChrome).toBe(false);
     expect(imageRevealLayoutContract.surface).toBe('gradient');
     expect(imageRevealLayoutContract.title?.required).toBe(true);
     expect(imageRevealLayoutContract.slots['media']?.required).toBe(true);
@@ -37,7 +38,6 @@ describe('the image-reveal layout contract', () => {
       align: 'left',
       barSurface: 'default',
       fit: 'cover',
-      chrome: false,
     });
   });
 

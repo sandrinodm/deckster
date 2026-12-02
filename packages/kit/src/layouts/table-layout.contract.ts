@@ -2,7 +2,7 @@ import { deckCommand } from '@deckster/engine/command';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 
 /**
  * The longest table title, in characters: two lines at the smallest fit step.
@@ -34,6 +34,7 @@ const TableHighlight = Schema.Struct({
  */
 export const tableLayoutContract = defineLayoutContract({
   name: 'table',
+  role: 'content',
   description:
     'A title that states the takeaway over one table of exact values, written as a Markdown ' +
     'table or the kit <Table> (`' +
@@ -53,7 +54,6 @@ export const tableLayoutContract = defineLayoutContract({
     numbers: Schema.Literals(['right', 'left']).pipe(
       Schema.withDecodingDefaultKey(Effect.succeed<'right' | 'left'>('right')),
     ),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -63,7 +63,6 @@ export const tableLayoutContract = defineLayoutContract({
     numbers:
       'Leave it out to align columns of numbers right, or write `numbers: left` to keep every ' +
       'column as the table writes it.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: TABLE_TITLE_MAX_CHARS },
   slots: {

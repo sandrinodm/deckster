@@ -210,16 +210,15 @@ export function checkBoxBounds(box: LayoutBox): BoxBoundProblem[] {
  * @param path - Its path.
  */
 function boxProblems(layout: BrandLayoutSpec, path: string): BrandProblem[] {
-  const pageNumber = layout.chrome?.pageNumber;
   const boxes: { path: string; box: LayoutBox }[] = [
     ...(layout.title === false ? [] : [{ path: `${path}.title.box`, box: layout.title.box }]),
     ...layout.regions.map((region, index) => ({
       path: `${path}.regions[${index}].box`,
       box: region.box,
     })),
-    ...(typeof pageNumber === 'object'
-      ? [{ path: `${path}.chrome.pageNumber`, box: pageNumber }]
-      : []),
+    ...Object.entries(layout.chrome ?? {}).flatMap(([name, box]) =>
+      typeof box === 'object' ? [{ path: `${path}.chrome.${name}`, box }] : [],
+    ),
   ];
   return boxes.flatMap(({ path: boxPath, box }) =>
     checkBoxBounds(box).map(({ message, fix }) => ({ path: boxPath, message, fix })),

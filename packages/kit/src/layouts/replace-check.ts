@@ -9,6 +9,7 @@ import type {
 
 import { deckCommand } from '@deckster/engine/command';
 import { SlideFrontmatter } from '@deckster/engine/frontmatter';
+import { checkLayoutFields } from '@deckster/engine/layout';
 import { BODY_SLOT } from '@deckster/engine/slots';
 import { Cause, Exit, Option, Result, Schema, SchemaIssue } from 'effect';
 
@@ -106,6 +107,7 @@ export function checkReplacement(
       ...slotProblems(original, replacement),
       ...sampleProblems(original, replacement),
       ...titleProblems(original, replacement),
+      ...roleProblems(original, replacement),
     ],
     warnings: pptxWarnings(original, replacement),
     notes: [
@@ -114,6 +116,38 @@ export function checkReplacement(
       ...titleNotes(original, replacement),
     ],
   };
+}
+
+/**
+ * Reads the replacement role. Code layouts declaring the legacy chrome field inherit the original
+ * role when they omit one, so ejected layouts can be upgraded without source edits.
+ */
+export function replacementRole(
+  original: AnyLayoutContract,
+  replacement: AnyLayoutContract,
+): NonNullable<AnyLayoutContract['role']> {
+  const inherits = Object.hasOwn(replacement.schema.fields, 'chrome');
+  return replacement.role ?? (inherits ? original.role : undefined) ?? 'content';
+}
+
+/**
+ * Checks that replacing a layout leaves its slides in the same role.
+ */
+function roleProblems(
+  original: AnyLayoutContract,
+  replacement: AnyLayoutContract,
+): ReplacementProblem[] {
+  const role = original.role ?? 'content';
+  if (replacementRole(original, replacement) === role) {
+    return [];
+  }
+
+  return [
+    {
+      message: `The replacement changes the layout's slide role from "${role}".`,
+      fix: `Set the replacement's role to "${role}".`,
+    },
+  ];
 }
 
 /**
@@ -544,7 +578,7 @@ type ChecksRun =
 function runChecks(contract: AnyLayoutContract, frontmatter: Record<string, unknown>): ChecksRun {
   let returned: unknown;
   try {
-    returned = contract.checks?.(frontmatter) ?? [];
+    returned = checkLayoutFields(contract, frontmatter);
   } catch (error) {
     return {
       ok: false,
@@ -911,6 +945,7 @@ function decodeSlide(
     const schema: Schema.Decoder<Record<string, unknown>> = Schema.Struct({
       ...SlideFrontmatter.fields,
       ...contract.schema.fields,
+      chrome: SlideFrontmatter.fields.chrome,
     }) as never;
     decoded = Schema.decodeUnknownExit(schema, { onExcessProperty: 'error' })({
       ...frontmatter,

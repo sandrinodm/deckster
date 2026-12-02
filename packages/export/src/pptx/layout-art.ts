@@ -30,8 +30,8 @@ export type LayoutArt = {
 };
 
 /**
- * What the slides of one brand layout on one surface share: the art and the chrome the layout part
- * draws.
+ * What the slides of one brand layout, surface and role share: the art and the chrome the layout
+ * part draws.
  */
 export type LayoutSource = {
   /**
@@ -86,8 +86,8 @@ export function layoutArtItems(slide: PptxSlideInput, brand: BrandTokens): PlanI
 }
 
 /**
- * What the slides of a brand layout on a surface share: the art the most of them draw and the
- * chrome the most of them show, each from the first slide that has it.
+ * What the slides of a brand layout on a surface and role share: the art the most of them draw and
+ * the chrome the most of them show, each from the first slide that has it.
  *
  * @param slides - The slides on the layout and surface, in order.
  * @param brand - The brand.
@@ -161,7 +161,9 @@ export function layoutArtCount(
 ): number {
   const own = slides.filter(
     (other) =>
-      other.scene.layout === slide.scene.layout && other.scene.surface === slide.scene.surface,
+      other.scene.layout === slide.scene.layout &&
+      other.scene.surface === slide.scene.surface &&
+      other.scene.role === slide.scene.role,
   );
   const source = layoutSource(own, brand, mode);
   return showsLayoutArt(slide, source) ? (source.art?.items.length ?? 0) : 0;

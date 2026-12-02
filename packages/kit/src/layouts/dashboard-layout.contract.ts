@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   DATA_HINT,
   DataField,
   EYEBROW_HINT,
@@ -55,6 +53,7 @@ export type DashboardPanelEntry = typeof DashboardPanel.Type;
  */
 export const dashboardLayoutContract = defineLayoutContract({
   name: 'dashboard',
+  role: 'content',
   description:
     'Two to four small charts or number components under one takeaway title: two side by side, ' +
     'three in a row, or four in a two-by-two grid. List each short heading in `panels:` and put ' +
@@ -81,7 +80,6 @@ export const dashboardLayoutContract = defineLayoutContract({
     ),
     data: DataField,
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -96,7 +94,6 @@ export const dashboardLayoutContract = defineLayoutContract({
     reveal:
       `${REVEAL_HINT} Headings and rules stay visible; only plots reveal, ` +
       'with the source always visible.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: DASHBOARD_TITLE_MAX_CHARS },
   slots: {

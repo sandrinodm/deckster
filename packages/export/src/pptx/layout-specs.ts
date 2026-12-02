@@ -5,6 +5,7 @@ import type {
   PptxPlaceholder,
   PptxPlaceholderKind,
   PptxPlaceholderSource,
+  SlideRole,
 } from '@deckster/engine/layout';
 
 import type { ExportMode } from '#plan/plan-scene.ts';
@@ -127,6 +128,11 @@ export type LayoutSpec = {
   name: string;
 
   /**
+   * The role of the slides sharing this layout part.
+   */
+  role: SlideRole;
+
+  /**
    * The name the PowerPoint layout shows: the label of a brand layout that has one, else `null` for
    * the deck layout's name.
    */
@@ -235,21 +241,74 @@ export function masterSpecs(
     const chromeSets = onSurface.map((slide) => slideChrome(slide));
     const chrome = commonChrome(chromeSets);
     const slideNumber = slideNumberSpec(chrome, theme, context);
-    const layoutNames = [
-      ...new Set(onSurface.map((slide) => layoutName(contracts, slide.scene.layout))),
-    ];
-    const basics = BASIC_TYPES.flatMap((type) => {
-      const contract = contracts.find((candidate) => candidate.pptx?.type === type);
-      return contract === undefined || layoutNames.includes(contract.name) ? [] : [contract.name];
-    });
-    const layouts = [...layoutNames, ...basics].flatMap((name) => {
-      const contract = contracts.find((candidate) => candidate.name === name);
-      return contract === undefined
-        ? []
-        : [layoutSpec(input, contract, theme, chrome, context, layoutNames.includes(name))];
-    });
+    const groups = layoutGroups(contracts, onSurface);
+    const layouts = groups.map(({ contract, role, slides }) =>
+      layoutSpec(input, contract, theme, chrome, context, { role, slides }),
+    );
     return { surface: theme.surface, theme, chrome, slideNumber, layouts };
   });
+}
+
+/**
+ * A set of slides sharing a deck layout and role on one master.
+ */
+type LayoutGroup = {
+  /**
+   * The layout contract for the group.
+   */
+  contract: AnyLayoutContract;
+
+  /**
+   * The role that controls the chrome.
+   */
+  role: SlideRole;
+
+  /**
+   * The exported slides using the layout and role.
+   */
+  slides: PptxSlideInput[];
+};
+
+/**
+ * Groups each surface's slides by layout and role, then adds layouts for the unused basic types.
+ */
+function layoutGroups(
+  contracts: readonly AnyLayoutContract[],
+  slides: readonly PptxSlideInput[],
+): LayoutGroup[] {
+  const groups = new Map<string, LayoutGroup>();
+  for (const slide of slides) {
+    const name = layoutName(contracts, slide.scene.layout);
+    const contract = contracts.find((candidate) => candidate.name === name);
+    if (contract === undefined) {
+      continue;
+    }
+
+    const role = slideRole(slide, contract);
+    const key = `${name}:${role}`;
+    const group = groups.get(key) ?? { contract, role, slides: [] };
+    group.slides.push(slide);
+    groups.set(key, group);
+  }
+
+  const used = new Set([...groups.values()].map(({ contract }) => contract.name));
+  const basics = BASIC_TYPES.flatMap((type) => {
+    const contract = contracts.find((candidate) => candidate.pptx?.type === type);
+    return contract === undefined || used.has(contract.name)
+      ? []
+      : [{ contract, role: contract.role ?? 'content', slides: [] } satisfies LayoutGroup];
+  });
+  return [...groups.values(), ...basics];
+}
+
+/**
+ * Uses the captured slide role, falling back to the contract for scenes built by hand.
+ */
+export function slideRole(
+  slide: PptxSlideInput,
+  contract: AnyLayoutContract | undefined,
+): SlideRole {
+  return slide.scene.role ?? contract?.role ?? 'content';
 }
 
 /**
@@ -290,7 +349,7 @@ export function slideChrome(slide: PptxSlideInput): ChromeShape[] {
  * @param theme - The master's theme.
  * @param masterChrome - The master's chrome.
  * @param context - The fonts.
- * @param isUsed - Whether a slide on this surface uses it.
+ * @param group - The role and slides that share this part.
  */
 function layoutSpec(
   input: Pick<PptxDeckInput, 'slides' | 'brand'> & { mode?: ExportMode },
@@ -298,29 +357,30 @@ function layoutSpec(
   theme: SurfaceTheme,
   masterChrome: readonly ChromeShape[],
   context: SpecContext,
-  isUsed: boolean,
+  group: Pick<LayoutGroup, 'role' | 'slides'>,
 ): LayoutSpec {
-  const ownSlides = input.slides.filter(
-    (slide) => slide.scene.layout === contract.name && slide.scene.surface === theme.surface,
-  );
-  const { art, chrome } = layoutSource(ownSlides, input.brand, input.mode);
+  const { role, slides } = group;
+  const { art, chrome } = layoutSource(slides, input.brand, input.mode);
   // The master's shapes sit under a layout's art, so a layout with art draws its chrome itself.
   const drawsChrome = chrome !== null && (art !== null || !sameChrome(chrome, masterChrome));
   const ownChrome = drawsChrome ? chrome : null;
   const slideNumber = ownChrome === null ? null : slideNumberSpec(ownChrome, theme, context);
   const brandLayout = brandLayoutOf(input.brand, contract.name);
-  const label = brandLayout?.label ?? null;
+  const baseLabel = brandLayout?.label ?? null;
+  const label =
+    role === (contract.role ?? 'content') ? baseLabel : `${baseLabel ?? contract.name} (${role})`;
   const mapping = contract.pptx;
   if (mapping === undefined) {
     return {
       name: contract.name,
+      role,
       label,
       art,
       type: 'blank',
       placeholders: [],
       chrome: ownChrome,
       slideNumber,
-      used: isUsed,
+      used: slides.length > 0,
     };
   }
 
@@ -329,13 +389,14 @@ function layoutSpec(
   );
   return {
     name: contract.name,
+    role,
     label,
     art,
     type: mapping.type,
     placeholders,
     chrome: ownChrome,
     slideNumber,
-    used: isUsed,
+    used: slides.length > 0,
   };
 }
 

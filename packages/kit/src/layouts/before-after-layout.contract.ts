@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -75,6 +73,7 @@ export type BeforeAfterPicture = ReturnType<typeof pictureField>['Type'];
  */
 export const beforeAfterLayoutContract = defineLayoutContract({
   name: 'before-after',
+  role: 'content',
   description:
     'Two pictures side by side at the same size, labelled Before and After, under a title that ' +
     'states what changed. Each side has a required file and accessible description, an optional ' +
@@ -97,7 +96,6 @@ export const beforeAfterLayoutContract = defineLayoutContract({
     ),
     treatment: TreatmentField,
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -119,7 +117,6 @@ export const beforeAfterLayoutContract = defineLayoutContract({
       TREATMENT_HINT +
       ' With contain, omitted treatment defaults to plain; cover uses the brand default.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: BEFORE_AFTER_TITLE_MAX_CHARS },
   slots: {

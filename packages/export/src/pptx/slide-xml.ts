@@ -29,7 +29,7 @@ import { parentLookup } from '#plan/plan-scene.ts';
 import { hasGrainOnly } from '#plan/plan-scene.ts';
 import { timingXml, type RevealTarget } from '#pptx/animation-xml.ts';
 import { writeChart } from '#pptx/chart-frame.ts';
-import { chromeXml, slideNumberXml } from '#pptx/chrome-xml.ts';
+import { chromeXml, footerXml, slideNumberXml } from '#pptx/chrome-xml.ts';
 import { chromeShapes, sameChrome } from '#pptx/chrome.ts';
 import { diagramXml } from '#pptx/diagram-xml.ts';
 import { offSlidePlaceholderXml, textFrameXml } from '#pptx/frame-xml.ts';
@@ -1255,8 +1255,9 @@ function slideChromeXml(writer: Writer, chrome: readonly ChromeShape[], inherits
     slideNumber: writer.options.slideNumber,
     totals: writer.options.totals ?? null,
   };
+  const footer = chrome.find((shape) => shape.kind === 'footer');
   const own = inherits
-    ? ''
+    ? inheritedFooter(writer, footer)
     : chromeXml(
         writer.pkg,
         writer.path,
@@ -1272,6 +1273,13 @@ function slideChromeXml(writer: Writer, chrome: readonly ChromeShape[], inherits
 
   const spec = inherits ? (writer.options.slideNumberSpec ?? null) : null;
   return own + slideNumberXml(page, spec, writer.nextId(), context);
+}
+
+/**
+ * Footer placeholders carry their own text on each slide, like slide numbers.
+ */
+function inheritedFooter(writer: Writer, footer: ChromeShape | undefined): string {
+  return footer === undefined ? '' : footerXml(footer, writer.nextId(), writer.context);
 }
 
 /**

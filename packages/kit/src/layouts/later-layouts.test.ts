@@ -272,7 +272,8 @@ describe('layout fields', () => {
 
   it('put a full-bleed photo on the inverse surface without chrome, text at the bottom', () => {
     expect(imageLayoutContract.surface).toBe('inverse');
-    expect(decode(imageLayoutContract, {})).toMatchObject({ text: 'bottom', chrome: false });
+    expect(decode(imageLayoutContract, {})).toMatchObject({ text: 'bottom' });
+    expect(imageLayoutContract.defaultChrome).toBe(false);
     expect(() => decode(imageLayoutContract, { text: 'top' })).toThrow('Expected "bottom"');
   });
 
@@ -336,12 +337,10 @@ describe('layout fields', () => {
 
   it('check current against the items it counts, in steps, agenda and timeline', () => {
     const steps = [{ title: 'A' }, { title: 'B' }, { title: 'C' }];
-    expect(
-      stepsLayoutContract.checks?.({ steps, current: 5, reveal: false, chrome: true }),
-    ).toEqual([expect.objectContaining({ path: 'current' })]);
-    expect(
-      stepsLayoutContract.checks?.({ steps, current: 3, reveal: false, chrome: true }),
-    ).toEqual([]);
+    expect(stepsLayoutContract.checks?.({ steps, current: 5, reveal: false })).toEqual([
+      expect.objectContaining({ path: 'current' }),
+    ]);
+    expect(stepsLayoutContract.checks?.({ steps, current: 3, reveal: false })).toEqual([]);
   });
 
   it('publish one variant per range, not one per count', () => {

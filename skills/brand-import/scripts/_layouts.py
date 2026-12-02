@@ -445,6 +445,47 @@ def role_for(hex_value: str | None, surface: dict | None, base_roles: dict) -> s
 # ---------------------------------------------------------------------------- propose
 
 
+def slide_role(layout_type: str | None) -> str:
+    """Map the PowerPoint layout type to the role that controls named chrome."""
+    return {"title": "cover", "secHead": "section", "closing": "closing"}.get(layout_type, "content")
+
+
+def chrome_draft_from_placeholders(extraction: dict) -> dict:
+    """Use footer and date placeholders to seed the corresponding brand chrome items."""
+    seen: dict = {}
+    groups = [*extraction.get("layouts", []), *extraction.get("masters", [])]
+    for group in groups:
+        for ph in group.get("placeholders", []):
+            kind = ph.get("type")
+            if kind not in ("ftr", "dt") or kind in seen:
+                continue
+            box = ph.get("bbox")
+            if not box:
+                continue
+            x, y, w, h = box
+            horizontal = x + w / 2
+            band = "top" if y + h / 2 < 0.5 else "bottom"
+            position = band
+            if horizontal < 1 / 3:
+                position = band + "-left"
+            elif horizontal > 2 / 3:
+                position = band + "-right"
+            seen[kind] = position
+
+    draft = {}
+    if "ftr" in seen:
+        text = next((
+            block["text"]
+            for page in extraction.get("pages", [])
+            for block in page.get("text_blocks", [])
+            if block.get("placeholder") == "ftr" and block.get("text")
+        ), "")
+        draft["footer"] = {"text": text, "position": seen["ftr"]}
+    if "dt" in seen:
+        draft["date"] = {"text": "{date}", "position": seen["dt"]}
+    return draft
+
+
 def _signature(lo: dict) -> tuple:
     phs = [p for p in lo.get("placeholders", []) if role_of(p) != "chrome"]
     return tuple(sorted((role_of(p), tuple(round(v, 2) for v in (p["bbox"] or [0, 0, 0, 0]))) for p in phs))
@@ -513,7 +554,7 @@ def propose(extraction: dict, catalog: dict[str, dict], draft: dict | None, bran
     groups: list[list[dict]] = []
     seen: dict[tuple, list[dict]] = {}
     for lo in ordered:
-        sig = (kebab(lo["name"], "layout"), _signature(lo))
+        sig = (kebab(lo["name"], "layout"), slide_role(lo.get("type")), _signature(lo))
         grp = seen.get(sig)
         surf = layout_surface(lo)[0]
         if grp is not None and all(layout_surface(o)[0] != surf for o in grp) and lo.get("master_index") != grp[0].get("master_index"):
@@ -523,7 +564,7 @@ def propose(extraction: dict, catalog: dict[str, dict], draft: dict | None, bran
             groups.append(grp_new)
     used_names: set[str] = set()
     specs: list[dict] = []
-    has_footer_ph = False
+    chrome_draft = {**chrome_draft_from_placeholders(extraction), **((draft or {}).get("chrome") or {})}
     for grp in groups:
         lo = max(grp, key=lambda l: len(l.get("used_by") or [])) if any(l.get("used_by") for l in grp) else grp[0]
         spec_notes: list[str] = []
@@ -554,6 +595,7 @@ def propose(extraction: dict, catalog: dict[str, dict], draft: dict | None, bran
             spec_notes.append(f"the source is {plan['aspect']:.3f}:1: boxes and sizes use the {rule} rule" + (" (art-less layout)" if rule == "stretch" else ""))
         spec: dict = {"key": lo["key"], "keys": [g["key"] for g in grp], "sources": [{"key": g["key"], "surface": layout_surface(g)[0]} for g in grp], "name": name, "label": cap(lo["name"], 80), "unused": bool(lo.get("unused")), "aspect_rule": rule}
         spec["fallback"] = fb_name
+        spec["role"] = slide_role(lo.get("type"))
         spec["surface"] = surface
         title: dict | bool = False
         regions: list[dict] = []
@@ -609,23 +651,22 @@ def propose(extraction: dict, catalog: dict[str, dict], draft: dict | None, bran
         # chrome: the page number placeholder's box; a picture on the layout or master stays in the art, so the brand draws no second logo
         chrome: dict = {}
         sld = next((p for p in lo.get("placeholders", []) if p["type"] == "sldNum" and p["bbox"]), None)
-        brand_chrome = (draft or {}).get("chrome") or {}
+        brand_chrome = chrome_draft
         if sld:
-            chrome["pageNumber"] = to_box(plan, sld["bbox"], rule)
+            chrome["page"] = to_box(plan, sld["bbox"], rule)
         elif (brand_chrome.get("page_number") or {}).get("show", True):
-            chrome["pageNumber"] = False  # the template's layout has no page number, so the brand's is hidden here
-            spec_notes.append("no page number placeholder in the source layout: chrome.pageNumber is false")
+            chrome["page"] = False  # the template's layout has no page number, so the brand's is hidden here
+            spec_notes.append("no page number placeholder in the source layout: chrome.page is false")
         # a picture on the layout or its master stays in the art, so the brand draws no second logo (the emitter drops
         # this again when the art could not keep the picture)
         master_pics = (masters.get(lo.get("master"), {}) or {}).get("pictures") if lo.get("show_master_shapes", True) else []
         if any(g.get("pictures") for g in grp) or master_pics:
             chrome["logo"] = False
             spec["logo_in_art"] = True
-        brand_footer = brand_chrome.get("footer")
-        if brand_footer and not any(p["type"] == "ftr" for p in lo.get("placeholders", [])):
-            chrome["footer"] = False  # the template's layout has no footer, so the brand's footer is hidden here
-            spec_notes.append("no footer placeholder in the source layout: chrome.footer is false")
-        has_footer_ph = has_footer_ph or any(p["type"] == "dt" for p in lo.get("placeholders", []))
+        for name, kind in (("footer", "ftr"), ("date", "dt")):
+            if brand_chrome.get(name) and not any(p["type"] == kind for p in lo.get("placeholders", [])):
+                chrome[name] = False
+                spec_notes.append(f"no {name} placeholder in the source layout: chrome.{name} is false")
         if chrome:
             spec["chrome"] = chrome
         # art: one rendered SVG per master's version, keyed by the surface it was drawn on
@@ -661,8 +702,6 @@ def propose(extraction: dict, catalog: dict[str, dict], draft: dict | None, bran
             spec_notes.append("no fallback fits: kept out until you choose one (keep: false)")
         spec["notes"] = spec_notes
         specs.append(spec)
-    if has_footer_ph:
-        notes.append("Date placeholders are not mapped (the schema has no date chrome). A layout with no footer placeholder hides the brand's footer (chrome.footer: false) when the draft's chrome shows one.")
     if len(specs) > MAX_LAYOUTS:
         notes.append(f"{len(specs)} layouts: a layouts.ts holds at most {MAX_LAYOUTS}. Set keep: false on the ones to drop (near-duplicates, unused ones).")
     if plan["rule"] != "native":
@@ -708,8 +747,8 @@ def check_specs(entries: list, catalog: dict[str, dict] | None, surface_names: s
         if len(regions) > MAX_REGIONS:
             errors.append(f"{where}: {len(regions)} regions; at most {MAX_REGIONS}")
         boxes = ([("title.box", title.get("box"))] if isinstance(title, dict) else []) + [(f"regions[{j}].box", r.get("box")) for j, r in enumerate(regions)]
-        if isinstance((e.get("chrome") or {}).get("pageNumber"), list):
-            boxes.append(("chrome.pageNumber", e["chrome"]["pageNumber"]))
+        if isinstance((e.get("chrome") or {}).get("page", (e.get("chrome") or {}).get("pageNumber")), list):
+            boxes.append(("chrome.page", e["chrome"].get("page", e["chrome"].get("pageNumber"))))
         for path, box in boxes:
             if not (isinstance(box, list) and len(box) == 4 and all(isinstance(v, (int, float)) for v in box)):
                 errors.append(f"{where}.{path}: write the box as [x, y, width, height] in canvas pixels")
@@ -837,6 +876,8 @@ def spec_to_module_value(spec: dict, art_paths: dict[str, list[dict]] | None = N
         out["label"] = cap(spec["label"], 120)
     out["description"] = cap(spec.get("description") or spec["name"], 600)
     out["fallback"] = spec["fallback"]
+    if spec.get("role") in ("cover", "section", "content", "closing"):
+        out["role"] = spec["role"]
     if spec.get("surface"):
         out["surface"] = spec["surface"]
     title = spec.get("title", False)
@@ -857,7 +898,9 @@ def spec_to_module_value(spec: dict, art_paths: dict[str, list[dict]] | None = N
             out["layers"] = spec["layers"]
     chrome = spec.get("chrome") or {}
     if chrome:
-        out["chrome"] = {k: chrome[k] for k in ("pageNumber", "footer", "progress", "logo") if k in chrome}
+        out["chrome"] = {k: v for k, v in chrome.items() if KEBAB.fullmatch(k)}
+        if "pageNumber" in chrome:
+            out["chrome"].setdefault("page", chrome["pageNumber"])
     if spec.get("budget"):
         out["budget"] = spec["budget"]
     src = spec.get("source")

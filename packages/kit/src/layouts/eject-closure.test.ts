@@ -225,6 +225,12 @@ describe('the Node-safe modules', () => {
     const { modules, packages } = transitiveImports(KIT_SRC_DIR, 'layout-fields.ts');
     expect(modules.filter((module) => !module.endsWith('.ts'))).toEqual([]);
     expect(packages.filter((name) => name.startsWith('react'))).toEqual([]);
-    expect(packages).toEqual(['@deckster/engine/command', '@deckster/engine/layout', 'effect']);
+    expect(packages).toEqual([
+      '@deckster/engine/chrome-config',
+      '@deckster/engine/command',
+      '@deckster/engine/frontmatter',
+      '@deckster/engine/layout',
+      'effect',
+    ]);
   });
 });

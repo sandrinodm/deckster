@@ -26,6 +26,7 @@
     "./chart-catalog": "./src/charts/chart-catalog.ts",
     "./chart-spec": "./src/charts/chart-spec.ts",
     "./component-catalog": "./src/components/component-catalog.ts",
+    "./chrome-plan": "./src/chrome/chrome-plan.ts",
     "./place": "./src/place/index.ts",
     "./place-resolve": "./src/place/resolve-place.ts",
     "./layout-parts": "./src/layout-parts.ts",

@@ -1,201 +1,213 @@
 import type { ChromeTokens } from '@deckster/brand';
-import type { BleedSide } from '@deckster/engine';
 
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
-  cornersCoveredByPlaced,
   formatPageNumber,
   planChrome,
-  type ChromeBox,
+  positionsCoveredByBox,
   type ChromeInput,
 } from '#chrome/chrome-plan.ts';
 
+/**
+ * Named chrome shared by the test slides.
+ */
 const CHROME: ChromeTokens = {
-  pageNumber: { show: true, format: '{n} / {total}', corner: 'bottom-right' },
-  footer: { show: true, text: 'Confidential', corner: 'bottom-right' },
-  progress: { show: true, edge: 'top', thickness: 3 },
-  logo: { show: true },
-  skipFirst: true,
+  items: {
+    logo: { kind: 'logo', position: 'top-right', on: ['content'] },
+    footer: { kind: 'text', position: 'bottom-right', text: '{title} · {date}', on: ['content'] },
+    page: { kind: 'page', position: 'bottom-right', format: '{n} / {total}', on: ['content'] },
+    classification: {
+      kind: 'text',
+      position: 'bottom',
+      text: 'Confidential',
+      keep: true,
+      type: 'small',
+      color: 'fg',
+    },
+  },
+  progress: { show: true, edge: 'top', thickness: 3, on: ['content'] },
 };
 
 /**
- * A chrome input for slide `index` of a 16-slide deck.
+ * Plans the third slide of a four-slide deck with a hidden second slide.
  */
-function input(
-  index: number,
-  frontmatter: Record<string, unknown> = {},
-  bleed: BleedSide[] = [],
-): ChromeInput {
-  return {
+function plan(overrides: Partial<ChromeInput> = {}): ReturnType<typeof planChrome> {
+  return planChrome({
     chrome: CHROME,
-    logoCorner: 'top-right',
-    index,
-    hidden: Array.from({ length: 16 }, () => false),
-    frontmatter: { layout: 'content', ...frontmatter },
-    bleed,
-  };
+    title: 'Board review',
+    date: 'Q4 2026',
+    index: 2,
+    hidden: [false, true, false, false],
+    frontmatter: {},
+    bleed: [],
+    ...overrides,
+  });
 }
 
 describe('planChrome', () => {
-  it('places each item in its corner, logo outermost, and formats the page number', () => {
-    const plan = planChrome(input(2));
-    expect(plan.visible).toBe(true);
-    expect(plan.corners).toEqual({
-      'top-left': [],
-      'top-right': ['logo'],
-      'bottom-left': [],
-      'bottom-right': ['footer', 'page'],
+  it('resolves brand items and style in declaration order, counting only shown slides', () => {
+    const result = plan();
+    expect(result.visible).toBe(true);
+    expect(result.positions['bottom-right'].map(({ name, text }) => [name, text])).toEqual([
+      ['footer', 'Board review · Q4 2026'],
+      ['page', '2 / 3'],
+    ]);
+    expect(result.positions.bottom).toEqual([
+      {
+        name: 'classification',
+        kind: 'text',
+        text: 'Confidential',
+        keep: true,
+        type: 'small',
+        color: 'fg',
+      },
+    ]);
+    expect(result.pageText).toBe('2 / 3');
+    expect(result.progress).toBe(2 / 3);
+  });
+
+  it('leaves the number out of hidden slides and keeps progress at the last shown slide', () => {
+    expect(plan({ index: 1 }).pageText).toBe('');
+    expect(plan({ index: 1 }).progress).toBe(1 / 3);
+    expect(plan({ index: 0, hidden: [true, false, false, false] }).progress).toBe(0);
+  });
+
+  it('applies deck role rules and text, then lets the slide override its role or item text', () => {
+    const deckChrome = {
+      classification: { default: 'Internal', cover: 'Board only' },
+      footer: { text: '{title}/{date}', on: ['closing'] },
+      page: false,
+      progress: { on: ['closing'] },
+    } as const;
+    const cover = plan({ role: 'cover', deckChrome, defaultChrome: false });
+    expect(cover.positions.bottom[0]?.text).toBe('Board only');
+    expect(cover.progressShown).toBe(false);
+
+    const closing = plan({
+      role: 'cover',
+      deckChrome,
+      frontmatter: { role: 'closing', chrome: { classification: 'Draft' } },
+      date: undefined,
     });
-    expect(plan.pageText).toBe('3 / 16');
-    expect(plan.progress).toBe(3 / 16);
+    expect(closing.positions.bottom[0]?.text).toBe('Draft');
+    expect(closing.positions['bottom-right'][0]?.text).toBe('Board review/');
+    expect(closing.pageText).toBe('');
+    expect(closing.progressShown).toBe(true);
   });
 
-  it('counts shown slides only for the page number, its total and the progress', () => {
-    const hidden = Array.from({ length: 16 }, (_, slide) => slide === 1 || slide === 2);
-    const plan = planChrome({ ...input(5), hidden });
-    expect(plan.pageText).toBe('4 / 14');
-    expect(plan.progress).toBe(4 / 14);
+  it('keeps classification when regular chrome is off, unless the slide explicitly hides it', () => {
+    for (const overrides of [
+      { defaultChrome: false },
+      { frontmatter: { chrome: false } },
+    ] as const) {
+      const result = plan(overrides);
+      expect(result.visible).toBe(true);
+      expect(result.positions.bottom[0]?.name).toBe('classification');
+      expect(result.pageText).toBe('');
+      expect(result.progressShown).toBe(false);
+    }
+
+    const result = plan({
+      defaultChrome: false,
+      frontmatter: { chrome: { classification: false } },
+    });
+    expect(result.visible).toBe(false);
+    expect(result.removedKeepItems).toEqual(['classification']);
+    expect(result.hiddenKeepItems).toEqual([]);
   });
 
-  it('leaves the page number out of a hidden slide and keeps the last progress', () => {
-    const hidden = Array.from({ length: 16 }, (_, slide) => slide === 4);
-    const plan = planChrome({ ...input(4), hidden });
-    expect(plan.corners['bottom-right']).toEqual(['footer']);
-    expect(plan.corners['top-right']).toEqual(['logo']);
-    expect(plan.pageText).toBe('');
-    expect(plan.progress).toBe(4 / 15);
+  it('lets named layout switches override deck switches, and named slide switches win last', () => {
+    const input = {
+      deckChrome: { page: false, progress: false },
+      layoutChrome: { page: true, progress: true, footer: false, classification: false },
+      frontmatter: { chrome: { footer: 'Working copy', page: false } },
+    } as const;
+    expect(plan(input).positions['bottom-right'].map(({ name }) => name)).toEqual(['footer']);
+    expect(plan(input).positions.bottom[0]?.name).toBe('classification');
+    expect(plan(input).progressShown).toBe(true);
+    expect(plan({ ...input, frontmatter: {} }).positions['bottom-right'][0]?.name).toBe('page');
   });
 
-  it('has no progress on a hidden slide before any shown slide', () => {
-    const hidden = Array.from({ length: 16 }, (_, slide) => slide === 0);
+  it('lets chrome true enable regular items allowed for the current role', () => {
+    const settings = { defaultChrome: false, frontmatter: { chrome: true } };
+    expect(plan(settings).progressShown).toBe(true);
+    expect(plan({ ...settings, role: 'cover' }).progressShown).toBe(false);
+  });
+
+  it('mirrors corner items before trying a keep item in the opposite band', () => {
+    const items = {
+      attention: { kind: 'text', position: 'bottom-right', text: 'Draft', keep: true },
+    } as const;
+    const chrome = { ...CHROME, items };
+    expect(plan({ chrome, bleed: ['right'] }).positions['bottom-left'][0]?.name).toBe('attention');
+    expect(plan({ chrome, bleed: ['bottom'] }).positions['top-right'][0]?.name).toBe('attention');
+    expect(plan({ chrome, bleed: ['top', 'bottom'] }).hiddenKeepItems).toEqual(['attention']);
+  });
+
+  it('moves a centre label to the other band around a box and reports when both are covered', () => {
+    const footer = [760, 1008, 400, 72] as const;
+    const header = [760, 0, 400, 72] as const;
+    expect(positionsCoveredByBox(footer)).toEqual(['bottom']);
+    const moved = plan({ mediaBoxes: [footer], defaultChrome: false });
+    expect(moved.positions.top[0]?.name).toBe('classification');
+
+    const hidden = plan({ mediaBoxes: [footer], placedBoxes: [header], defaultChrome: false });
+    expect(hidden.hiddenKeepItems).toEqual(['classification']);
+    expect(hidden.visible).toBe(false);
+  });
+
+  it('leaves boxes flush with the safe area clear and mirrors regular chrome around corner coverage', () => {
+    const margin = { x: 96, y: 72 };
     expect(
-      planChrome({ ...input(0), hidden, chrome: { ...CHROME, skipFirst: false } }).progress,
-    ).toBe(0);
+      plan({ margin, placedBoxes: [[1700, 72, 120, 936]] }).positions['top-right'],
+    ).toHaveLength(1);
+    const result = plan({ margin, placedBoxes: [[1700, 0, 120, 1080]] });
+    expect(result.positions['top-left'][0]?.name).toBe('logo');
+    expect(result.positions['bottom-left'].map(({ name }) => name)).toEqual(['footer', 'page']);
   });
 
-  it('skips the brand first-slide rule on the first shown slide', () => {
-    const hidden = Array.from({ length: 16 }, (_, slide) => slide === 0);
-    expect(planChrome({ ...input(1), hidden }).visible).toBe(false);
-    expect(planChrome({ ...input(2), hidden }).visible).toBe(true);
+  it('uses a named page box and supports the legacy layout key', () => {
+    const box = [1700, 1000, 120, 40] as const;
+    for (const layoutChrome of [{ page: box }, { pageNumber: box }]) {
+      const result = plan({ layoutChrome });
+      expect(result.pageBox).toEqual(box);
+      expect(result.boxedPage).toMatchObject({ name: 'page', text: '2 / 3' });
+      expect(result.positions['bottom-right'].map(({ name }) => name)).toEqual(['footer']);
+    }
   });
 
-  it('hides on the first slide when the brand skips it, and on slides that turn it off', () => {
-    expect(planChrome(input(0)).visible).toBe(false);
-    expect(planChrome({ ...input(0), chrome: { ...CHROME, skipFirst: false } }).visible).toBe(true);
-    expect(planChrome(input(5, { chrome: false })).visible).toBe(false);
+  it('does not re-expand placeholders substituted from the deck title', () => {
+    expect(plan({ title: '$& {date}' }).positions['bottom-right'][0]?.text).toBe(
+      '$& {date} · Q4 2026',
+    );
+    expect(formatPageNumber('No. {n} of {total}', 7, 16)).toBe('No. 7 of 16');
   });
 
-  it('leaves out items the brand does not show, and an empty footer', () => {
-    const chrome = { ...CHROME, logo: { show: false }, footer: { ...CHROME.footer, text: '' } };
-    expect(planChrome({ ...input(3), chrome }).corners['bottom-right']).toEqual(['page']);
-    expect(planChrome({ ...input(3), chrome }).corners['top-right']).toEqual([]);
-  });
-
-  it('moves the items of a corner bleeding media covers to the corner across the slide', () => {
-    const right = planChrome(input(4, {}, ['right']));
-    expect(right.corners).toEqual({
-      'top-left': ['logo'],
-      'top-right': [],
-      'bottom-left': ['footer', 'page'],
-      'bottom-right': [],
+  it('honors explicit named slide overrides even on roles excluded by on', () => {
+    const result = plan({
+      role: 'cover',
+      defaultChrome: false,
+      frontmatter: { chrome: { footer: 'Presented to the Board', logo: true } },
     });
-    const left = planChrome({
-      ...input(4, {}, ['left']),
-      chrome: { ...CHROME, pageNumber: { ...CHROME.pageNumber, corner: 'bottom-left' } },
-    });
-    expect(left.corners['bottom-left']).toEqual([]);
-    expect(left.corners['bottom-right']).toEqual(['footer', 'page']);
-    expect(left.corners['top-right']).toEqual(['logo']);
+    expect(result.positions['bottom-right'].map(({ name, text }) => ({ name, text }))).toEqual([
+      { name: 'footer', text: 'Presented to the Board' },
+    ]);
+    expect(result.positions['top-right'].map(({ name }) => name)).toEqual(['logo']);
   });
 
-  it('drops the items of a corner when the corner across is covered too', () => {
-    const plan = planChrome(input(4, {}, ['left', 'right']));
-    expect(Object.values(plan.corners).flat()).toEqual([]);
-  });
-
-  it('keeps every corner when nothing bleeds', () => {
-    expect(planChrome(input(4)).corners['bottom-right']).toEqual(['footer', 'page']);
-  });
-
-  it('yields chrome off corners covered by placed elements in the header or footer band', () => {
-    const margin = { x: 96, y: 72 };
-    const headerRight: ChromeBox = [1400, 0, 424, 72];
-    const footerRight: ChromeBox = [1400, 1008, 424, 72];
-    const plan = planChrome({
-      ...input(4),
-      margin,
-      placedBoxes: [headerRight, footerRight],
+  it('records blank or empty-placeholder overrides on keep items as removed', () => {
+    const blank = plan({
+      frontmatter: { chrome: { classification: '   ' } },
     });
-    expect(plan.corners).toEqual({
-      'top-left': ['logo'],
-      'top-right': [],
-      'bottom-left': ['footer', 'page'],
-      'bottom-right': [],
-    });
-  });
+    expect(blank.positions.bottom).toEqual([]);
+    expect(blank.removedKeepItems).toEqual(['classification']);
 
-  it('does not move chrome for placed boxes that stay strictly inside the safe area', () => {
-    const margin = { x: 96, y: 72 };
-    const safeTopRight: ChromeBox = [1400, 72, 424, 160];
-    const safeBottomRight: ChromeBox = [1400, 848, 424, 160];
-    const plan = planChrome({
-      ...input(4),
-      margin,
-      placedBoxes: [safeTopRight, safeBottomRight],
+    const emptyPlaceholder = plan({
+      date: undefined,
+      frontmatter: { chrome: { classification: '{date}' } },
     });
-    expect(plan.corners).toEqual({
-      'top-left': [],
-      'top-right': ['logo'],
-      'bottom-left': [],
-      'bottom-right': ['footer', 'page'],
-    });
-  });
-
-  it('drops chrome items when placed boxes cover both corners on the same edge', () => {
-    const margin = { x: 96, y: 72 };
-    const footerLeft: ChromeBox = [96, 1008, 400, 72];
-    const footerRight: ChromeBox = [1424, 1008, 400, 72];
-    const plan = planChrome({
-      ...input(4),
-      margin,
-      placedBoxes: [footerLeft, footerRight],
-    });
-    expect(plan.corners['bottom-left']).toEqual([]);
-    expect(plan.corners['bottom-right']).toEqual([]);
-    expect(plan.corners['top-right']).toEqual(['logo']);
-  });
-
-  it('yields chrome for full-bleed canvas placed boxes that enter a corner band', () => {
-    const margin = { x: 96, y: 72 };
-    const fullRightPanel: ChromeBox = [1440, 0, 480, 1080];
-    const plan = planChrome({
-      ...input(4),
-      margin,
-      placedBoxes: [fullRightPanel],
-    });
-    expect(plan.corners['top-right']).toEqual([]);
-    expect(plan.corners['top-left']).toEqual(['logo']);
-    expect(plan.corners['bottom-right']).toEqual([]);
-    expect(plan.corners['bottom-left']).toEqual(['footer', 'page']);
-  });
-
-  it('leaves chrome alone when a centered footer placed box sits between the left and right corners', () => {
-    const margin = { x: 96, y: 72 };
-    const footerCenter: ChromeBox = [760, 1008, 400, 72];
-    expect(cornersCoveredByPlaced(footerCenter, margin)).toEqual([]);
-    expect(planChrome({ ...input(4), margin, placedBoxes: [footerCenter] }).corners).toEqual({
-      'top-left': [],
-      'top-right': ['logo'],
-      'bottom-left': [],
-      'bottom-right': ['footer', 'page'],
-    });
-  });
-});
-
-describe('formatPageNumber', () => {
-  it('fills in the slide number and the count wherever they appear', () => {
-    expect(formatPageNumber('No. {n}', 7, 16)).toBe('No. 7');
-    expect(formatPageNumber('{n} of {total}', 7, 16)).toBe('7 of 16');
+    expect(emptyPlaceholder.positions.bottom).toEqual([]);
+    expect(emptyPlaceholder.removedKeepItems).toEqual(['classification']);
   });
 });

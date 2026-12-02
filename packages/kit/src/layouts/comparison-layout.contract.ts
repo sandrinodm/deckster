@@ -1,15 +1,7 @@
 import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  REVEAL_HINT,
-  RevealField,
-  textField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, REVEAL_HINT, RevealField, textField } from '#layout-fields.ts';
 
 /**
  * The fewest options a comparison sets side by side.
@@ -193,6 +185,7 @@ export function comparisonProblems(
  */
 export const comparisonLayoutContract = defineLayoutContract({
   name: 'comparison',
+  role: 'content',
   description:
     'Two or three options side by side, measured on the same two to five rows: ' +
     'us and them, or the options of a decision, from `options:` and `rows:` in the frontmatter. ' +
@@ -217,7 +210,6 @@ export const comparisonLayoutContract = defineLayoutContract({
       Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_BADGE)),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -239,7 +231,6 @@ export const comparisonLayoutContract = defineLayoutContract({
       `Write the word over the recommended option, up to ${BADGE_MAX_CHARS} characters, such as ` +
       '`badge: Our pick` or `badge: Empfohlen`; it defaults to "Recommended".',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => comparisonProblems(frontmatter.options, frontmatter.rows),
   title: { required: true, maxChars: COMPARISON_TITLE_MAX_CHARS },

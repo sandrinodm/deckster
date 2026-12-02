@@ -933,6 +933,11 @@ def propose_layouts_cmd(args) -> None:
     print(f"{len(specs)} layout specs ({sum(1 for s_ in specs if s_['keep'])} kept)")
     if args.print_only or not specs:
         return
+    inferred_chrome = L.chrome_draft_from_placeholders(ex)
+    if inferred_chrome:
+        chrome = draft.setdefault("chrome", {})
+        for name, item in inferred_chrome.items():
+            chrome.setdefault(name, item)
     old = [e for e in draft.get("layouts", []) if not L.is_spec(e)]
     existing = [e for e in draft.get("layouts", []) if L.is_spec(e)]
     if args.replace:

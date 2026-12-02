@@ -120,7 +120,7 @@ describe('the quadrants layout contract', () => {
   });
 
   it('shows chrome and all boxes by default and accepts a reveal', () => {
-    expect(decode({ quadrants: BOXES })).toMatchObject({ reveal: false, chrome: true });
+    expect(decode({ quadrants: BOXES })).toMatchObject({ reveal: false });
     expect(decode({ quadrants: BOXES, reveal: true, chrome: false })).toMatchObject({
       reveal: true,
       chrome: false,

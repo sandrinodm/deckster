@@ -14,6 +14,7 @@ import type { ImageNode, ScenePaint } from '#scene/scene.ts';
 
 import { buildPptx } from '#pptx/build-pptx.ts';
 import {
+  chromeTextNode,
   deckInput,
   logoNode,
   pageNode,
@@ -68,7 +69,7 @@ const PHOTO_CONTRACT = {
  * @param overrides - Fields that differ.
  */
 function imageOf(id: number, src: string, overrides: Partial<ImageNode>): ImageNode {
-  return { ...logoNode(id), selector: `img:nth-of-type(${id})`, src, ...overrides };
+  return { ...logoNode(id, false), selector: `img:nth-of-type(${id})`, src, ...overrides };
 }
 
 /**
@@ -171,6 +172,45 @@ function slideNumberField(xml: string): string | null {
 }
 
 layer(NodeServices.layer)('buildPptx', (it) => {
+  it.effect(
+    'inherits classification in role-specific layouts and writes numeric footers as ftr',
+    () =>
+      Effect.gen(function* () {
+        const brand = yield* loadBrand(WORKSPACE_ROOT, 'nocturne');
+        const slides = [
+          slideInput(0, [chromeTextNode(2, 'classification', 'Board only')], { role: 'cover' }),
+          slideInput(1, [
+            chromeTextNode(2, 'classification', 'Confidential'),
+            chromeTextNode(3, 'footer', 'Q4 2026'),
+          ]),
+          slideInput(2, [
+            chromeTextNode(2, 'classification', 'Confidential'),
+            chromeTextNode(3, 'footer', 'Q4 2026'),
+          ]),
+          slideInput(3, [
+            chromeTextNode(2, 'classification', 'Draft'),
+            chromeTextNode(3, 'footer', 'Page 4 of the report'),
+          ]),
+        ];
+        const built = yield* buildPptx(deckInput(brand.tokens, slides));
+        const parts = partsOf(built.bytes);
+        const layouts = Object.entries(parts).filter(([name]) =>
+          /^ppt\/slideLayouts\/slideLayout\d+\.xml$/u.test(name),
+        );
+        expect(
+          layouts.some(
+            ([, xml]) => xml.includes('Board only') && xml.includes('name="classification"'),
+          ),
+        ).toBe(true);
+        expect(parts['ppt/slides/slide1.xml']).not.toContain('Board only');
+        expect(parts['ppt/slides/slide2.xml']).not.toContain('Confidential');
+        expect(parts['ppt/slides/slide2.xml']).toContain('type="ftr"');
+        expect(parts['ppt/slides/slide4.xml']).toContain('Page 4 of the report');
+        expect(parts['ppt/slides/slide4.xml']).toContain('Draft');
+        expect(parts['ppt/slides/slide4.xml']).not.toContain('type="sldNum"');
+      }),
+  );
+
   it.effect('writes and fills both body placeholders of a brand two-content layout', () =>
     Effect.gen(function* () {
       const brand = yield* loadBrand(WORKSPACE_ROOT, 'fieldnote');

@@ -48,7 +48,6 @@ describe('the before-after layout contract', () => {
       fit: 'contain',
       accent: 'after',
       reveal: false,
-      chrome: true,
     });
   });
 

@@ -46,7 +46,7 @@ describe('the sources layout contract', () => {
     for (const count of [MIN_SOURCES, MAX_SOURCES]) {
       expect(
         decode({ sources: Array.from({ length: count }, () => ({ title: 'A local study' })) }),
-      ).toMatchObject({ chrome: true });
+      ).not.toHaveProperty('chrome');
     }
 
     expect(() => decode({ sources: Array(MIN_SOURCES - 1).fill(SOURCE) })).toThrow(

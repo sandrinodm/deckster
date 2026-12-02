@@ -2,8 +2,6 @@ import { defineLayoutContract, type LayoutVariant } from '@deckster/engine/layou
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -90,6 +88,7 @@ const DENSE_VARIANTS: readonly LayoutVariant[] = [
  */
 export const logosLayoutContract = defineLayoutContract({
   name: 'logos',
+  role: 'content',
   description:
     'A logo wall: three to eighteen partners, customers or funders, from `logos:` in the ' +
     'frontmatter (`name`, and `src`, a transparent SVG or PNG). Marks of any shape are sized to ' +
@@ -109,7 +108,6 @@ export const logosLayoutContract = defineLayoutContract({
       Schema.withDecodingDefaultKey(Effect.succeed<LogoTone>('mono')),
     ),
     treatment: TreatmentField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -122,7 +120,6 @@ export const logosLayoutContract = defineLayoutContract({
       'Write `tone: color` to keep the logos in their own colors, or leave it out to set them ' +
       'all in one color of the surface.',
     treatment: TREATMENT_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: LOGOS_TITLE_MAX_CHARS },
   slots: {

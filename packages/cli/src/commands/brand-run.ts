@@ -293,6 +293,7 @@ function summarize(tokens: BrandTokens, { file, warnings, codeLayouts }: Summary
     ),
     ...diagramLines(tokens),
   ];
+  lines.push(`Chrome items: ${Object.keys(tokens.chrome.items).join(', ') || 'none'}`);
   if (warnings.length > 0) {
     lines.push(
       `${count(warnings.length, 'warning')}; run \`${deckCommand()} brand check ${tokens.name}\`.`,

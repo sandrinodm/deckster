@@ -17,7 +17,7 @@ import {
  */
 const PERSONA = {
   name: 'Dana Okafor',
-  role: 'Volunteer tree warden',
+  personRole: 'Volunteer tree warden',
   goals: ['Keep the trees alive', 'Share the rounds'],
   frustrations: ['Unclear advice', 'No holiday cover'],
 };
@@ -39,7 +39,7 @@ function decode(frontmatter: Record<string, unknown>): unknown {
 describe('the persona layout contract', () => {
   it('requires a name, role and two to four items in each list', () => {
     expect(() => decode(PERSONA)).not.toThrow();
-    for (const field of ['name', 'role', 'goals', 'frustrations']) {
+    for (const field of ['name', 'personRole', 'goals', 'frustrations']) {
       const missing: Record<string, unknown> = { ...PERSONA };
       delete missing[field];
       expect(() => decode(missing)).toThrow(field);
@@ -59,7 +59,7 @@ describe('the persona layout contract', () => {
   it('enforces the published text limits on identity and both lists', () => {
     for (const [field, limit] of [
       ['name', PERSONA_NAME_MAX_CHARS],
-      ['role', PERSONA_ROLE_MAX_CHARS],
+      ['personRole', PERSONA_ROLE_MAX_CHARS],
     ] as const) {
       expect(() => decode({ ...PERSONA, [field]: 'x'.repeat(limit) })).not.toThrow();
       expect(() => decode({ ...PERSONA, [field]: 'x'.repeat(limit + 1) })).toThrow(
@@ -91,7 +91,7 @@ describe('the persona layout contract', () => {
   });
 
   it('uses the bio portrait fields and shows chrome by default', () => {
-    expect(decode(PERSONA)).toMatchObject({ chrome: true });
+    expect(decode(PERSONA)).not.toHaveProperty('chrome');
     expect(
       decode({
         ...PERSONA,

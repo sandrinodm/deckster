@@ -45,8 +45,8 @@ function BioLayout({ frontmatter, slots }: LayoutProps<typeof bioLayoutContract>
             {frontmatter.name}
           </FittedText>
         </header>
-        {frontmatter.role === undefined ? null : (
-          <p className="kit-bio-role kit-type-body">{smartPunctuation(frontmatter.role)}</p>
+        {frontmatter.personRole === undefined ? null : (
+          <p className="kit-bio-role kit-type-body">{smartPunctuation(frontmatter.personRole)}</p>
         )}
         {slots.body === undefined ? null : (
           <div className="kit-bio-body kit-prose kit-body" data-text="body" {...bodyEnter}>

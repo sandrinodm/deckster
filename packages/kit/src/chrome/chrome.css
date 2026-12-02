@@ -18,10 +18,6 @@
     transition: opacity var(--brand-duration-fast) var(--brand-ease-standard);
   }
 
-  .kit-chrome[data-visible='false'] > * {
-    opacity: 0;
-  }
-
   .kit-chrome-layer {
     position: absolute;
     inset: 0;
@@ -77,6 +73,12 @@
   .kit-chrome-corner[data-corner$='right'] {
     right: var(--brand-margin-x);
     flex-direction: row-reverse;
+  }
+
+  .kit-chrome-position[data-position='top'],
+  .kit-chrome-position[data-position='bottom'] {
+    left: 50%;
+    transform: translateX(-50%);
   }
 
   .kit-chrome-text {

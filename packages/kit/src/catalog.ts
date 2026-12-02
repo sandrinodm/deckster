@@ -75,6 +75,7 @@ export {
 export { kitLayoutModule, type KitLayoutModule } from '#layouts/kit-layout-module.ts';
 export {
   checkReplacement,
+  replacementRole,
   type ReplacementCheck,
   type ReplacementProblem,
 } from '#layouts/replace-check.ts';

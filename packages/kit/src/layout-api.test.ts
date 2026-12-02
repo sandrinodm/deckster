@@ -1,3 +1,5 @@
+import type { SlideChrome } from '@deckster/engine/chrome-config';
+
 import { Schema } from 'effect';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +43,18 @@ function valueNames(names: ReexportedName[]): string[] {
     .filter((name) => !name.isType)
     .map((name) => name.name)
     .sort();
+}
+
+/**
+ * Resolves the deprecated export the same way a workspace on an older API does.
+ */
+function legacyChromeField(shown: boolean): Schema.withDecodingDefaultKey<typeof SlideChrome> {
+  const factory: unknown = Reflect.get(layoutFields, 'chromeField');
+  if (typeof factory !== 'function') {
+    throw new Error('Expected the public chromeField export.');
+  }
+
+  return factory(shown) as Schema.withDecodingDefaultKey<typeof SlideChrome>;
 }
 
 describe('@deckster/kit/layout-parts', () => {
@@ -89,7 +103,7 @@ describe('@deckster/kit/layout-fields', () => {
   it('keeps what its schemas accept', async () => {
     const schemas = {
       AlignField: layoutFields.AlignField,
-      chromeField: layoutFields.chromeField(true),
+      chromeField: legacyChromeField(true),
       ContactItem: layoutFields.ContactItem,
       DataField: layoutFields.DataField,
       EyebrowField: layoutFields.EyebrowField,
@@ -107,8 +121,14 @@ describe('@deckster/kit/layout-fields', () => {
 
   it('fills an omitted chrome field with the default it is given', () => {
     const decode = (shown: boolean): unknown =>
-      Schema.decodeUnknownSync(Schema.Struct({ chrome: layoutFields.chromeField(shown) }))({});
+      Schema.decodeUnknownSync(Schema.Struct({ chrome: legacyChromeField(shown) }))({});
     expect(decode(true)).toEqual({ chrome: true });
     expect(decode(false)).toEqual({ chrome: false });
+  });
+
+  it('accepts named overrides through the deprecated field', () => {
+    const schema = Schema.Struct({ chrome: legacyChromeField(false) });
+    const input = { chrome: { classification: 'Draft', page: false } };
+    expect(Schema.decodeUnknownSync(schema)(input)).toEqual(input);
   });
 });

@@ -112,7 +112,7 @@ describe('the risks layout contract', () => {
   });
 
   it('shows all rows and chrome by default, with optional reveal', () => {
-    expect(decode({ risks: [RISK, RISK, RISK] })).toMatchObject({ reveal: false, chrome: true });
+    expect(decode({ risks: [RISK, RISK, RISK] })).toMatchObject({ reveal: false });
     expect(decode({ risks: [RISK, RISK, RISK], reveal: true, chrome: false })).toMatchObject({
       reveal: true,
       chrome: false,

@@ -41,6 +41,7 @@ const Scene = Schema.Struct({
  */
 export const visionStoryboardLayoutContract = defineLayoutContract({
   name: 'vision-storyboard',
+  role: 'content',
   description:
     'Make a product vision tangible with three illustrated moments from one person’s day.',
   schema: Schema.Struct({ ...patternFields, scenes: Schema.Tuple([Scene, Scene, Scene]) }),

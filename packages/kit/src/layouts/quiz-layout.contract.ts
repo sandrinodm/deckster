@@ -1,14 +1,7 @@
 import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  CONTEXT_MAX_WORDS,
-  EYEBROW_HINT,
-  EyebrowField,
-  textField,
-} from '#layout-fields.ts';
+import { CONTEXT_MAX_WORDS, EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
 import { QUIZ_LETTERS, QUIZ_TILE_MAX_CHARS } from '#layouts/quiz-values.ts';
 
 export { QUIZ_LETTERS, QUIZ_TILE_MAX_CHARS } from '#layouts/quiz-values.ts';
@@ -107,6 +100,7 @@ export function quizProblems(options: readonly string[], answer: QuizAnswer): Fi
  */
 export const quizLayoutContract = defineLayoutContract({
   name: 'quiz',
+  role: 'content',
   description:
     'A question to the room: the title poses one specific question and `options:` gives two to ' +
     'four short choices, lettered A to D in order. `answer:` names the right letter. All choices ' +
@@ -135,7 +129,6 @@ export const quizLayoutContract = defineLayoutContract({
     explanation: Schema.optionalKey(textField(QUIZ_EXPLANATION_MAX_CHARS, 'an explanation')),
     labels: Labels.pipe(Schema.withDecodingDefaultKey(Effect.succeed({ ...DEFAULT_QUIZ_LABELS }))),
     reveal: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -156,7 +149,6 @@ export const quizLayoutContract = defineLayoutContract({
     reveal:
       'Defaults to true: show all choices first, then the answer on step 1. Set `reveal: false` ' +
       'to show the answered recap immediately.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => quizProblems(frontmatter.options, frontmatter.answer),
   title: { required: true, maxChars: QUIZ_TITLE_MAX_CHARS },

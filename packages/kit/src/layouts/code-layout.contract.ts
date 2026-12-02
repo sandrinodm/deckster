@@ -1,7 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 
 /**
  * The longest code title, in characters: one line at the smallest fit step in both brands, so the
@@ -14,6 +14,7 @@ export const CODE_TITLE_MAX_CHARS = 48;
  */
 export const codeLayoutContract = defineLayoutContract({
   name: 'code',
+  role: 'content',
   description:
     'A title that states what the code shows, then a large code area: a fenced block, a ' +
     '<CodeMove> that animates between versions, or a <Terminal> session. Fill <Aside> with up to ' +
@@ -22,8 +23,8 @@ export const codeLayoutContract = defineLayoutContract({
     'overflow, which `deckster lint` reports. In a <Terminal> each <Cmd> adds one step (the first at ' +
     "the Terminal's `at`, default 1, so step 0 shows only the prompt and cursor); a fence with " +
     '`{2|3-4}` adds one step per part. Use content for prose and split for a picture.',
-  schema: Schema.Struct({ eyebrow: EyebrowField, chrome: chromeField(true) }),
-  hints: { eyebrow: EYEBROW_HINT, chrome: CHROME_HINT },
+  schema: Schema.Struct({ eyebrow: EyebrowField }),
+  hints: { eyebrow: EYEBROW_HINT },
   title: { required: true, maxChars: CODE_TITLE_MAX_CHARS },
   slots: {
     body: {

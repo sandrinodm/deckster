@@ -3,7 +3,7 @@ import type { FieldProblem } from '@deckster/engine/layout';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
 
 /**
  * The longest title, in characters.
@@ -71,6 +71,7 @@ export type ChoosePathBranch = typeof Branch.Type;
  */
 export const choosePathLayoutContract = defineLayoutContract({
   name: 'choose-path',
+  role: 'content',
   description:
     'Let the audience choose one of two short workflows from the same prompt. ' +
     'Each choice opens its own actions and outcome. Return to the choices at any time. ' +
@@ -79,7 +80,6 @@ export const choosePathLayoutContract = defineLayoutContract({
     eyebrow: EyebrowField,
     prompt: textField(PROMPT_MAX_CHARS, 'the choice prompt'),
     branches: Schema.Tuple([Branch, Branch]),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -91,7 +91,6 @@ export const choosePathLayoutContract = defineLayoutContract({
       '`steps`. Each pairs a verb-led `action` that fits on a button (up to ' +
       `${ACTION_MAX_CHARS} characters) with an explanatory \`detail\` (up to ${DETAIL_MAX_CHARS} ` +
       'characters).',
-    chrome: CHROME_HINT,
   },
   checks: ({ branches }): FieldProblem[] => {
     const [first, second] = branches;

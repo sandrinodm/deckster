@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 
+import { DeckChromeConfig } from '#contract/chrome-config.ts';
 import { KebabName } from '#contract/kebab-name.ts';
 import { BUDGET_PATTERN } from '#contract/slide-defaults.ts';
 
@@ -24,6 +25,8 @@ export const DeckConfig = Schema.Struct({
       }),
     ),
   ),
+  date: Schema.optionalKey(Schema.NonEmptyString),
+  chrome: Schema.optionalKey(DeckChromeConfig),
   deckster: Schema.optionalKey(Schema.NonEmptyString),
 });
 
@@ -70,6 +73,17 @@ export const DECK_CONFIG_HINTS = {
   duration: 'Write the talk length as minutes and seconds, for example `duration: 20m` or `90s`.',
 
   /**
+   * Fix for a missing date value.
+   */
+  date: 'Write the date as text, for example `date: "2026-11-24"`.',
+
+  /**
+   * Fix for invalid deck chrome overrides.
+   */
+  chrome:
+    'Use brand chrome item names with text, role rules or false, such as `{ footer: "{title}" }`.',
+
+  /**
    * Fix for a deckster version range that is not a string.
    */
   deckster:
@@ -87,3 +101,4 @@ export const DECK_CONFIG_HINTS = {
 export function defineDeck(config: DeckConfigInput): DeckConfigInput {
   return config;
 }
+export type { DeckChromeConfig } from '#contract/chrome-config.ts';

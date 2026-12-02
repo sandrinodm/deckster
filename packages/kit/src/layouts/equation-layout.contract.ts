@@ -4,8 +4,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -158,6 +156,7 @@ export function equationProblems(terms: readonly EquationTerm[]): FieldProblem[]
  */
 export const equationLayoutContract = defineLayoutContract({
   name: 'equation',
+  role: 'content',
   description:
     'A number built from its parts, written as a sum: two to four figures (`terms:`) in a row, ' +
     'each with a label and joined to the one before by an operator (`op: times`, `plus`, ' +
@@ -178,7 +177,6 @@ export const equationLayoutContract = defineLayoutContract({
     ),
     result: Result,
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -194,7 +192,6 @@ export const equationLayoutContract = defineLayoutContract({
     reveal:
       'Write `reveal: true` to bring the terms in one per step, left to right, and the result ' +
       'on the last step, or leave it out to show the whole equation at once.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => equationProblems(frontmatter.terms),
   title: { required: true, maxChars: EQUATION_TITLE_MAX_CHARS },

@@ -1,7 +1,7 @@
 import type { AnyLayoutContract, ContentBudget } from '@deckster/engine/layout';
 
 import { SLIDE_FRONTMATTER_HINTS, SlideFrontmatter } from '@deckster/engine/frontmatter';
-import { SLOT_CONTENT_KINDS } from '@deckster/engine/layout';
+import { SLIDE_ROLES, SLOT_CONTENT_KINDS } from '@deckster/engine/layout';
 import { KEBAB_CASE_PATTERN } from '@deckster/engine/names';
 import {
   BODY_SLOT,
@@ -14,6 +14,7 @@ import { Effect, Predicate, Result, Schema } from 'effect';
 
 import type { Problem } from '#errors.ts';
 
+import { adaptLegacyPersonRole } from '#layouts/legacy-person-role.ts';
 import { decodeFields, describeValue } from '#validation/decode-fields.ts';
 
 /**
@@ -57,7 +58,11 @@ const VARIANT_SHAPE =
 export function slideSchemaFor(
   contract: AnyLayoutContract,
 ): Schema.Struct<typeof SlideFrontmatter.fields> {
-  return Schema.Struct({ ...SlideFrontmatter.fields, ...contract.schema.fields });
+  return Schema.Struct({
+    ...SlideFrontmatter.fields,
+    ...contract.schema.fields,
+    chrome: SlideFrontmatter.fields.chrome,
+  });
 }
 
 /**
@@ -68,7 +73,7 @@ export function slideSchemaFor(
 export function slideHintsFor(contract: AnyLayoutContract): Readonly<Record<string, string>> {
   const hints: Record<string, string> = { ...SLIDE_FRONTMATTER_HINTS };
   for (const [field, hint] of Object.entries(contract.hints ?? {})) {
-    if (typeof hint === 'string') {
+    if (field !== 'chrome' && typeof hint === 'string') {
       hints[field] = hint;
     }
   }
@@ -106,19 +111,21 @@ export function checkContract(value: unknown, generated = false): Problem[] {
     return malformed;
   }
 
+  const contract = adaptLegacyPersonRole(value);
   return [
-    ...nameProblems(value, where),
-    ...surfaceProblems(value, where),
-    ...fieldProblems(value, where),
-    ...Object.entries(value.slots).flatMap(([slot, contract]) =>
+    ...nameProblems(contract, where),
+    ...surfaceProblems(contract, where),
+    ...chromeContractProblems(contract, where),
+    ...fieldProblems(contract, where),
+    ...Object.entries(contract.slots).flatMap(([slot, contract]) =>
       slotProblems(slot, contract, where),
     ),
-    ...budgetProblems(value, where),
-    ...variantProblems(value, where),
-    ...titleProblems(value, where),
-    ...checksProblems(value, where),
-    ...replacesProblems(value, where),
-    ...exampleProblems(value, where, generated),
+    ...budgetProblems(contract, where),
+    ...variantProblems(contract, where),
+    ...titleProblems(contract, where),
+    ...checksProblems(contract, where),
+    ...replacesProblems(contract, where),
+    ...exampleProblems(contract, where, generated),
   ];
 }
 
@@ -294,6 +301,44 @@ function surfaceProblems(contract: AnyLayoutContract, where: string): Problem[] 
 }
 
 /**
+ * Reports invalid layout roles and chrome defaults before decoding slides.
+ */
+function chromeContractProblems(contract: AnyLayoutContract, where: string): Problem[] {
+  const { role, defaultChrome } = contract;
+  const problems: Problem[] = [];
+  if (role !== undefined && !SLIDE_ROLES.includes(role)) {
+    problems.push(malformedMember('`role`', `one of ${SLIDE_ROLES.join(', ')}`, where));
+  }
+
+  if (defaultChrome !== undefined && typeof defaultChrome !== 'boolean') {
+    problems.push(malformedMember('`defaultChrome`', 'a boolean', where));
+  }
+
+  return problems;
+}
+
+/**
+ * Resolves the new layout default or reads the default from a legacy chrome field.
+ */
+export function layoutChromeDefault(contract: AnyLayoutContract): boolean | undefined {
+  if (contract.defaultChrome !== undefined) {
+    return contract.defaultChrome;
+  }
+
+  const legacy = contract.schema.fields['chrome'];
+  if (legacy === undefined) {
+    return undefined;
+  }
+
+  const fields: Schema.Struct.Fields = { chrome: legacy };
+  const schema = Schema.Struct(fields) as Schema.Struct<Schema.Struct.Fields> &
+    Schema.ConstraintDecoder<unknown>;
+  const decoded = Schema.decodeUnknownOption(schema)({});
+  const value = decoded._tag === 'Some' ? decoded.value : undefined;
+  return Predicate.isObject(value) && typeof value.chrome === 'boolean' ? value.chrome : undefined;
+}
+
+/**
  * Problems with the layout's frontmatter fields: names that every slide already has.
  *
  * @param contract - The contract.
@@ -301,7 +346,7 @@ function surfaceProblems(contract: AnyLayoutContract, where: string): Problem[] 
  */
 function fieldProblems(contract: AnyLayoutContract, where: string): Problem[] {
   return Object.keys(contract.schema.fields)
-    .filter((field) => BASE_FIELDS.has(field))
+    .filter((field) => field !== 'chrome' && BASE_FIELDS.has(field))
     .map((field) => ({
       message: `${where} redefines the "${field}" field, which every slide has.`,
       fix: `Remove "${field}" from the layout's schema, or give the layout's field another name.`,

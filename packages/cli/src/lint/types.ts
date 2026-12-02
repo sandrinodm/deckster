@@ -1,4 +1,11 @@
+import type { ChromePosition } from '@deckster/brand';
 import type { BrandTokens, SurfaceTokens, TypeScaleFacts } from '@deckster/brand';
+import type {
+  BleedSide,
+  DeckChromeConfig,
+  SlideChrome,
+  SlideRole,
+} from '@deckster/engine/chrome-config';
 import type { AnyLayoutContract } from '@deckster/engine/layout';
 
 import { Schema } from 'effect';
@@ -433,20 +440,49 @@ export type RenderErrorSnapshot = {
  */
 export type ChromeItemSnapshot = {
   /**
-   * The corner the item sits in (`top-left`, `top-right`, `bottom-left`, `bottom-right`), or `page`
-   * for a brand layout's fixed page-number box.
+   * The item's brand name.
    */
-  readonly corner: string;
+  readonly name: string;
 
   /**
-   * What kind of chrome item it is (`logo`, `text` or `page`).
+   * The band position, or box when a layout places the page number explicitly.
    */
-  readonly kind: string;
+  readonly position: ChromePosition | 'box';
+
+  /**
+   * The kind stamped by the renderer.
+   */
+  readonly kind: 'logo' | 'text' | 'page';
 
   /**
    * The item's bounding box in canvas pixels.
    */
   readonly box: Box;
+
+  /**
+   * The available band or fixed page box in canvas pixels, when measured.
+   */
+  readonly band?: Box;
+};
+
+/**
+ * Chrome diagnostics reported by the planner on the active canvas.
+ */
+export type ChromeDiagnostics = {
+  /**
+   * The media edges declared by the runtime layout.
+   */
+  bleed: readonly BleedSide[];
+
+  /**
+   * Keep items with no available placement.
+   */
+  hidden: readonly string[];
+
+  /**
+   * Keep items removed by a named override.
+   */
+  removed: readonly string[];
 };
 
 /**
@@ -484,6 +520,11 @@ export type StepSnapshot = {
    * in synthetic snapshots that omit chrome.
    */
   readonly chrome?: readonly ChromeItemSnapshot[];
+
+  /**
+   * The runtime planner's findings, present when the kit drew chrome.
+   */
+  readonly chromeDiagnostics?: ChromeDiagnostics;
 
   /**
    * The error the slide shows instead of its content, or `null` when it rendered.
@@ -555,7 +596,7 @@ export type SlideContext = {
   /**
    * The slide's validated frontmatter.
    */
-  frontmatter: Readonly<Record<string, unknown>>;
+  frontmatter: Readonly<Record<string, unknown>> & { chrome?: SlideChrome; role?: SlideRole };
 
   /**
    * The speaker notes; empty when the slide has none.
@@ -592,6 +633,16 @@ export type DeckContext = {
    * The deck title.
    */
   title: string;
+
+  /**
+   * The deck's configured date for chrome text.
+   */
+  date?: string;
+
+  /**
+   * Overrides of the selected brand's chrome.
+   */
+  chrome?: DeckChromeConfig;
 
   /**
    * The deck config file relative to the workspace, for deck-wide findings.

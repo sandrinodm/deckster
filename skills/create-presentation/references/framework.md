@@ -121,6 +121,27 @@ Position each with one of three modes. A named anchor: `place` (`top-left`, `top
 - **When not to:** never build a slide's main structure out of floating boxes. If a box carries a paragraph, a multi-point argument or covers a large share of the canvas, pick a layout (`split`, `columns`, `cards`, `bento`, `chart` with `<Aside>`) instead.
 - **Caps and lint rules:** `placed-count` (error) caps a slide at 4 placed elements; `placed-words` (warning) caps copy at 25 words per element and 40 words across the slide; `placed-size` (warning) flags any box outside `zone="canvas"` over 35% of the safe area; `placed-off-canvas` (error) and `placed-covers-text` (error) catch elements leaving their zone or overlapping slot text; `placed-chrome` (warning) flags boxes that collide with or displace corner chrome.
 
+## Page chrome
+
+Set repeated labels and footers in `deck.config.ts`. Every shipped brand declares
+`classification`; inspect `chrome.items` with `deckster brand <name> --json` before using a name.
+
+```ts
+date: 'Q4 2026',
+chrome: {
+  classification: { default: 'Confidential', cover: 'Board only' },
+  footer: '{title} · {date}',
+  page: { on: ['content', 'closing'] },
+},
+```
+
+A layout supplies the role (`cover`, `section`, `content` or `closing`). Write `role: cover`
+in slide frontmatter when using a content layout for a cover. To change one slide, use
+`chrome: { classification: 'Draft', page: false }`. The slide-wide `chrome: false` still leaves
+required labels visible. Use `chrome: { classification: false }` for a deliberate removal,
+which lint reports as info. A required label with no clear position fails lint with
+`chrome-label-hidden`.
+
 ## Brand layouts
 
 `deckster layouts <deck> --summary` lists the active brand's layouts first. In the full JSON, `source: "brand:<name>"` identifies them, `label` names the template, and `fallback` names the kit layout used when another brand lacks it. A fallback can rearrange the slide, so run lint and view screenshots under every requested brand. Lint reports `brand-layout-fallback` when it uses one. If a layout you expect is missing from the active brand's catalog, read the catalog warnings and run `deckster brand check <name>`.

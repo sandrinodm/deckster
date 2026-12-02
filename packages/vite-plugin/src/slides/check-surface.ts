@@ -23,6 +23,11 @@ export type SlideBrand = {
   surfaces: readonly string[];
 
   /**
+   * The chrome item names declared by the brand, when known.
+   */
+  chromeItems?: readonly string[];
+
+  /**
    * The brand's spacing scale, margins and grid, used to validate placed elements.
    */
   spacing?: SpacingTokens;
@@ -48,6 +53,7 @@ export function slideBrandOf(tokens: BrandTokens): SlideBrand {
   return {
     name: tokens.name,
     surfaces: Object.keys(tokens.surfaces),
+    chromeItems: Object.keys(tokens.chrome.items),
     spacing: tokens.spacing,
     surfaceColors,
   };

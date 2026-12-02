@@ -79,7 +79,7 @@ describe('the quiz layout contract', () => {
 
   it('reveals the answer on the next step by default and supports an immediate recap', () => {
     const fields = { options: ['Yes', 'No'], answer: 'A' };
-    expect(decode(fields)).toMatchObject({ reveal: true, chrome: true });
+    expect(decode(fields)).toMatchObject({ reveal: true });
     expect(decode({ ...fields, reveal: false, chrome: false })).toMatchObject({
       reveal: false,
       chrome: false,

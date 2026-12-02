@@ -2,8 +2,6 @@ import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -156,6 +154,7 @@ export function pricingProblems(plans: readonly PricingPlanEntry[]): FieldProble
  */
 export const pricingLayoutContract = defineLayoutContract({
   name: 'pricing',
+  role: 'content',
   description:
     'Two to four plans or tiers side by side under a title that states the point, from `plans:` ' +
     'in the frontmatter. Each plan is a column with its name, a one-line description, its price ' +
@@ -176,7 +175,6 @@ export const pricingLayoutContract = defineLayoutContract({
       Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_PLAN_BADGE)),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -195,7 +193,6 @@ export const pricingLayoutContract = defineLayoutContract({
       `(${PLAN_BADGE_MAX_CHARS_IN_FOUR} in a row of four), such as \`badge: Most popular\`; it ` +
       'defaults to "Recommended".',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => pricingProblems(frontmatter.plans),
   title: { required: true, maxChars: PRICING_TITLE_MAX_CHARS },

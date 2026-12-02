@@ -16,6 +16,12 @@ import { chartTooManyCategoriesRule } from '#lint/rules/chart-too-many-categorie
 import { chartTooManySeriesRule } from '#lint/rules/chart-too-many-series.ts';
 import { chartTopicTitleRule } from '#lint/rules/chart-topic-title.ts';
 import { chartTruncatedAxisRule } from '#lint/rules/chart-truncated-axis.ts';
+import {
+  chromeLabelHiddenRule,
+  chromeLabelRemovedRule,
+  chromeOverlapRule,
+  chromeUnknownItemRule,
+} from '#lint/rules/chrome.ts';
 import { containerOverflowRule } from '#lint/rules/container-overflow.ts';
 import { contentBudgetRule } from '#lint/rules/content-budget.ts';
 import { contrastRule } from '#lint/rules/contrast.ts';
@@ -68,6 +74,10 @@ export const LINT_RULES: readonly LintRule[] = [
   placedOffCanvasRule,
   placedCoversTextRule,
   placedChromeRule,
+  chromeLabelHiddenRule,
+  chromeLabelRemovedRule,
+  chromeOverlapRule,
+  chromeUnknownItemRule,
   placedCountRule,
   placedWordsRule,
   placedSizeRule,

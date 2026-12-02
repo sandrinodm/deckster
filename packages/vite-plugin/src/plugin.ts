@@ -43,6 +43,7 @@ import { usedLayoutNames } from '#layouts/used-layouts.ts';
 import { watchDeckLayouts } from '#layouts/watch-layouts.ts';
 import { OPEN_IN_EDITOR_ENDPOINT, refuseOpenInEditor } from '#open-in-editor-guard.ts';
 import { makeRunEffect } from '#run-effect.ts';
+import { checkChrome } from '#slides/check-chrome.ts';
 import { slideBrandOf } from '#slides/check-surface.ts';
 import {
   DEFAULT_MDX_EXTENSIONS,
@@ -431,7 +432,20 @@ export function deckPlugin(
     async load(id) {
       if (id === RESOLVED_DECK_ID) {
         const { tokens } = await brand.load();
-        return deckModule(this, await activeDeck(), tokens.name);
+        const deck = await activeDeck();
+        const file = deck.location.configFile;
+        await run(
+          checkChrome(
+            deck.config.chrome,
+            slideBrandOf(tokens),
+            {
+              file,
+              displayPath: displayPath(workspaceRoot, file),
+            },
+            'deck',
+          ),
+        );
+        return deckModule(this, deck, tokens.name);
       }
 
       if (id === RESOLVED_BRAND_ID || id === (await brandCssId())) {

@@ -2,7 +2,7 @@ import { deckCommand } from '@deckster/engine/command';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 
 /**
  * The longest demo title, in characters: one line at the smallest fit step in both brands, so the
@@ -15,14 +15,15 @@ export const DEMO_TITLE_MAX_CHARS = 48;
  */
 export const demoLayoutContract = defineLayoutContract({
   name: 'demo',
+  role: 'content',
   description:
     'A title that states what the audience is about to watch, then one large region for a live ' +
     'demo: an <AppFrame> (a mini app or an external page) or a <Live> widget, filling all the ' +
     'space under the title. CommandDemo, GroundedAnswer, ReviewDiff and RunTrace have scripted ' +
     'steps and built-in stills. Fill <Aside> with up to three short notes to set them in a narrow ' +
     'column beside the demo. Supply an explicit poster for AppFrame and networked Live widgets.',
-  schema: Schema.Struct({ eyebrow: EyebrowField, chrome: chromeField(true) }),
-  hints: { eyebrow: EYEBROW_HINT, chrome: CHROME_HINT },
+  schema: Schema.Struct({ eyebrow: EyebrowField }),
+  hints: { eyebrow: EYEBROW_HINT },
   title: { required: true, maxChars: DEMO_TITLE_MAX_CHARS },
   slots: {
     body: {

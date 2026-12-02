@@ -119,6 +119,7 @@ const LAYOUT_FIELDS = [
   'background',
   'layers',
   'chrome',
+  'role',
   'budget',
   'source',
 ] as const;
@@ -142,11 +143,6 @@ const REGION_FIELDS = [
  * The fields of a layout's title.
  */
 const TITLE_FIELDS = ['box', 'type', 'align', 'anchor', 'color'] as const;
-
-/**
- * The fields of a layout's chrome.
- */
-const CHROME_FIELDS = ['pageNumber', 'footer', 'progress', 'logo'] as const;
 
 /**
  * The fields of a layout's source.
@@ -256,10 +252,6 @@ function knownFields(parent: readonly PropertyKey[]): readonly string[] {
   const last = parent.at(-1);
   if (last === 'title') {
     return TITLE_FIELDS;
-  }
-
-  if (last === 'chrome') {
-    return CHROME_FIELDS;
   }
 
   if (last === 'source') {

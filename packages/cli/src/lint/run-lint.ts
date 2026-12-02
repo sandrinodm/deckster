@@ -280,6 +280,8 @@ const lintOpenedDeck = Effect.fn('lintOpenedDeck')(function* (
   const deckContext: DeckContext = {
     id: deck.location.id,
     title: deck.config.title,
+    ...(deck.config.date === undefined ? {} : { date: deck.config.date }),
+    ...(deck.config.chrome === undefined ? {} : { chrome: deck.config.chrome }),
     configFile: displayFile(place.workspaceRoot, deck.location.configFile),
     slides: measured.map(({ slide }) => slide),
     durationSeconds: budgetSeconds(deck.config.duration),

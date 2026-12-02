@@ -1,8 +1,8 @@
 // @deckster/kit/layout-fields
 const AlignField = Schema.Literals(DISPLAY_ALIGNS).pipe(
 function alignHint(what: string): string
-const CHROME_HINT = <text>
-function chromeField(shown: boolean): Schema.withDecodingDefaultKey<Schema.Boolean>
+const CHROME_HINT = SLIDE_FRONTMATTER_HINTS.chrome;
+function chromeField(shown: boolean): Schema.withDecodingDefaultKey<typeof SlideChrome>
 type ContactEntry = typeof ContactItem.Type;
 const ContactItem = Schema.Struct({
 function contactsHint(most: number): string

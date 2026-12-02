@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 
-import { DEFAULT_SURFACE } from '@deckster/brand';
+import { brandVariables, cssVar, DEFAULT_SURFACE } from '@deckster/brand';
 import { getBrand } from '@deckster/brand/runtime';
 import { useDeck, useLayouts, useStatic, type BleedSide } from '@deckster/engine';
 import { useEffect, useState } from 'react';
 
 import {
-  CHROME_CORNERS,
+  CHROME_POSITIONS,
   planChrome,
-  type ChromeCorner,
-  type ChromeItem,
+  type ChromePosition,
+  type PlannedChromeItem,
   type ChromePlan,
 } from '#chrome/chrome-plan.ts';
 import { resolvePlace } from '#place/resolve-place.ts';
@@ -46,6 +46,11 @@ type ChromeLook = {
   plan: ChromePlan;
 
   /**
+   * Media edges the runtime layout reports for this look.
+   */
+  bleed: readonly BleedSide[];
+
+  /**
    * The surface and the corners' contents, as one string to compare looks by.
    */
   key: string;
@@ -78,14 +83,7 @@ type ChromeLayer = ChromeLook & {
 };
 
 /**
- * The page chrome the brand describes, drawn over every slide on the deck's stage: logo, footer
- * text and page number in the corners the brand names, and the progress bar on its edge. It takes
- * the colors and logo variant of the surface of the slide on screen; when the next slide is on
- * another surface, or moves an item off a bleeding photo, the old chrome fades out and the new one
- * in over the brand's slide transition, so the logo and page number change with the slide instead
- * of blinking ahead of it. It hides on slides whose frontmatter (or layout default) says `chrome:
- * false` and on the first slide when the brand skips it. It also names the brand's slide transition
- * for the kit's motion stylesheet.
+ * Draws the plan over the stage and cross-fades when item text, styling or placement changes.
  */
 export function Chrome(): ReactNode {
   const { brand } = getBrand();
@@ -98,6 +96,9 @@ export function Chrome(): ReactNode {
       data-transition={brand.motion.transition.kind}
       data-surface={look.surface}
       data-visible={look.plan.visible}
+      data-chrome-bleed={look.bleed.join(' ')}
+      data-chrome-hidden-keep={look.plan.hiddenKeepItems.join(' ')}
+      data-chrome-removed-keep={look.plan.removedKeepItems.join(' ')}
       aria-hidden="true"
       style={TRANSPARENT}>
       {layers.map((layer) => (
@@ -108,21 +109,20 @@ export function Chrome(): ReactNode {
           data-leaving={layer.leaving}
           data-entering={layer.entering}
           style={TRANSPARENT}>
-          {CHROME_CORNERS.map((corner) => (
-            <ChromeCornerItems
-              key={corner}
-              corner={corner}
-              items={layer.plan.corners[corner]}
-              pageText={layer.plan.pageText}
+          {CHROME_POSITIONS.map((position) => (
+            <ChromePositionItems
+              key={position}
+              position={position}
+              items={layer.plan.positions[position]}
               surface={layer.surface}
             />
           ))}
-          {layer.plan.pageBox === undefined || layer.plan.pageText === '' ? null : (
-            <PageNumberBox box={layer.plan.pageBox} text={layer.plan.pageText} />
+          {layer.plan.pageBox === undefined || layer.plan.boxedPage === undefined ? null : (
+            <ChromeText item={layer.plan.boxedPage} box={layer.plan.pageBox} />
           )}
         </div>
       ))}
-      {progress.show && look.plan.progressShown ? (
+      {look.plan.progressShown ? (
         <div
           className="kit-chrome-progress"
           data-edge={progress.edge}
@@ -130,35 +130,6 @@ export function Chrome(): ReactNode {
         />
       ) : null}
     </div>
-  );
-}
-
-/**
- * Props of {@link PageNumberBox}.
- */
-type PageNumberBoxProps = {
-  /**
-   * The box the brand layout gives the page number: x, y, width and height in canvas pixels.
-   */
-  box: readonly [number, number, number, number];
-
-  /**
-   * The formatted page number.
-   */
-  text: string;
-};
-
-/**
- * The page number in a box on the canvas, centred in it, for a brand layout that places it.
- */
-function PageNumberBox({ box, text }: PageNumberBoxProps): ReactNode {
-  const [left, top, width, height] = box;
-  return (
-    <span
-      className="kit-chrome-text kit-chrome-page-box kit-type-label kit-numeric"
-      style={{ left, top, width, height }}>
-      {text}
-    </span>
   );
 }
 
@@ -171,9 +142,9 @@ function useChromeLook(): ChromeLook {
   const layouts = useLayouts();
   const { brand } = getBrand();
   const index = deck.position.slide;
-  const entry = deck.manifest.slides[index];
-  const frontmatter = entry?.module.slideMeta.frontmatter ?? { layout: 'default' };
-  const slots = entry?.module.slideMeta.slots ?? [];
+  const entry = deck.manifest.slides[index]?.module.slideMeta;
+  const frontmatter = entry?.frontmatter ?? { layout: 'default' };
+  const slots = entry?.slots ?? [];
   const own = brand.layouts.find((layout) => layout.name === frontmatter.layout);
   // A brand layout's media boxes cover the corners they reach; other layouts name whole edges.
   const bleed: readonly BleedSide[] =
@@ -183,29 +154,44 @@ function useChromeLook(): ChromeLook {
   const mediaBoxes = own?.regions
     .filter((region) => region.kind === 'media')
     .map((region) => region.box);
-  const placedBoxes = entry?.module.slideMeta.placed?.map(
-    (item) => resolvePlace(item, brand.spacing).rect,
-  );
-  const layoutChrome = own?.chrome;
+  const placedBoxes = entry?.placed?.map((item) => resolvePlace(item, brand.spacing).rect);
+  const surface = frontmatter.surface ?? DEFAULT_SURFACE;
+  const logo = getBrand(surface).logo;
   const plan = planChrome({
     chrome: brand.chrome,
-    logoCorner: brand.logo.placement.corner,
+    deckChrome: deck.manifest.chrome,
+    title: deck.manifest.title,
+    date: deck.manifest.date,
+    role: entry?.role ?? own?.role,
+    defaultChrome: entry?.defaultChrome,
     index,
     hidden: deck.slides.map((slide) => slide.hidden),
     frontmatter,
     bleed,
     margin: brand.spacing.margin,
-    ...(layoutChrome === undefined ? {} : { layoutChrome }),
-    ...(mediaBoxes === undefined ? {} : { mediaBoxes }),
-    ...(placedBoxes === undefined || placedBoxes.length === 0 ? {} : { placedBoxes }),
+    layoutChrome: own?.chrome,
+    mediaBoxes,
+    placedBoxes,
+    logoAvailable: logo.shown,
   });
-  const surface = frontmatter.surface ?? DEFAULT_SURFACE;
   return {
     surface,
     plan,
-    key: `${surface}|${JSON.stringify(plan.corners)}|${plan.pageBox?.join(',') ?? ''}`,
+    bleed,
+    key: JSON.stringify([surface, plan.positions, plan.pageBox, plan.boxedPage], chromeLookValue),
     detail: plan.pageText,
   };
+}
+
+/**
+ * Ignores changes in the number itself when deciding whether to animate a new chrome look.
+ */
+function chromeLookValue(_key: string, value: unknown): unknown {
+  if (typeof value === 'object' && value !== null && Reflect.get(value, 'kind') === 'page') {
+    return { ...value, text: '' };
+  }
+
+  return value;
 }
 
 /**
@@ -240,109 +226,109 @@ function useChromeLayers(look: ChromeLook, durationMs: number): readonly ChromeL
       setLayers((current) => current.filter((layer) => !layer.leaving));
     }, durationMs);
     return () => clearTimeout(timer);
-  }, [hasLeaving, durationMs]);
+  }, [hasLeaving, top?.id, durationMs]);
   return layers;
 }
 
 /**
- * Props of {@link ChromeCornerItems}.
+ * The items anchored at one position in a margin band.
  */
-type ChromeCornerItemsProps = {
+type ChromePositionProps = {
   /**
-   * The corner.
+   * The top or bottom band anchor.
    */
-  corner: ChromeCorner;
+  position: ChromePosition;
 
   /**
-   * What goes in it, outermost first.
+   * The planned items, in order.
    */
-  items: readonly ChromeItem[];
+  items: readonly PlannedChromeItem[];
 
   /**
-   * The formatted page number.
-   */
-  pageText: string;
-
-  /**
-   * The surface of the layer, for the logo variant.
+   * The surface used to select the logo variant.
    */
   surface: string;
 };
 
 /**
- * The items of one corner, in a row that starts at the slide's edge.
+ * Renders one group of chrome in its position.
  */
-function ChromeCornerItems({
-  corner,
-  items,
-  pageText,
-  surface,
-}: ChromeCornerItemsProps): ReactNode {
+function ChromePositionItems({ position, items, surface }: ChromePositionProps): ReactNode {
   if (items.length === 0) {
     return null;
   }
 
   return (
-    <div className="kit-chrome-corner" data-corner={corner}>
-      {items.map((item) => (
-        <ChromeItemView key={item} item={item} pageText={pageText} surface={surface} />
-      ))}
+    <div
+      className="kit-chrome-corner kit-chrome-position"
+      data-corner={position}
+      data-position={position}>
+      {items.map((item) =>
+        item.kind === 'logo' ? (
+          <ChromeLogo key={item.name} item={item} surface={surface} />
+        ) : (
+          <ChromeText key={item.name} item={item} />
+        ),
+      )}
     </div>
   );
 }
 
 /**
- * Props of {@link ChromeItemView}.
+ * Draws the mark configured for this surface.
  */
-type ChromeItemViewProps = {
-  /**
-   * Which item to draw.
-   */
-  item: ChromeItem;
+function ChromeLogo({ item, surface }: { item: PlannedChromeItem; surface: string }): ReactNode {
+  const { url, height, aspect, shown } = getBrand(surface).logo;
+  if (!shown) {
+    return null;
+  }
 
-  /**
-   * The formatted page number.
-   */
-  pageText: string;
-
-  /**
-   * The surface of the layer, for the logo variant.
-   */
-  surface: string;
-};
+  return (
+    <img
+      className="kit-chrome-logo"
+      data-chrome-item={item.name}
+      data-chrome-kind={item.kind}
+      src={url}
+      alt=""
+      width={Math.round(height * aspect)}
+      height={height}
+    />
+  );
+}
 
 /**
- * One chrome item: the surface's logo variant, the brand's footer text or the page number, the text
- * in the brand's label style.
+ * Draws a text item or page number, optionally centred in its layout box.
  */
-function ChromeItemView({ item, pageText, surface }: ChromeItemViewProps): ReactNode {
-  const view = getBrand(surface);
-  switch (item) {
-    case 'logo': {
-      const { url, height, aspect, shown } = view.logo;
-      if (!shown) {
-        return null;
-      }
-
-      return (
-        <img
-          className="kit-chrome-logo"
-          src={url}
-          alt=""
-          width={Math.round(height * aspect)}
-          height={height}
-        />
-      );
-    }
-
-    case 'footer': {
-      return (
-        <span className="kit-chrome-text kit-type-label">{view.brand.chrome.footer.text}</span>
-      );
-    }
-
-    case 'page': {
-      return <span className="kit-chrome-text kit-type-label kit-numeric">{pageText}</span>;
-    }
+function ChromeText({
+  item,
+  box,
+}: {
+  item: PlannedChromeItem;
+  box?: readonly [number, number, number, number];
+}): ReactNode {
+  const classes = ['kit-chrome-text', `kit-type-${item.type ?? 'label'}`];
+  if (item.kind === 'page') {
+    classes.push('kit-numeric');
   }
+
+  const [left, top, width, height] = box ?? [];
+  if (box !== undefined) {
+    classes.push('kit-chrome-page-box');
+  }
+
+  return (
+    <span
+      className={classes.join(' ')}
+      data-chrome-item={item.name}
+      data-chrome-kind={item.kind}
+      style={{
+        left,
+        top,
+        width,
+        height,
+        color: cssVar(brandVariables.role(item.color ?? 'muted')),
+      }}>
+      {item.text}
+    </span>
+  );
 }

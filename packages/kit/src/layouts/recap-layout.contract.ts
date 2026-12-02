@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -75,6 +73,7 @@ export type RecapPointEntry = typeof RecapPoint.Type;
  */
 export const recapLayoutContract = defineLayoutContract({
   name: 'recap',
+  role: 'content',
   description:
     'Two to four takeaways under a title that states the point, from `points:` in the ' +
     'frontmatter. Each is a large numeral beside one sentence (`title`) and an optional ' +
@@ -95,7 +94,6 @@ export const recapLayoutContract = defineLayoutContract({
       }),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -106,7 +104,6 @@ export const recapLayoutContract = defineLayoutContract({
       `\`detail\` (up to ${RECAP_DETAIL_MAX_CHARS} characters, ` +
       `${RECAP_DETAIL_MAX_CHARS_IN_FOUR} with four points). Numbers are supplied automatically.`,
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: RECAP_TITLE_MAX_CHARS },
   slots: {

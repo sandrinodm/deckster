@@ -1,14 +1,7 @@
 import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  ContactItem,
-  contactsHint,
-  EYEBROW_HINT,
-  EyebrowField,
-} from '#layout-fields.ts';
+import { ContactItem, contactsHint, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 import { displayUrl } from '#links/link-target.ts';
 
 /**
@@ -104,6 +97,8 @@ const QR_URL_PATTERN = /^https?:\/\/[^\s/]+\.[^\s]+$/iu;
  */
 export const closingLayoutContract = defineLayoutContract({
   name: 'closing',
+  role: 'closing',
+  defaultChrome: false,
   description:
     'The last slide: the one thing to remember or do, set large, a line under it, and how to ' +
     'follow up: up to three `contacts:` under a rule and a `qr:` code for the slides or a ' +
@@ -130,7 +125,6 @@ export const closingLayoutContract = defineLayoutContract({
         }),
       ),
     ),
-    chrome: chromeField(false),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -141,7 +135,6 @@ export const closingLayoutContract = defineLayoutContract({
       `drawn as a QR code with the address under it, which takes up to ${QR_ADDRESS_MAX_CHARS} ` +
       `characters without the scheme and \`www.\`, and parts of up to ${QR_SEGMENT_MAX_CHARS} ` +
       'between its slashes and dots.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => qrProblems(frontmatter.qr),
   title: { required: true, maxChars: CLOSING_TITLE_MAX_CHARS },

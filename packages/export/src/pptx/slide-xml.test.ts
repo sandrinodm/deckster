@@ -27,6 +27,7 @@ const TITLE = titleNode(10, 'Why Eastgate');
 function layout(): LayoutSpec {
   return {
     name: 'content',
+    role: 'content',
     label: null,
     art: null,
     type: 'content',
@@ -80,7 +81,7 @@ describe('slideXml', () => {
 
   it('gives a picture without alt text its file name, and stores it once per package', () => {
     const pkg = createPackage();
-    const logo = { ...logoNode(20), selector: 'img.photo' };
+    const logo = { ...logoNode(20, false), selector: 'img.photo' };
     const slide = slideInput(0, [logo, { ...logo, id: 21 }]);
     const written = slideXml(pkg, 'ppt/slides/slide1.xml', slide, options());
     expect(written.xml).toContain('descr="Picture (logo.png)"');
@@ -93,7 +94,7 @@ describe('slideXml', () => {
 
   it('crops a fetched picture but not the captured picture of one that could not be fetched', () => {
     const crop = { left: 0, top: 0.07, right: 0, bottom: 0.07 };
-    const fetched = { ...logoNode(20), selector: 'img.photo', crop };
+    const fetched = { ...logoNode(20, false), selector: 'img.photo', crop };
     const unfetched = { ...fetched, id: 21, src: '/missing.png' };
     const slide = slideInput(0, [fetched, unfetched]);
     const pictures = new Map([[unfetched.id, PIXEL_PNG]]);
@@ -112,7 +113,7 @@ describe('slideXml', () => {
     (mode) => {
       const rect = { x: 120, y: 326, width: 26, height: 26 };
       const image: ImageNode = {
-        ...logoNode(22),
+        ...logoNode(22, false),
         parent: 21,
         rect: { ...rect, y: 330, height: 18 },
         selector: 'img.diagram-icon',

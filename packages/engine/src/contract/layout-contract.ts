@@ -1,6 +1,9 @@
 import type { Schema } from 'effect';
 
+import type { SlideRole } from '#contract/chrome-config.ts';
 import type { BODY_SLOT } from '#contract/slots.ts';
+
+export { SLIDE_ROLES, SlideRole } from '#contract/chrome-config.ts';
 
 /**
  * Kinds of content a slot is designed for. They are descriptive: `deckster layouts --json` prints
@@ -385,8 +388,7 @@ export type LayoutContract<
    * @param frontmatter - The slide's frontmatter after decoding, the layout's fields included.
    * @returns The problems; empty when the fields agree.
    */
-  // A method, so a contract with its own field types is still an `AnyLayoutContract`.
-  checks?(frontmatter: Schema.Struct.Type<Fields>): readonly FieldProblem[];
+  readonly checks?: (frontmatter: Schema.Struct.Type<Fields>) => readonly FieldProblem[];
 
   /**
    * The named slots, by name (`left`, `quoteSource`); MDX slides fill them with `<Left>` and TSX
@@ -420,6 +422,16 @@ export type LayoutContract<
   readonly surface?: string;
 
   /**
+   * The role slides of this layout have unless frontmatter overrides it. Defaults to content.
+   */
+  readonly role?: SlideRole;
+
+  /**
+   * Whether regular chrome shows when a slide does not set its own switch. Defaults to true.
+   */
+  readonly defaultChrome?: boolean;
+
+  /**
    * A slide that uses the layout well.
    */
   readonly example: LayoutExample;
@@ -445,7 +457,27 @@ export type LayoutContract<
 /**
  * Any layout contract, whatever its fields and slots.
  */
-export type AnyLayoutContract = LayoutContract<string, Schema.Struct.Fields, string>;
+export type AnyLayoutContract = Omit<
+  LayoutContract<string, Schema.Struct.Fields, string>,
+  'checks'
+> & {
+  /**
+   * The layout's field check. Its input type is erased in a heterogeneous catalog.
+   */
+  readonly checks?: (frontmatter: never) => readonly FieldProblem[];
+};
+
+/**
+ * Checks frontmatter after a caller has decoded it with the contract's schema.
+ */
+export function checkLayoutFields(
+  contract: AnyLayoutContract,
+  frontmatter: unknown,
+): readonly FieldProblem[] {
+  return contract.checks === undefined
+    ? []
+    : Reflect.apply(contract.checks, contract, [frontmatter]);
+}
 
 /**
  * The layouts one package provides, as the build and `deckster layouts` load them. A package that

@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   FOCAL_HINT,
@@ -39,6 +37,8 @@ export const IMAGE_SIDE_BODY_MAX_WORDS = 14;
  */
 export const imageLayoutContract = defineLayoutContract({
   name: 'image',
+  role: 'content',
+  defaultChrome: false,
   description:
     'One photo across the whole slide, edge to edge, for a place, a moment or a scale the room ' +
     'should see. `text:` puts the title and a line of text over it along the `bottom` (the ' +
@@ -56,7 +56,6 @@ export const imageLayoutContract = defineLayoutContract({
     ),
     focal: FocalField,
     treatment: TreatmentField,
-    chrome: chromeField(false),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -65,7 +64,6 @@ export const imageLayoutContract = defineLayoutContract({
       'photo alone, or leave it out for the bottom.',
     focal: FOCAL_HINT,
     treatment: TREATMENT_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: IMAGE_TITLE_MAX_CHARS },
   slots: {

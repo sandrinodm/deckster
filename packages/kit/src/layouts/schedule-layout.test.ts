@@ -99,7 +99,7 @@ describe('the schedule layout contract', () => {
   });
 
   it('defaults to visible chrome and all lanes at once', () => {
-    expect(decode(SCHEDULE)).toMatchObject({ chrome: true, reveal: false });
+    expect(decode(SCHEDULE)).toMatchObject({ reveal: false });
     expect(() => decode({ ...SCHEDULE, current: 0 })).toThrow(/Expected/u);
     expect(() => decode({ ...SCHEDULE, now: 1.5 })).toThrow(/Expected/u);
     expect(() => decode({ ...SCHEDULE, colour: 'red' })).toThrow('Expected no excess property');

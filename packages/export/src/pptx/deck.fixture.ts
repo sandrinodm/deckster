@@ -37,7 +37,7 @@ export const PIXEL_PNG = new Uint8Array([
  *
  * @param id - Its node id.
  */
-export function logoNode(id: number): ImageNode {
+export function logoNode(id: number, chrome = true): ImageNode {
   return {
     id,
     parent: null,
@@ -50,6 +50,7 @@ export function logoNode(id: number): ImageNode {
     step: null,
     replacedAt: null,
     kind: 'image',
+    ...(chrome ? ({ chromeItem: 'logo', chromeKind: 'logo' } as const) : {}),
     src: '/brand/logo.png',
     alt: '',
     natural: { width: 90, height: 30 },
@@ -79,8 +80,17 @@ export function pageNode(id: number, text: string): TextNode {
       selector:
         'div.kit-chrome > div.kit-chrome-layer > div.kit-chrome-corner > span.kit-chrome-text',
       slot: null,
+      chromeItem: 'page',
+      chromeKind: 'page',
     },
   );
+}
+
+/**
+ * A named text item in the page chrome.
+ */
+export function chromeTextNode(id: number, name: string, text: string): TextNode {
+  return { ...pageNode(id, text), chromeItem: name, chromeKind: 'text' };
 }
 
 /**

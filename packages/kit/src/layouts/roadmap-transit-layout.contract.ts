@@ -66,6 +66,7 @@ const Transfer = Schema.Struct({
  */
 export const roadmapTransitLayoutContract = defineLayoutContract({
   name: 'roadmap-transit',
+  role: 'content',
   description:
     'Lay three workstreams across four shared periods and mark the dependency where two lines connect.',
   schema: Schema.Struct({

@@ -128,3 +128,8 @@ export {
   describeProblem,
   type BrandProblem,
 } from '#validate/brand-error.ts';
+export {
+  CHROME_POSITIONS,
+  type ChromeItem,
+  type ChromePosition,
+} from '#schema/presentation-schema.ts';

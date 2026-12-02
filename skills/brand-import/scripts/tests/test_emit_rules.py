@@ -49,6 +49,22 @@ class EmitRulesTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr[-2000:])
         return run, H.read_brand(self.ws.brand_dir() / "brand.ts")
 
+    def test_emits_footer_and_date_items_with_template_role_rules(self):
+        d = H.draft()
+        d["chrome"] = {
+            "footer": {"text": "Q4 2026", "position": "bottom"},
+            "date": {"position": "top-right"},
+            "hidden_on": ["title", "secHead"],
+            "progress": {"edge": "top", "thickness": 4},
+        }
+        _, brand = self.emit(d)
+        chrome = brand["chrome"]
+        self.assertEqual(chrome["items"]["footer"], {
+            "kind": "text", "text": "Q4 2026", "position": "bottom", "on": ["content", "closing"],
+        })
+        self.assertEqual(chrome["items"]["date"]["text"], "{date}")
+        self.assertEqual(chrome["progress"]["on"], ["content", "closing"])
+
     def test_out_of_range_and_malformed_values_are_clamped_or_left_out(self):
         d = H.draft()
         d["color"]["roles"]["heading"] = "oklch(0.5 3 720)"

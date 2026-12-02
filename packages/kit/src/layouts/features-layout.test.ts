@@ -64,7 +64,6 @@ describe('the features layout contract', () => {
 
   it('requires an icon and a nonempty title while detail is optional', () => {
     expect(decode({ features: Array(6).fill({ icon: 'leaf', title: 'Care' }) })).toMatchObject({
-      chrome: true,
       reveal: false,
     });
     expect(() => decode({ features: Array(6).fill({ title: 'Care' }) })).toThrow(/icon/u);

@@ -159,7 +159,7 @@ describe('validateFrontmatter', () => {
   it('lists the known fields for an unknown key with no close match', () => {
     const error = failure(validate({ colour: 'red' }));
     expect(error.message).toContain(
-      'Fix: Remove it. Known fields: layout, title, surface, background, budget, transition, hidden.',
+      'Fix: Remove it. Known fields: layout, title, surface, background, budget, transition, hidden, role, chrome.',
     );
   });
 

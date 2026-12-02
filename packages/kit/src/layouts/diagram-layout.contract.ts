@@ -2,7 +2,7 @@ import { deckCommand } from '@deckster/engine/command';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 
 /**
  * The longest diagram title, in characters: two lines at the smallest fit step in both brands.
@@ -14,6 +14,7 @@ export const DIAGRAM_TITLE_MAX_CHARS = 90;
  */
 export const diagramLayoutContract = defineLayoutContract({
   name: 'diagram',
+  role: 'content',
   description:
     'A title that states what the diagram shows ("Every checkout crosses four hops"), then one ' +
     'diagram filling the space under it: <Flow> (nodes, edges, packets, journeys), ' +
@@ -22,8 +23,8 @@ export const diagramLayoutContract = defineLayoutContract({
     ' diagrams` ' +
     'lists them). Fill <Aside> with what to notice, in a sentence or a few bullets, to set it in ' +
     'a column beside the diagram. Use split when the diagram needs a paragraph beside it.',
-  schema: Schema.Struct({ eyebrow: EyebrowField, chrome: chromeField(true) }),
-  hints: { eyebrow: EYEBROW_HINT, chrome: CHROME_HINT },
+  schema: Schema.Struct({ eyebrow: EyebrowField }),
+  hints: { eyebrow: EYEBROW_HINT },
   title: { required: true, maxChars: DIAGRAM_TITLE_MAX_CHARS },
   slots: {
     body: {

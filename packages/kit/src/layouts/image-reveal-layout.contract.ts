@@ -4,8 +4,6 @@ import { Effect, Schema } from 'effect';
 import {
   AlignField,
   alignHint,
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   FOCAL_HINT,
@@ -96,6 +94,8 @@ function cssPaintField(what: string) {
  */
 export const imageRevealLayoutContract = defineLayoutContract({
   name: 'image-reveal',
+  role: 'content',
+  defaultChrome: false,
   description:
     'A two-step title-to-image reveal. Step 0 presents the slide as a title cover with the ' +
     'title, optional eyebrow and subtitle over the slide surface or `background:`. Step 1 ' +
@@ -123,7 +123,6 @@ export const imageRevealLayoutContract = defineLayoutContract({
     ),
     focal: FocalField,
     treatment: TreatmentField,
-    chrome: chromeField(false),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -148,7 +147,6 @@ export const imageRevealLayoutContract = defineLayoutContract({
     treatment:
       TREATMENT_HINT +
       ' With `fit: contain`, omitted treatment defaults to plain; `cover` uses the brand default.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: IMAGE_REVEAL_TITLE_MAX_CHARS },
   slots: {

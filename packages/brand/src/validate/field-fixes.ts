@@ -1,5 +1,8 @@
 import { TRANSITION_KIND_LIST } from '@deckster/engine/frontmatter';
 
+import type { BrandChrome } from '#schema/presentation-schema.ts';
+import type { BrandProblem } from '#validate/brand-error.ts';
+
 /**
  * Matches one path segment in a fix pattern.
  */
@@ -435,11 +438,15 @@ const FIELD_FIXES: Readonly<Record<string, string>> = {
   /**
    * The whole `chrome` section.
    */
-  chrome:
-    'Give chrome pageNumber, footer, progress, logo and skipFirst, as in brands/default/brand.ts.',
+  chrome: 'Give chrome an items record and a progress bar, as in brands/default/brand.ts.',
 
   /**
-   * The page number format.
+   * A named page item needs the current-page placeholder.
+   */
+  'chrome.items.*.format': 'Include `{n}` for the page number, and optionally `{total}`.',
+
+  /**
+   * The page number format on a legacy brand.
    */
   'chrome.pageNumber.format':
     'Use {n} for the slide number and {total} for the slide count, for example "{n} / {total}".',
@@ -838,4 +845,15 @@ function matchesPrefix(pattern: readonly string[], segments: readonly string[]):
   }
 
   return pattern.every((part, index) => part === WILDCARD || part === segments[index]);
+}
+
+/**
+ * Shows the equivalent named configuration for a legacy brand.
+ */
+export function legacyChromeFix(chrome: BrandChrome): BrandProblem {
+  return {
+    path: 'chrome',
+    message: 'Legacy brand chrome is deprecated.',
+    fix: `Replace the chrome section with \`chrome: ${JSON.stringify(chrome, null, 2)}\`.`,
+  };
 }

@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -82,6 +80,7 @@ export type VoiceEntry = typeof Voice.Type;
  */
 export const voicesLayoutContract = defineLayoutContract({
   name: 'voices',
+  role: 'content',
   description:
     'Two or three short testimonials supporting one point, set as equal columns under an ' +
     'assertion title. Each entry in `voices:` has a `quote`, `name` and `role`, with an optional ' +
@@ -101,7 +100,6 @@ export const voicesLayoutContract = defineLayoutContract({
     ),
     treatment: TreatmentField,
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -116,7 +114,6 @@ export const voicesLayoutContract = defineLayoutContract({
       FOCAL_HINT,
     treatment: TREATMENT_HINT,
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: VOICES_TITLE_MAX_CHARS },
   slots: {

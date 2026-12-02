@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   currentProblems,
   EYEBROW_HINT,
   EyebrowField,
@@ -100,6 +98,7 @@ export type ColumnEntry = typeof Column.Type;
  */
 export const columnsLayoutContract = defineLayoutContract({
   name: 'columns',
+  role: 'content',
   description:
     'Two to four headed columns of short items, set as a board: a roadmap of now, next and ' +
     'later, work by status, or a plan in three parts. Each column, from `columns:`, has a ' +
@@ -126,7 +125,6 @@ export const columnsLayoutContract = defineLayoutContract({
       ),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -143,7 +141,6 @@ export const columnsLayoutContract = defineLayoutContract({
     reveal:
       'Write `reveal: true` to show the columns one per step, in order, or leave it out to show ' +
       'them all at once.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => currentProblems(frontmatter, frontmatter.columns, 'column'),
   title: { required: true, maxChars: COLUMNS_TITLE_MAX_CHARS },

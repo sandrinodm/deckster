@@ -2,8 +2,6 @@ import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -175,6 +173,7 @@ export function marketProblems(sizes: readonly MarketSizeEntry[]): FieldProblem[
  */
 export const marketLayoutContract = defineLayoutContract({
   name: 'market',
+  role: 'content',
   description:
     'Two or three nested market sizes from `sizes:`, outermost first, each with a label, a ' +
     'figure and a one-line note. Bottom-aligned nested circles on the left encode the figures ' +
@@ -206,7 +205,6 @@ export const marketLayoutContract = defineLayoutContract({
       ),
     }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_MARKET_LABELS))),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -226,7 +224,6 @@ export const marketLayoutContract = defineLayoutContract({
       '`share` defaults to "{share} of {parent}"; keep those placeholders for the exact ' +
       'percentage and enclosing figure. `minimum` defaults to "Marker enlarged" and discloses ' +
       'a circle held above its proportional size for visibility.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => marketProblems(frontmatter.sizes),
   title: { required: true, maxChars: MARKET_TITLE_MAX_CHARS },

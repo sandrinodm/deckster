@@ -13,6 +13,7 @@ import type {
 } from '@deckster/engine/layout';
 
 import { SlideFrontmatter } from '@deckster/engine/frontmatter';
+import { checkLayoutFields } from '@deckster/engine/layout';
 import { BODY_SLOT, slotTag } from '@deckster/engine/slots';
 import { Schema, SchemaAST } from 'effect';
 
@@ -164,6 +165,7 @@ export function brandLayoutContract(
   const variants = boundVariants(fallback, fields, Object.keys(slots), defaults);
   return {
     name: layout.name,
+    role: layout.role ?? 'content',
     description: `${layout.description} (brand layout; falls back to ${fallback.name})`,
     schema: Schema.Struct(pickFields(fallback, fields)),
     hints: pickHints(fallback, fields),
@@ -414,7 +416,8 @@ function boundChecks(
   }
 
   return {
-    checks: (frontmatter) => fallback.checks?.({ ...defaults, ...frontmatter } as never) ?? [],
+    checks: (frontmatter: Readonly<Record<string, unknown>>) =>
+      checkLayoutFields(fallback, { ...defaults, ...frontmatter }),
   };
 }
 

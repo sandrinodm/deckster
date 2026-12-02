@@ -5,6 +5,7 @@ import type {
   FieldLimits,
   LayoutVariant,
   TitleContract,
+  SlideRole,
 } from '@deckster/engine/layout';
 
 import { SlideFrontmatter } from '@deckster/engine/frontmatter';
@@ -13,6 +14,7 @@ import { BODY_SLOT, slotTag } from '@deckster/engine/slots';
 import {
   deckBrandName,
   findDeck,
+  layoutChromeDefault,
   loadDeck,
   type CatalogLayout,
   type DeckBuildError,
@@ -189,6 +191,16 @@ export type LayoutInfo = {
   surface: string | null;
 
   /**
+   * The role slides of the layout have unless they set their own.
+   */
+  role: SlideRole;
+
+  /**
+   * Whether the layout shows regular chrome by default.
+   */
+  defaultChrome: boolean;
+
+  /**
    * Every slot, `body` first.
    */
   slots: Record<string, SlotInfo>;
@@ -355,6 +367,8 @@ function describeLayout(
     fields,
     title: contract.title ?? null,
     surface: contract.surface ?? null,
+    role: contract.role ?? 'content',
+    defaultChrome: layoutChromeDefault(contract) ?? true,
     slots: describeSlots(contract),
     budget: contract.budget,
     variants: (contract.variants ?? []).map((variant) => describeVariant(contract, variant)),
@@ -394,7 +408,9 @@ function describeVariant(contract: AnyLayoutContract, variant: LayoutVariant): V
 function describeFields(contract: AnyLayoutContract): Record<string, FieldInfo> {
   const properties = jsonSchemaOf(contract.schema)['properties'];
   const fields: Record<string, FieldInfo> = {};
-  for (const [name, field] of Object.entries(contract.schema.fields)) {
+  for (const [name, field] of Object.entries(contract.schema.fields).filter(
+    ([name]) => name !== 'chrome',
+  )) {
     // Frontmatter fields decode without services; the build relies on the same.
     const alone = Schema.Struct({ [name]: field }) as Schema.Struct<Schema.Struct.Fields> &
       Schema.ConstraintDecoder<unknown>;

@@ -2,8 +2,6 @@ import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   currentProblems,
   EYEBROW_HINT,
@@ -215,6 +213,7 @@ export function scheduleProblems(frontmatter: {
  */
 export const scheduleLayoutContract = defineLayoutContract({
   name: 'schedule',
+  role: 'content',
   description:
     'A plan across time: three to six named lanes share an axis of three to eight labelled ' +
     'periods. Each lane has one or two duration bars, with inclusive one-based from/to period ' +
@@ -256,7 +255,6 @@ export const scheduleLayoutContract = defineLayoutContract({
       Schema.withDecodingDefaultKey(Effect.succeed({ ...DEFAULT_SCHEDULE_LABELS })),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -285,7 +283,6 @@ export const scheduleLayoutContract = defineLayoutContract({
       'characters each. Omitted keys keep their English defaults. For example, ' +
       '`labels: { now: Heute }`.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   checks: scheduleProblems,
   title: { required: true, maxChars: SCHEDULE_TITLE_MAX_CHARS },

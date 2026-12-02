@@ -178,6 +178,23 @@ its contract. The kit supports that in four places:
 Inside the package, imports use `#` paths (`#foundation/slide-parts.tsx`), as everywhere in the
 workspace. Layouts import the building blocks from `#layout-parts.ts` and `#layout-fields.ts`.
 
+## Page chrome
+
+The kit renders named chrome in six positions spanning the top and bottom margins. Use a layout
+contract's `role` to choose `cover`, `section`, `content` or `closing`. The default is
+`content`. The `title`, `section`, `closing`, `image` and `image-reveal` contracts set
+`defaultChrome: false`. Use the same property when authoring a code layout that hides regular
+chrome by default.
+
+Every slide accepts `chrome: true`, `chrome: false` and named overrides such as
+`chrome: { page: false, classification: 'Draft' }`. Use deck `chrome` for role-specific text
+or role lists. Required labels survive the slide-wide switch and move around bleeding media or
+placed boxes when a clear position exists. The `chromeField` and `CHROME_HINT` exports are
+deprecated and remain available to existing code layouts.
+
+The quote, proof, bio and persona layouts use `personRole` for a person's title or affiliation.
+Existing slides can still use the old attribution field for values outside the four slide roles.
+
 ## Parts and fields for layouts
 
 Two modules hold what a layout is built from. The kit's own 64 layouts import everything below

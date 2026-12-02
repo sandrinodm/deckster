@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -80,6 +78,7 @@ function stateHint(which: 'from' | 'to'): string {
  */
 export const shiftLayoutContract = defineLayoutContract({
   name: 'shift',
+  role: 'content',
   description:
     'One change, from the way things are to the way they will be: under the title, the old state ' +
     '(`from:`) on the left and the new state (`to:`) on an accent panel that runs to the right ' +
@@ -94,7 +93,6 @@ export const shiftLayoutContract = defineLayoutContract({
     from: ShiftState,
     to: ShiftState,
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -103,7 +101,6 @@ export const shiftLayoutContract = defineLayoutContract({
     reveal:
       'Write `reveal: true` to show the old state first and the new one on the next step, or ' +
       'leave it out to show both at once.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: SHIFT_TITLE_MAX_CHARS },
   slots: {

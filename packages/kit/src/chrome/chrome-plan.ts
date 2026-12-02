@@ -1,417 +1,672 @@
-import type { BrandLayoutChromeTokens, ChromeTokens } from '@deckster/brand';
-import type { BleedSide } from '@deckster/engine';
+import type {
+  BrandLayoutChromeTokens,
+  ChromeItem,
+  ChromePosition,
+  ChromeTokens,
+  Role,
+  TypeStep,
+} from '@deckster/brand';
+import type {
+  BleedSide,
+  ChromeText,
+  DeckChromeConfig,
+  SlideChrome,
+  SlideRole,
+} from '@deckster/engine/chrome-config';
 
-import { shownPageNumber, shownSlideIndexes } from '@deckster/engine';
+import { CHROME_POSITIONS } from '@deckster/brand';
+import { shownPageNumber, shownSlideIndexes } from '@deckster/engine/shown-slides';
 
-/**
- * A corner of the slide, as the brand's chrome tokens name it.
- */
-export type ChromeCorner = ChromeTokens['pageNumber']['corner'];
-
-/**
- * One thing chrome draws in a corner.
- */
-export type ChromeItem = 'logo' | 'footer' | 'page';
-
-/**
- * The corners, in the order chrome renders them.
- */
-export const CHROME_CORNERS: readonly ChromeCorner[] = [
-  'top-left',
-  'top-right',
-  'bottom-left',
-  'bottom-right',
-];
+export { CHROME_POSITIONS, type ChromePosition } from '@deckster/brand';
 
 /**
- * The order of items inside one corner, from the outer edge of the slide inward.
+ * The positions covered by a layout's declared media bleed.
  */
-const ITEM_ORDER: readonly ChromeItem[] = ['logo', 'footer', 'page'];
-
-/**
- * The corners each edge of the slide covers, for media that bleeds to that edge.
- */
-const SIDE_CORNERS = {
+const BLEED_POSITIONS = {
   /**
-   * Media bleeding to the left edge covers both left corners.
+   * Left corners along the media edge.
    */
   left: ['top-left', 'bottom-left'],
 
   /**
-   * Media bleeding to the right edge covers both right corners.
+   * Right corners along the media edge.
    */
   right: ['top-right', 'bottom-right'],
 
   /**
-   * Media bleeding to the top edge covers both top corners.
+   * Every position in the top band.
    */
-  top: ['top-left', 'top-right'],
+  top: ['top-left', 'top', 'top-right'],
 
   /**
-   * Media bleeding to the bottom edge covers both bottom corners.
+   * Every position in the bottom band.
    */
-  bottom: ['bottom-left', 'bottom-right'],
-} as const satisfies Record<BleedSide, readonly ChromeCorner[]>;
+  bottom: ['bottom-left', 'bottom', 'bottom-right'],
+} as const satisfies Record<BleedSide, readonly ChromePosition[]>;
 
 /**
- * The corner on the other side of the slide, at the same height, where items move when theirs is
- * covered.
+ * The other corner on the same band, when there is one.
  */
-const MIRRORED_CORNER = {
+const MIRROR: Readonly<Partial<Record<ChromePosition, ChromePosition>>> = {
   /**
-   * Top left moves to top right.
+   * The corner across the top band from the left.
    */
   'top-left': 'top-right',
 
   /**
-   * Top right moves to top left.
+   * The corner across the top band from the right.
    */
   'top-right': 'top-left',
 
   /**
-   * Bottom left moves to bottom right.
+   * The corner across the bottom band from the left.
    */
   'bottom-left': 'bottom-right',
 
   /**
-   * Bottom right moves to bottom left.
+   * The corner across the bottom band from the right.
    */
   'bottom-right': 'bottom-left',
-} as const satisfies Record<ChromeCorner, ChromeCorner>;
-
-/**
- * What a brand layout says about the chrome on its slides: items it hides, and a box for the page
- * number.
- */
-export type LayoutChrome = BrandLayoutChromeTokens;
-
-/**
- * A box on the canvas: x, y, width and height in canvas pixels.
- */
-export type ChromeBox = readonly [number, number, number, number];
-
-/**
- * Horizontal and vertical slide margins in canvas pixels, used to determine where corner chrome
- * bands sit.
- */
-export type ChromeMargin = {
-  /**
-   * Horizontal slide margin in canvas pixels.
-   */
-  readonly x: number;
-
-  /**
-   * Vertical slide margin in canvas pixels (the height of the header and footer bands).
-   */
-  readonly y: number;
 };
 
 /**
- * What {@link planChrome} needs to know about the deck and the slide on screen.
+ * The position in the opposite band that has the same horizontal alignment.
  */
-export type ChromeInput = {
+const OPPOSITE: Readonly<Record<ChromePosition, ChromePosition>> = {
   /**
-   * The brand's chrome tokens.
+   * The left corner in the lower band.
    */
-  chrome: ChromeTokens;
+  'top-left': 'bottom-left',
 
   /**
-   * The corner the brand places its logo in.
+   * The centre of the lower band.
    */
-  logoCorner: ChromeCorner;
+  top: 'bottom',
 
   /**
-   * The zero-based index of the slide on screen.
+   * The right corner in the lower band.
    */
-  index: number;
+  'top-right': 'bottom-right',
 
   /**
-   * Whether each slide of the deck is hidden, in deck order. The page number, its total and the
-   * progress count the shown slides only.
+   * The left corner in the upper band.
    */
-  hidden: readonly boolean[];
+  'bottom-left': 'top-left',
 
   /**
-   * The slide's validated frontmatter.
+   * The centre of the upper band.
    */
-  frontmatter: Readonly<Record<string, unknown>>;
+  bottom: 'top',
 
   /**
-   * The edges of the slide its layout's media bleeds to, from the layout's `bleed` declaration.
+   * The right corner in the upper band.
    */
-  bleed: readonly BleedSide[];
-
-  /**
-   * The `chrome` of the brand layout the slide uses, if it is one: it hides the page number,
-   * footer, progress bar or logo, or puts the page number in a box.
-   */
-  layoutChrome?: LayoutChrome;
-
-  /**
-   * The boxes of the brand layout's media regions, instead of `bleed`: a corner is covered only
-   * when a box reaches both edges that meet there, so a photo on half the slide leaves the corners
-   * on its other half free.
-   */
-  mediaBoxes?: readonly ChromeBox[];
-
-  /**
-   * Canvas boxes of placed elements (`<Place>`, `<Shape>`, `<Text>`) on the slide: a placed box
-   * that overlaps a corner's chrome band causes chrome to yield off that corner.
-   */
-  placedBoxes?: readonly ChromeBox[];
-
-  /**
-   * The brand's slide margins, used with `placedBoxes` to locate the top and bottom chrome bands.
-   */
-  margin?: ChromeMargin;
+  'bottom-right': 'top-right',
 };
 
 /**
- * What chrome draws for the slide on screen.
- */
-export type ChromePlan = {
-  /**
-   * Whether chrome shows at all: not when the slide or its layout turns it off (`chrome: false`),
-   * and not on the first slide when the brand skips it.
-   */
-  visible: boolean;
-
-  /**
-   * The items in each corner, outermost first.
-   */
-  corners: Readonly<Record<ChromeCorner, readonly ChromeItem[]>>;
-
-  /**
-   * The page number as the brand formats it, such as `3 / 14`; empty on a hidden slide, which has
-   * no page number.
-   */
-  pageText: string;
-
-  /**
-   * The box the page number stands in when the slide's brand layout places it, instead of a corner;
-   * `undefined` for a page number in the brand's corner or none at all.
-   */
-  pageBox: ChromeBox | undefined;
-
-  /**
-   * Whether the progress bar shows: the brand's setting, unless the slide's brand layout hides it.
-   */
-  progressShown: boolean;
-
-  /**
-   * How far through the deck the slide is, from more than 0 up to 1, for the progress bar. A hidden
-   * slide keeps the value of the last shown slide before it, or 0 when there is none.
-   */
-  progress: number;
-};
-
-/**
- * Decides what chrome draws for one slide: which items go in which corner, the page number text and
- * the progress. Items the brand does not show are left out. Items in a corner that bleeding media
- * covers move to the corner across the slide at the same height, after the items already there;
- * when that corner is covered too they are left out.
- *
- * @param input - The brand's chrome, the logo corner and the slide on screen.
- * @returns The plan; `visible` is `false` for a slide that hides chrome.
- */
-export function planChrome(input: ChromeInput): ChromePlan {
-  const { chrome, index } = input;
-  const shown = shownSlideIndexes(input.hidden);
-  const total = shown.length;
-  const page = shownPageNumber(input.hidden, index);
-  const reached = shown.filter((slide) => slide <= index).length;
-  const margin = input.margin ?? DEFAULT_CHROME_MARGIN;
-  const covered = new Set<ChromeCorner>([
-    ...input.bleed.flatMap((side) => SIDE_CORNERS[side]),
-    ...(input.mediaBoxes ?? []).flatMap(cornersCovered),
-    ...(input.placedBoxes ?? []).flatMap((box) => cornersCoveredByPlaced(box, margin)),
-  ]);
-  const own = input.layoutChrome;
-  const pageBox = page !== undefined && chrome.pageNumber.show ? pageBoxOf(own) : undefined;
-  const placed: Readonly<Record<ChromeItem, ChromeCorner | undefined>> = {
-    logo: chrome.logo.show && own?.logo !== false ? input.logoCorner : undefined,
-    footer:
-      chrome.footer.show && chrome.footer.text !== '' && own?.footer !== false
-        ? chrome.footer.corner
-        : undefined,
-    page:
-      chrome.pageNumber.show &&
-      page !== undefined &&
-      own?.pageNumber !== false &&
-      pageBox === undefined
-        ? chrome.pageNumber.corner
-        : undefined,
-  };
-  /**
-   * The items the brand places in a corner, outermost first.
-   */
-  const placedIn = (corner: ChromeCorner): readonly ChromeItem[] =>
-    ITEM_ORDER.filter((item) => placed[item] === corner);
-  /**
-   * The items drawn in a corner: its own, then those moved off the covered corner across from it.
-   */
-  const itemsIn = (corner: ChromeCorner): readonly ChromeItem[] => {
-    if (covered.has(corner)) {
-      return [];
-    }
-
-    const mirrored = MIRRORED_CORNER[corner];
-    return covered.has(mirrored) ? [...placedIn(corner), ...placedIn(mirrored)] : placedIn(corner);
-  };
-  return {
-    visible: isVisible(input),
-    corners: {
-      'top-left': itemsIn('top-left'),
-      'top-right': itemsIn('top-right'),
-      'bottom-left': itemsIn('bottom-left'),
-      'bottom-right': itemsIn('bottom-right'),
-    },
-    pageText: page === undefined ? '' : formatPageNumber(chrome.pageNumber.format, page, total),
-    pageBox,
-    progressShown: chrome.progress.show && own?.progress !== false,
-    progress: total === 0 ? 0 : Math.min(reached / total, 1),
-  };
-}
-
-/**
- * The canvas size the boxes are measured on.
+ * The canvas and the default chrome bands, measured in canvas pixels.
  */
 const CANVAS = {
   /**
-   * Canvas pixels across.
+   * The width of the logical slide.
    */
   width: 1920,
 
   /**
-   * Canvas pixels down.
+   * The height of the logical slide.
    */
   height: 1080,
 } as const;
 
 /**
- * The default slide margins used when {@link ChromeInput.margin} is omitted.
+ * How far the corner spans reach in from either edge of a band, in canvas pixels.
  */
-const DEFAULT_CHROME_MARGIN: ChromeMargin = {
+const CORNER_WIDTH = 560;
+
+/**
+ * The logo, text or page number after the deck and slide's overrides are applied.
+ */
+export type PlannedChromeItem = {
   /**
-   * Horizontal margin in canvas pixels.
+   * The name declared by the brand.
    */
-  x: 96,
+  name: string;
 
   /**
-   * Vertical margin in canvas pixels.
+   * The kind of element to draw.
    */
-  y: 72,
+  kind: ChromeItem['kind'];
+
+  /**
+   * The interpolated text or an empty string for a logo.
+   */
+  text: string;
+
+  /**
+   * The text's type step, defaulting to label.
+   */
+  type?: TypeStep;
+
+  /**
+   * The color role, defaulting to muted.
+   */
+  color?: Role;
+
+  /**
+   * Whether the item survives a slide-wide chrome switch.
+   */
+  keep: boolean;
 };
 
 /**
- * Horizontal reach from each slide edge that corner chrome (logo, footer text, page number)
- * occupies inside the top or bottom margin band, in canvas pixels.
+ * A canvas box in pixels: x, y, width and height.
  */
-const CHROME_CORNER_WIDTH = 560;
+export type ChromeBox = readonly [number, number, number, number];
 
 /**
- * The corners of the slide a placed box covers: any corner whose chrome band (top/bottom margin
- * band and left/right corner span) the box overlaps.
- *
- * @param box - A placed box: x, y, width and height in canvas pixels.
- * @param margin - The brand's slide margins in canvas pixels.
- * @returns The corners overlapped by the placed box.
+ * The margins in canvas pixels that contain the header and footer bands.
  */
-export function cornersCoveredByPlaced(
+type ChromeMargin = {
+  /**
+   * The left and right inset of the slide.
+   */
+  x: number;
+
+  /**
+   * The height of the top and bottom bands.
+   */
+  y: number;
+};
+
+/**
+ * What the planner needs to resolve one slide's chrome.
+ */
+export type ChromeInput = {
+  /**
+   * Named brand items and progress.
+   */
+  chrome: ChromeTokens;
+
+  /**
+   * Per-deck changes to the brand's chrome.
+   */
+  deckChrome?: DeckChromeConfig | undefined;
+
+  /**
+   * The deck title for interpolated text.
+   */
+  title?: string | undefined;
+
+  /**
+   * The deck date for interpolated text.
+   */
+  date?: string | undefined;
+
+  /**
+   * The slide's resolved role, defaulting to content.
+   */
+  role?: SlideRole | undefined;
+
+  /**
+   * Zero-based position in the full deck.
+   */
+  index: number;
+
+  /**
+   * Which slides are hidden, in deck order.
+   */
+  hidden: readonly boolean[];
+
+  /**
+   * The slide's authored chrome and role overrides.
+   */
+  frontmatter: Readonly<Record<string, unknown>> & { chrome?: SlideChrome; role?: SlideRole };
+
+  /**
+   * The layout's global chrome switch, on by default.
+   */
+  defaultChrome?: boolean | undefined;
+
+  /**
+   * Per-item switches and page placement from a brand layout.
+   */
+  layoutChrome?: BrandLayoutChromeTokens | undefined;
+
+  /**
+   * Whole edges covered by the layout's media.
+   */
+  bleed: readonly BleedSide[];
+
+  /**
+   * Media box geometry when supplied by a brand layout.
+   */
+  mediaBoxes?: readonly ChromeBox[] | undefined;
+
+  /**
+   * Placed element geometry.
+   */
+  placedBoxes?: readonly ChromeBox[] | undefined;
+
+  /**
+   * The slide margins in canvas pixels.
+   */
+  margin?: ChromeMargin | undefined;
+
+  /**
+   * Whether the current surface has a usable logo.
+   */
+  logoAvailable?: boolean;
+};
+
+/**
+ * The chrome to draw and the required items excluded by an override or collision.
+ */
+export type ChromePlan = {
+  /**
+   * Whether at least one item or the progress bar is visible.
+   */
+  visible: boolean;
+
+  /**
+   * Items grouped by position in brand order, with relocated items appended.
+   */
+  positions: Readonly<Record<ChromePosition, readonly PlannedChromeItem[]>>;
+
+  /**
+   * An explicitly placed page number, with its own style and identity.
+   */
+  boxedPage: PlannedChromeItem | undefined;
+
+  /**
+   * The layout's page box in canvas pixels when it is used.
+   */
+  pageBox: ChromeBox | undefined;
+
+  /**
+   * The resolved page number, or empty when no page number is drawn.
+   */
+  pageText: string;
+
+  /**
+   * Whether to render the progress bar.
+   */
+  progressShown: boolean;
+
+  /**
+   * The fraction of the shown slide list reached, from zero to one.
+   */
+  progress: number;
+
+  /**
+   * Required items for which no candidate position was clear.
+   */
+  hiddenKeepItems: readonly string[];
+
+  /**
+   * Required items this slide explicitly turns off by name.
+   */
+  removedKeepItems: readonly string[];
+};
+
+/**
+ * Resolve brand, deck, layout and slide chrome, then yield around media and placed elements.
+ */
+export function planChrome(input: ChromeInput): ChromePlan {
+  const shown = shownSlideIndexes(input.hidden);
+  const page = shownPageNumber(input.hidden, input.index);
+  const total = shown.length;
+  const reached = shown.filter((slide) => slide <= input.index).length;
+  const role = input.frontmatter.role ?? input.role ?? 'content';
+  const regular =
+    typeof input.frontmatter.chrome === 'boolean'
+      ? input.frontmatter.chrome
+      : (input.defaultChrome ?? true);
+  const boxes = [...(input.mediaBoxes ?? []), ...(input.placedBoxes ?? [])];
+  const covered = new Set([
+    ...input.bleed.flatMap((side): readonly ChromePosition[] => BLEED_POSITIONS[side]),
+    ...boxes.flatMap((box) => positionsCoveredByBox(box, input.margin)),
+  ]);
+  const positions: Record<ChromePosition, PlannedChromeItem[]> = {
+    'top-left': [],
+    top: [],
+    'top-right': [],
+    'bottom-left': [],
+    bottom: [],
+    'bottom-right': [],
+  };
+  const moved: { position: ChromePosition; item: PlannedChromeItem }[] = [];
+  const hiddenKeepItems: string[] = [];
+  const removedKeepItems: string[] = [];
+  let pageBox: ChromeBox | undefined;
+  let boxedPage: PlannedChromeItem | undefined;
+  let pageText = '';
+
+  for (const [name, definition] of Object.entries(input.chrome.items)) {
+    const override = slideOverride(input.frontmatter.chrome, name);
+    const layout = layoutOverride(input.layoutChrome, name, definition.kind);
+    const item = resolveItem({
+      input,
+      name,
+      definition,
+      override,
+      layout,
+      role,
+      regular,
+      page,
+      total,
+    });
+    const removedByBlankText =
+      typeof override === 'string' &&
+      definition.keep === true &&
+      definition.kind !== 'logo' &&
+      !(definition.kind === 'page' && page === undefined) &&
+      item === undefined;
+    if ((override === false && definition.keep) || removedByBlankText) {
+      removedKeepItems.push(name);
+    }
+
+    if (item === undefined) {
+      continue;
+    }
+
+    if (
+      item.kind === 'page' &&
+      typeof layout === 'object' &&
+      (!item.keep || !boxes.some((box) => boxesOverlap(box, layout)))
+    ) {
+      pageBox = layout;
+      boxedPage = item;
+      pageText = item.text;
+      continue;
+    }
+
+    const position = candidates(definition.position, item.keep).find(
+      (candidate) => !covered.has(candidate),
+    );
+    if (position === undefined) {
+      if (item.keep) {
+        hiddenKeepItems.push(name);
+      }
+
+      continue;
+    }
+
+    if (position === definition.position) {
+      positions[position].push(item);
+    } else {
+      moved.push({ position, item });
+    }
+
+    if (item.kind === 'page') {
+      pageText = item.text;
+    }
+  }
+
+  for (const { position, item } of moved) {
+    positions[position].push(item);
+  }
+
+  const progressShown = regular && showProgress(input, role);
+  return {
+    visible:
+      progressShown ||
+      boxedPage !== undefined ||
+      CHROME_POSITIONS.some((position) => positions[position].length > 0),
+    positions,
+    pageBox,
+    boxedPage,
+    pageText,
+    progressShown,
+    progress: total === 0 ? 0 : reached / total,
+    hiddenKeepItems,
+    removedKeepItems,
+  };
+}
+
+/**
+ * The values needed to resolve one item before collision handling.
+ */
+type ItemInput = {
+  /**
+   * Deck and slide context.
+   */
+  input: ChromeInput;
+
+  /**
+   * The item's brand name.
+   */
+  name: string;
+
+  /**
+   * The brand's item settings.
+   */
+  definition: ChromeItem;
+
+  /**
+   * The authored value for this item.
+   */
+  override: boolean | string | undefined;
+
+  /**
+   * The layout's setting for the item.
+   */
+  layout: boolean | ChromeBox | undefined;
+
+  /**
+   * The resolved role of this slide.
+   */
+  role: SlideRole;
+
+  /**
+   * Whether the slide-wide settings enable regular items.
+   */
+  regular: boolean;
+
+  /**
+   * The current shown page, if the slide is visible.
+   */
+  page: number | undefined;
+
+  /**
+   * The number of shown slides in the deck.
+   */
+  total: number;
+};
+
+/**
+ * Applies the item's visibility, role rules and text overrides.
+ */
+function resolveItem(context: ItemInput): PlannedChromeItem | undefined {
+  const { input, definition, name, role, override, layout, regular, page, total } = context;
+  if (override === false) {
+    return undefined;
+  }
+
+  const deck = ownValue(input.deckChrome, name);
+  const roles = typeof deck === 'object' && 'on' in deck ? deck.on : undefined;
+  const keep = definition.keep ?? false;
+  const explicit = override === true || typeof override === 'string';
+  if (!explicit && !(roles ?? definition.on ?? [role]).includes(role)) {
+    return undefined;
+  }
+
+  const layoutShows = typeof layout === 'boolean' ? layout : deck !== false;
+  const shows = keep ? deck !== false : regular && layoutShows;
+  if (!explicit && !shows) {
+    return undefined;
+  }
+
+  if (definition.kind === 'logo') {
+    return input.logoAvailable === false ? undefined : { name, kind: 'logo', text: '', keep };
+  }
+
+  if (definition.kind === 'page' && page === undefined) {
+    return undefined;
+  }
+
+  const brandText = definition.kind === 'text' ? definition.text : definition.format;
+  const text =
+    typeof override === 'string' ? override : (deckText(deck, role) ?? roleText(brandText, role));
+  const values = { title: input.title ?? '', date: input.date ?? '' };
+  const resolved =
+    definition.kind === 'page'
+      ? interpolate(text, { ...values, n: String(page), total: String(total) })
+      : interpolate(text, values);
+  if (resolved.trim() === '') {
+    return undefined;
+  }
+
+  const { type, color } = definition;
+  return {
+    name,
+    kind: definition.kind,
+    text: resolved,
+    keep,
+    ...(type === undefined ? {} : { type }),
+    ...(color === undefined ? {} : { color }),
+  };
+}
+
+/**
+ * Resolves the text in a deck override, leaving absent roles to the brand's text.
+ */
+function deckText(
+  value: DeckChromeConfig[string] | undefined,
+  role: SlideRole,
+): string | undefined {
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  if (typeof value !== 'object') {
+    return undefined;
+  }
+
+  if ('text' in value || 'on' in value) {
+    return roleText(value.text, role);
+  }
+
+  return role in value || 'default' in value
+    ? roleText(value as Exclude<ChromeText, string>, role)
+    : undefined;
+}
+
+/**
+ * Resolves a chrome string or a role map.
+ */
+function roleText(value: ChromeText | undefined, role: SlideRole): string | undefined {
+  return typeof value === 'string' ? value : (value?.[role] ?? value?.default);
+}
+
+/**
+ * Replaces supported placeholders without interpreting tokens inside substituted values.
+ */
+function interpolate(text: string | undefined, values: Readonly<Record<string, string>>): string {
+  return (text ?? '').replace(
+    /\{(title|date|n|total)\}/gu,
+    (token, key: string) => values[key] ?? token,
+  );
+}
+
+/**
+ * Reads named overrides without consulting inherited object fields.
+ */
+function ownValue<Value>(
+  record: Readonly<Record<string, Value>> | undefined,
+  name: string,
+): Value | undefined {
+  return record !== undefined && Object.hasOwn(record, name) ? record[name] : undefined;
+}
+
+/**
+ * Reads a slide's override for one named item.
+ */
+function slideOverride(
+  chrome: SlideChrome | undefined,
+  name: string,
+): boolean | string | undefined {
+  return typeof chrome === 'object' ? ownValue(chrome, name) : undefined;
+}
+
+/**
+ * Supports legacy brand layouts that used pageNumber for the page item.
+ */
+function layoutOverride(
+  chrome: BrandLayoutChromeTokens | undefined,
+  name: string,
+  kind: ChromeItem['kind'],
+): boolean | ChromeBox | undefined {
+  const value = ownValue(chrome, name);
+  return kind === 'page' ? (value ?? ownValue(chrome, 'pageNumber')) : value;
+}
+
+/**
+ * Resolves the progress bar's switch and role rule.
+ */
+function showProgress(input: ChromeInput, role: SlideRole): boolean {
+  const { progress } = input.chrome;
+  const deck = input.deckChrome?.['progress'];
+  const roles = typeof deck === 'object' && 'on' in deck ? deck.on : progress.on;
+  const deckShows = typeof deck === 'boolean' ? deck : progress.show;
+  const layoutShows = input.layoutChrome?.['progress'];
+  const show = typeof layoutShows === 'boolean' ? layoutShows : deckShows;
+  return show && (roles?.includes(role) ?? true);
+}
+
+/**
+ * Orders the requested position, its mirror, then the original alignment in the opposite band.
+ */
+function candidates(position: ChromePosition, keep: boolean): readonly ChromePosition[] {
+  const mirror = MIRROR[position];
+  const sameBand = mirror === undefined ? [position] : [position, mirror];
+  return keep ? [...sameBand, OPPOSITE[position]] : sameBand;
+}
+
+/**
+ * Finds all chrome positions covered by a positive-area box. The centre spans the area between the
+ * corners, so centre chrome can also yield to placed elements.
+ */
+export function positionsCoveredByBox(
   box: ChromeBox,
-  margin: ChromeMargin,
-): readonly ChromeCorner[] {
-  const [x, y, width, height] = box;
-  if (width <= 0 || height <= 0) {
-    return [];
-  }
-
-  const inTop = y < margin.y && y + height > 0;
-  const inBottom = y + height > CANVAS.height - margin.y && y < CANVAS.height;
-  const inLeft = x < CHROME_CORNER_WIDTH && x + width > 0;
-  const inRight = x + width > CANVAS.width - CHROME_CORNER_WIDTH && x < CANVAS.width;
-  const corners: ChromeCorner[] = [];
-  if (inTop && inLeft) {
-    corners.push('top-left');
-  }
-
-  if (inTop && inRight) {
-    corners.push('top-right');
-  }
-
-  if (inBottom && inLeft) {
-    corners.push('bottom-left');
-  }
-
-  if (inBottom && inRight) {
-    corners.push('bottom-right');
-  }
-
-  return corners;
+  margin?: ChromeMargin,
+): readonly ChromePosition[] {
+  const { width, height } = CANVAS;
+  const band = margin?.y ?? 72;
+  const centre = width - 2 * CORNER_WIDTH;
+  const spans: Readonly<Record<ChromePosition, ChromeBox>> = {
+    'top-left': [0, 0, CORNER_WIDTH, band],
+    top: [CORNER_WIDTH, 0, centre, band],
+    'top-right': [width - CORNER_WIDTH, 0, CORNER_WIDTH, band],
+    'bottom-left': [0, height - band, CORNER_WIDTH, band],
+    bottom: [CORNER_WIDTH, height - band, centre, band],
+    'bottom-right': [width - CORNER_WIDTH, height - band, CORNER_WIDTH, band],
+  };
+  return CHROME_POSITIONS.filter((position) => boxesOverlap(box, spans[position]));
 }
 
 /**
- * The corners of the slide a box reaches: those where it touches both edges that meet there.
- *
- * @param box - A media box: x, y, width and height in canvas pixels.
+ * Determines whether two canvas rectangles intersect with positive area.
  */
-function cornersCovered(box: ChromeBox): readonly ChromeCorner[] {
-  const [x, y, width, height] = box;
-  const left = x <= 0;
-  const right = x + width >= CANVAS.width;
-  const top = y <= 0;
-  const bottom = y + height >= CANVAS.height;
-  const corners: ChromeCorner[] = [];
-  if (top && left) {
-    corners.push('top-left');
-  }
-
-  if (top && right) {
-    corners.push('top-right');
-  }
-
-  if (bottom && left) {
-    corners.push('bottom-left');
-  }
-
-  if (bottom && right) {
-    corners.push('bottom-right');
-  }
-
-  return corners;
+function boxesOverlap(
+  [x, y, width, height]: ChromeBox,
+  [left, top, across, down]: ChromeBox,
+): boolean {
+  return (
+    width > 0 &&
+    height > 0 &&
+    across > 0 &&
+    down > 0 &&
+    x < left + across &&
+    left < x + width &&
+    y < top + down &&
+    top < y + height
+  );
 }
 
 /**
- * The box a brand layout puts the page number in, or `undefined` when it names none.
- *
- * @param own - The layout's `chrome`, if the slide uses a brand layout.
- */
-function pageBoxOf(own: LayoutChrome | undefined): ChromeBox | undefined {
-  const place = own?.pageNumber;
-  return typeof place === 'boolean' || place === undefined ? undefined : place;
-}
-
-/**
- * Formats a page number: `{n}` becomes the slide number and `{total}` the slide count.
- *
- * @param format - The brand's format, such as `{n} / {total}`.
- * @param number - The 1-based slide number.
- * @param total - The number of slides.
+ * Formats a page number using its current value and total of shown slides.
  */
 export function formatPageNumber(format: string, number: number, total: number): string {
-  return format.replaceAll('{n}', String(number)).replaceAll('{total}', String(total));
-}
-
-/**
- * Whether chrome shows on the slide: not when it turns chrome off, and not on the deck's first
- * shown slide when the brand skips chrome there.
- *
- * @param input - The brand's chrome and the slide on screen.
- */
-function isVisible(input: ChromeInput): boolean {
-  if (input.frontmatter['chrome'] === false) {
-    return false;
-  }
-
-  return !(input.chrome.skipFirst && input.index === shownSlideIndexes(input.hidden)[0]);
+  return interpolate(format, { n: String(number), total: String(total) });
 }

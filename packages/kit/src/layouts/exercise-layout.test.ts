@@ -37,7 +37,7 @@ function decode(frontmatter: Record<string, unknown>): unknown {
 
 describe('the exercise layout contract', () => {
   it('takes two to five instructions and defaults to visible chrome', () => {
-    expect(decode(BRIEF)).toMatchObject({ chrome: true });
+    expect(decode(BRIEF)).not.toHaveProperty('chrome');
     expect(() =>
       decode({ ...BRIEF, instructions: Array(5).fill('Choose a block.') }),
     ).not.toThrow();

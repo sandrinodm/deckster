@@ -56,7 +56,7 @@ describe('the faq layout contract', () => {
   });
 
   it('shows all pairs and the chrome by default, with an optional reveal', () => {
-    expect(decode({ questions: [PAIR, PAIR] })).toMatchObject({ reveal: false, chrome: true });
+    expect(decode({ questions: [PAIR, PAIR] })).toMatchObject({ reveal: false });
     expect(decode({ questions: [PAIR, PAIR], reveal: true, chrome: false })).toMatchObject({
       reveal: true,
       chrome: false,

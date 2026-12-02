@@ -1,7 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 
 /**
  * The fewest stats a stats slide shows.
@@ -88,6 +88,7 @@ export type StatEntry = typeof Stat.Type;
  */
 export const statsLayoutContract = defineLayoutContract({
   name: 'stats',
+  role: 'content',
   description:
     'Two to four big numbers in a row, each with what it counts and, optionally, how it ' +
     'changed. The title states what the numbers mean together. The row stands on one line on ' +
@@ -101,7 +102,6 @@ export const statsLayoutContract = defineLayoutContract({
       Schema.isMinLength(MIN_STATS, { message: `Expected at least ${MIN_STATS} stats` }),
       Schema.isMaxLength(MAX_STATS, { message: `Expected at most ${MAX_STATS} stats` }),
     ),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -113,7 +113,6 @@ export const statsLayoutContract = defineLayoutContract({
       '`tone` (positive, negative or ' +
       'neutral; set it when a fall is good news), `trend` (up, down or flat, for a delta without ' +
       'a sign) and `highlight: true` for the stat that matters most.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: STATS_TITLE_MAX_CHARS },
   slots: {

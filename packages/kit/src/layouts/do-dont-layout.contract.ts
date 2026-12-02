@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -58,6 +56,7 @@ const Examples = Schema.Array(textField(DO_DONT_ITEM_MAX_CHARS, 'an example')).c
  */
 export const doDontLayoutContract = defineLayoutContract({
   name: 'do-dont',
+  role: 'content',
   description:
     'Two columns of practical examples: what to do and what to avoid, from `do:` and `dont:`. ' +
     'Each side lists two to four short items, with a tick or cross from the shared kit mark set and ' +
@@ -80,7 +79,6 @@ export const doDontLayoutContract = defineLayoutContract({
       ),
     }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({ do: 'Do', dont: "Don't" }))),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -98,7 +96,6 @@ export const doDontLayoutContract = defineLayoutContract({
     reveal:
       "Write `reveal: true` to show the Do column on step 1 and the Don't column on step 2, " +
       'or leave it out to show both together.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: DO_DONT_TITLE_MAX_CHARS },
   slots: {

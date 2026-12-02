@@ -33,7 +33,6 @@ describe('the definition layout contract', () => {
   it('requires one term and keeps metadata and the example optional', () => {
     expect(decode({ term: 'Canopy' })).toMatchObject({
       term: 'Canopy',
-      chrome: true,
       labels: { example: DEFAULT_EXAMPLE_LABEL },
     });
     expect(decode({ term: 'Canopy' })).not.toHaveProperty('example');

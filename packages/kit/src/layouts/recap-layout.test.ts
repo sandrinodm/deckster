@@ -45,7 +45,6 @@ describe('the recap layout contract', () => {
 
   it('allows sentences without detail and defaults to chrome with no reveal', () => {
     expect(decode({ points: [{ title: 'Plant for shade.' }, POINT] })).toMatchObject({
-      chrome: true,
       reveal: false,
     });
     expect(decode({ points: [POINT, POINT], chrome: false, reveal: true })).toMatchObject({

@@ -1,7 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 
 /**
  * How wide a content slide's body runs: an eight-column reading measure, or all twelve columns for
@@ -24,6 +24,7 @@ export const CONTENT_TITLE_MAX_CHARS = 90;
  */
 export const contentLayoutContract = defineLayoutContract({
   name: 'content',
+  role: 'content',
   description:
     'A title that states the point, then a short paragraph, up to six bullets, or a sentence and ' +
     'bullets. Fill <Aside> with a key fact or definition to set it in a column beside the text. ' +
@@ -36,14 +37,12 @@ export const contentLayoutContract = defineLayoutContract({
     width: Schema.Literals(CONTENT_WIDTHS).pipe(
       Schema.withDecodingDefaultKey(Effect.succeed<ContentWidth>('text')),
     ),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
     width:
       'Write `width: full` to run the body across all twelve columns (a table, a chart or a ' +
       'component), or leave it out for the eight-column reading measure.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: CONTENT_TITLE_MAX_CHARS },
   slots: {

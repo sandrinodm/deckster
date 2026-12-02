@@ -72,25 +72,25 @@ type SlideContentProps = {
  */
 export function SlideContent({ entry }: SlideContentProps): ReactNode {
   const { runtime } = useDeckRuntime('A slide');
-  const { frontmatter } = entry.module.slideMeta;
+  const { frontmatter, legacyPersonRole } = entry.module.slideMeta;
   const layout = runtime.layouts.get(frontmatter.layout);
   const { components } = runtime;
   const mdxComponents = useMemo(
     () => ({ ...components, [SLOTS_ELEMENT]: SlotsHost, [SLOT_ELEMENT]: SlotMarker }),
     [components],
   );
-  const host = useMemo(
-    () =>
-      layout === undefined
-        ? undefined
-        : {
-            layout,
-            slideId: entry.id,
-            frontmatter,
-            notesTypes: new Set<unknown>([Notes, components['Notes']]),
-          },
-    [layout, entry.id, frontmatter, components],
-  );
+  const host = useMemo(() => {
+    if (layout === undefined) {
+      return undefined;
+    }
+
+    return {
+      layout,
+      slideId: entry.id,
+      frontmatter: legacyPersonRole ? legacyLayoutFields(frontmatter) : frontmatter,
+      notesTypes: new Set<unknown>([Notes, components['Notes']]),
+    };
+  }, [layout, entry.id, frontmatter, legacyPersonRole, components]);
   if (host === undefined) {
     const available = [...runtime.layouts.keys()].join(', ');
     const message = `Unknown layout "${frontmatter.layout}". Set layout to one of: ${available}.`;
@@ -111,6 +111,20 @@ export function SlideContent({ entry }: SlideContentProps): ReactNode {
       <LayoutFrame host={host} slots={tsxSlots(entry, <Content components={components} />)} />
     </PlacedLayerHost>
   );
+}
+
+/**
+ * Gives an ejected component its original attribution prop, leaving base frontmatter intact.
+ */
+function legacyLayoutFields(
+  frontmatter: SlideEntry['module']['slideMeta']['frontmatter'],
+): SlideEntry['module']['slideMeta']['frontmatter'] {
+  const { role: _slideRole, personRole, ...fields } = frontmatter;
+  if (personRole === undefined) {
+    return fields;
+  }
+
+  return Object.defineProperty(fields, 'role', { value: personRole, enumerable: true });
 }
 
 /**

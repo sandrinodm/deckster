@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -112,6 +110,7 @@ export type StatusEntry = typeof StatusItem.Type;
  */
 export const statusLayoutContract = defineLayoutContract({
   name: 'status',
+  role: 'content',
   description:
     'A status report of three to seven workstreams from `items:`, each with a name, a labelled ' +
     'state, an optional owner and a one-line note explaining what changed or what needs help. ' +
@@ -148,7 +147,6 @@ export const statusLayoutContract = defineLayoutContract({
       ),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -163,7 +161,6 @@ export const statusLayoutContract = defineLayoutContract({
       `\`done\` (Done); each is 1 to ${STATUS_LABEL_MAX_CHARS} characters. Omitted keys keep ` +
       'their English defaults. For example, `labels: { name: Team }`.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: STATUS_TITLE_MAX_CHARS },
   slots: {

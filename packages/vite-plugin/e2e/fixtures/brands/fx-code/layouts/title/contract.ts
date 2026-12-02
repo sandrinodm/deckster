@@ -1,5 +1,5 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
-import { AlignField, chromeField, EyebrowField, TreatmentField } from '@deckster/kit/layout-fields';
+import { AlignField, EyebrowField, TreatmentField } from '@deckster/kit/layout-fields';
 import { Effect, Schema } from 'effect';
 
 /**
@@ -9,6 +9,8 @@ import { Effect, Schema } from 'effect';
  */
 export default defineLayoutContract({
   name: 'title',
+  role: 'cover',
+  defaultChrome: false,
   replaces: true,
   description: 'The fixture brand’s cover: the deck title over a plain band.',
   schema: Schema.Struct({
@@ -20,7 +22,6 @@ export default defineLayoutContract({
       Schema.withDecodingDefaultKey(Effect.succeed<'side' | 'full'>('side')),
     ),
     align: AlignField,
-    chrome: chromeField(false),
   }),
   title: { required: true, maxChars: 36 },
   slots: {

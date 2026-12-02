@@ -89,11 +89,11 @@ export const TEST_BRAND = {
   icons: { set: 'lucide', strokeWidth: 1.5 },
   imagery: { treatments: { plain: { type: 'none' } }, default: 'plain' },
   chrome: {
-    pageNumber: { show: true, format: '{n}', corner: 'bottom-right' },
-    footer: { show: false, text: '', corner: 'top-right' },
+    items: {
+      logo: { kind: 'logo', position: 'bottom-left' },
+      page: { kind: 'page', format: '{n}', position: 'bottom-right' },
+    },
     progress: { show: false, edge: 'bottom', thickness: 4 },
-    logo: { show: true },
-    skipFirst: false,
   },
   motion: {
     easings: { standard: [0.2, 0, 0, 1] },

@@ -127,7 +127,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
         opacity: 0,
         rect: { x: 2000, y: 120, width: 200, height: 120 },
       });
-
       const violations = placedOffCanvasRule.check(
         slideRuleInput(tokens, {
           elements: [insideSafe, outsideSafe, fullBleedCanvas, offCanvas, hiddenStep],
@@ -181,7 +180,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
           opacity: 0,
           rect: { x: 128, y: 140, width: 300, height: 100 },
         });
-
         const violations = placedCoversTextRule.check(
           slideRuleInput(tokens, {
             elements: [slotHeading, covering, ownText, clear, clearText, unrevealed],
@@ -214,7 +212,8 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
             elements: [overlapping],
             chrome: [
               {
-                corner: 'bottom-right',
+                position: 'bottom-right',
+                name: 'footer',
                 kind: 'text',
                 box: { x: 1740, y: 1000, width: 80, height: 28 },
               },
@@ -223,7 +222,7 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
         ),
       );
       expect(directHits).toHaveLength(1);
-      expect(directHits[0]?.message).toContain('overlaps slide chrome (text in bottom-right)');
+      expect(directHits[0]?.message).toContain('overlaps slide chrome (footer in bottom-right)');
 
       // Case (b): chrome yielded out of bottom-right (not present in snapshot.chrome), but brand
       // configures page number in bottom-right and logo in top-right; bottom-left has no chrome.
@@ -269,8 +268,8 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
         ),
       );
       expect(yieldedHits.map((v) => v.selector)).toEqual(['div.footer-right']);
-      expect(yieldedHits[0]?.message).toContain('bottom-right chrome corner');
-      expect(yieldedHits[0]?.message).toContain('page number');
+      expect(yieldedHits[0]?.message).toContain('bottom-right chrome position');
+      expect(yieldedHits[0]?.message).toContain('page');
 
       // Slide with `chrome: false` should not trigger corner warnings.
       const suppressed = placedChromeRule.check(
@@ -355,7 +354,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
           'placed-spec': 'center',
         },
       });
-
       const violations = placedSizeRule.check(
         slideRuleInput(tokens, { elements: [small, huge, fullBleed] }),
       );
@@ -424,7 +422,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
           position: 'absolute',
           rect: { x: 1850, y: 500, width: 200, height: 120 },
         });
-
         const input = slideRuleInput(tokens, {
           elements: [layerDiv, emptyPlacedShape, emptyBgBlob],
         });
@@ -487,7 +484,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
           Layer.mergeAll(fakeDeckLayer(deck), Workspace.at(FIXTURE_WORKSPACE), NodeServices.layer),
         ),
       );
-
       expect(report.ok).toBe(true);
       expect(report.summary).toMatchObject({ errors: 0, warnings: 0, info: 1 });
       expect(report.findings).toHaveLength(1);

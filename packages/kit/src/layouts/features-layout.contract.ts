@@ -2,8 +2,6 @@ import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -91,6 +89,7 @@ export function featuresProblems(features: readonly FeatureEntry[]): FieldProble
  */
 export const featuresLayoutContract = defineLayoutContract({
   name: 'features',
+  role: 'content',
   description:
     'Six to twelve capabilities in an open grid, from `features:` in the frontmatter, each ' +
     'with an icon from the brand set, a short `title` and an optional few-word `detail`. ' +
@@ -110,7 +109,6 @@ export const featuresLayoutContract = defineLayoutContract({
       Schema.isMaxLength(MAX_FEATURES, { message: `Expected at most ${MAX_FEATURES} features` }),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -126,7 +124,6 @@ export const featuresLayoutContract = defineLayoutContract({
     reveal:
       'Write `reveal: true` to show one complete row per step, in reading order, or leave it ' +
       'out to show the whole grid at once.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => featuresProblems(frontmatter.features),
   title: { required: true, maxChars: FEATURES_TITLE_MAX_CHARS },

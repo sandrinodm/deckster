@@ -1,3 +1,4 @@
+import type { AnyLayoutContract } from '@deckster/engine/layout';
 import type { SlideMeta } from '@deckster/engine/manifest';
 
 import { deckCommand } from '@deckster/engine/command';
@@ -6,6 +7,7 @@ import {
   SLIDE_FRONTMATTER_HINTS,
   SlideFrontmatter,
 } from '@deckster/engine/frontmatter';
+import { checkLayoutFields } from '@deckster/engine/layout';
 import { fieldLimitBreaches, matchingVariants, slideFieldLimits } from '@deckster/engine/layout';
 import { KEBAB_CASE_PATTERN } from '@deckster/engine/names';
 import { Effect, Predicate } from 'effect';
@@ -20,7 +22,8 @@ import {
   type FileRef,
   type Problem,
 } from '#errors.ts';
-import { slideHintsFor, slideSchemaFor } from '#layouts/check-contract.ts';
+import { layoutChromeDefault, slideHintsFor, slideSchemaFor } from '#layouts/check-contract.ts';
+import { normalizePersonRole } from '#layouts/legacy-person-role.ts';
 import { suggest } from '#suggest.ts';
 import { decodeFields, describeValue } from '#validation/decode-fields.ts';
 
@@ -166,7 +169,8 @@ export const validateFrontmatter = Effect.fn('validateFrontmatter')(function* (
     return yield* invalidFields(ref, WHAT, [unknownLayoutProblem(decoded.layout, catalog)]);
   }
 
-  const frontmatter = yield* decodeFields(data, {
+  const source = normalizePersonRole(data, layout.contract);
+  const decoded = yield* decodeFields(source, {
     schema: slideSchemaFor(layout.contract),
     hints: slideHintsFor(layout.contract),
     what: WHAT,
@@ -174,6 +178,7 @@ export const validateFrontmatter = Effect.fn('validateFrontmatter')(function* (
     unknownKeyFix: (key) =>
       brandLayoutFieldFix(key, layout, catalog) ?? layoutsWithField(key, catalog),
   });
+  const frontmatter = withLegacyChromeDefault(decoded, layout.contract);
   const problems = [
     ...checkTitle(frontmatter.title, layout),
     ...checkFieldLimits(frontmatter, layout),
@@ -185,6 +190,21 @@ export const validateFrontmatter = Effect.fn('validateFrontmatter')(function* (
 
   return { frontmatter, layout };
 });
+
+/**
+ * Supplies the legacy schema default to older code layouts that read chrome from their props.
+ */
+function withLegacyChromeDefault(
+  frontmatter: SlideMeta['frontmatter'],
+  contract: AnyLayoutContract,
+): SlideMeta['frontmatter'] {
+  if (frontmatter.chrome !== undefined || !Object.hasOwn(contract.schema.fields, 'chrome')) {
+    return frontmatter;
+  }
+
+  const chrome = layoutChromeDefault(contract);
+  return chrome === undefined ? frontmatter : { ...frontmatter, chrome };
+}
 
 /**
  * Problems with fields a layout's variant holds to a tighter limit than its schema, such as the
@@ -226,7 +246,7 @@ function checkCrossFields(
   frontmatter: Readonly<Record<string, unknown>>,
   layout: CatalogLayout,
 ): Problem[] {
-  const problems = layout.contract.checks?.(frontmatter) ?? [];
+  const problems = checkLayoutFields(layout.contract, frontmatter);
   return problems.map((problem) => ({
     message: `${problem.path}: ${problem.message}`,
     fix: problem.fix,

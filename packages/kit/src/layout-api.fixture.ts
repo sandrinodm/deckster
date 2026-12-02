@@ -22,6 +22,11 @@ export type ReexportedName = {
 };
 
 const REEXPORT = /^export\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'([^']+)'/gmu;
+/**
+ * A declaration defined and exported by the entry module itself.
+ */
+const DIRECT_EXPORT = /^export\s+(function|const|type)\s+(\w+)/gmu;
+
 const IMPORT = /^import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'([^']+)'/gmu;
 const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//gu;
 const LINE_COMMENT = /^[ \t]*\/\/.*$/gmu;
@@ -31,7 +36,7 @@ const CLOSERS = ')]}';
 const TYPE_LITERAL_LEADERS = ':|&<,(=?';
 
 /**
- * Lists the names an entry module re-exports and the module each comes from.
+ * Lists the names an entry module exports and the module each comes from.
  *
  * @param srcDir - The kit's `src` folder.
  * @param entry - The entry module, as a path under `srcDir`.
@@ -39,7 +44,11 @@ const TYPE_LITERAL_LEADERS = ':|&<,(=?';
  */
 export function reexportedNames(srcDir: string, entry: string): ReexportedName[] {
   const code = stripComments(readFileSync(join(srcDir, entry), 'utf8'));
-  const names: ReexportedName[] = [];
+  const names: ReexportedName[] = [...code.matchAll(DIRECT_EXPORT)].map(([, kind, name]) => ({
+    name: name ?? '',
+    isType: kind === 'type',
+    module: entry,
+  }));
   for (const match of code.matchAll(REEXPORT)) {
     const module = (match[2] ?? '').replace(/^#/u, '');
     for (const part of (match[1] ?? '').split(',')) {

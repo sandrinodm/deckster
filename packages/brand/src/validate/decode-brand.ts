@@ -1,9 +1,10 @@
-import { Result, Schema, SchemaIssue, type SchemaAST } from 'effect';
+import { SLIDE_ROLES } from '@deckster/engine/layout';
+import { Predicate, Result, Schema, SchemaIssue, type SchemaAST } from 'effect';
 
 import type { BrandProblem } from '#validate/brand-error.ts';
 
-import { Brand } from '#schema/brand-schema.ts';
-import { fixFor } from '#validate/field-fixes.ts';
+import { Brand, LegacyBrand } from '#schema/brand-schema.ts';
+import { legacyChromeFix, fixFor } from '#validate/field-fixes.ts';
 import { suggest } from '#validate/suggest.ts';
 
 /**
@@ -51,6 +52,55 @@ const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 const decode = Schema.decodeUnknownResult(Brand, { errors: 'all', onExcessProperty: 'error' });
 
 /**
+ * Decodes the legacy brand with the same strictness as a brand with named chrome.
+ */
+const decodeLegacy = Schema.decodeUnknownResult(LegacyBrand, {
+  errors: 'all',
+  onExcessProperty: 'error',
+});
+
+/**
+ * Recognizes the legacy definition without treating a misspelled new item list as legacy.
+ */
+function usesLegacyChrome(input: unknown): boolean {
+  const chrome = Predicate.isObject(input) ? input.chrome : undefined;
+  return (
+    Predicate.isObject(chrome) &&
+    !Object.hasOwn(chrome, 'items') &&
+    ['pageNumber', 'footer', 'logo', 'skipFirst'].some((key) => Object.hasOwn(chrome, key))
+  );
+}
+
+/**
+ * Converts legacy chrome to named items using the original logo placement.
+ */
+function normalizeChrome(brand: typeof LegacyBrand.Type): Brand {
+  const { logo, footer, pageNumber, progress, skipFirst } = brand.chrome;
+  const roles = skipFirst ? { on: SLIDE_ROLES.filter((role) => role !== 'cover') } : {};
+  const items: Record<string, Brand['chrome']['items'][string]> = {};
+  if (logo.show) {
+    items.logo = { kind: 'logo', position: brand.logo.placement.corner, ...roles };
+  }
+
+  if (footer.show) {
+    items.footer = { kind: 'text', position: footer.corner, text: footer.text, ...roles };
+  }
+
+  if (pageNumber.show) {
+    items.page = { kind: 'page', position: pageNumber.corner, format: pageNumber.format, ...roles };
+  }
+
+  return { ...brand, chrome: { items, progress: { ...progress, ...roles } } };
+}
+
+/**
+ * Migration guidance for a validated legacy brand.
+ */
+export function chromeMigrationWarning(input: unknown, brand: Brand): BrandProblem[] {
+  return usesLegacyChrome(input) ? [legacyChromeFix(brand.chrome)] : [];
+}
+
+/**
  * Decodes a brand against the schema and explains every failure: the field's path, what was
  * expected and what was given, and how to fix it. Unknown fields get a "did you mean" fix.
  *
@@ -58,14 +108,15 @@ const decode = Schema.decodeUnknownResult(Brand, { errors: 'all', onExcessProper
  * @returns The decoded brand, or every problem found.
  */
 export function decodeBrand(input: unknown): Result.Result<Brand, BrandProblem[]> {
-  const decoded = decode(input);
+  const legacy = usesLegacyChrome(input);
+  const decoded = legacy ? Result.map(decodeLegacy(input), normalizeChrome) : decode(input);
   if (Result.isSuccess(decoded)) {
     return Result.succeed(decoded.success);
   }
 
   const problems = formatIssues(decoded.failure.issue).issues.map(({ path = [], message }) => {
     const keys = path.map((segment) => (typeof segment === 'object' ? segment.key : segment));
-    return issueProblem(keys, message, input);
+    return issueProblem(keys, message, input, legacy ? LegacyBrand.ast : Brand.ast);
   });
   return Result.fail(problems);
 }
@@ -112,14 +163,19 @@ export function describeValue(value: unknown): string {
  * @param message - The schema's message for the issue.
  * @param input - The whole brand, to read the value that was given.
  */
-function issueProblem(keys: readonly PropertyKey[], message: string, input: unknown): BrandProblem {
+function issueProblem(
+  keys: readonly PropertyKey[],
+  message: string,
+  input: unknown,
+  root: SchemaAST.AST,
+): BrandProblem {
   const path = formatPath(keys);
   if (message === MISSING_KEY_MESSAGE) {
     return { path, message: 'This field is required.', fix: fixFor(keys) };
   }
 
   if (message === EXCESS_PROPERTY_MESSAGE) {
-    return misplacedFieldProblem(keys) ?? unknownFieldProblem(keys, input);
+    return misplacedFieldProblem(keys) ?? unknownFieldProblem(keys, input, root);
   }
 
   return {
@@ -178,10 +234,14 @@ function misplacedFieldProblem(keys: readonly PropertyKey[]): BrandProblem | und
  * @param keys - The path to the unknown field.
  * @param input - The whole brand, to follow unions by their `type` or `kind`.
  */
-function unknownFieldProblem(keys: readonly PropertyKey[], input: unknown): BrandProblem {
+function unknownFieldProblem(
+  keys: readonly PropertyKey[],
+  input: unknown,
+  root: SchemaAST.AST,
+): BrandProblem {
   const parent = keys.slice(0, -1);
   const name = String(keys.at(-1));
-  const node = nodeAt(Brand.ast, parent, input);
+  const node = nodeAt(root, parent, input);
   const known = fieldNames(node);
   const where = parent.length === 0 ? 'a brand' : formatPath(parent);
   if (known.length === 0) {

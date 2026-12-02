@@ -1,7 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
 
 /**
  * The fewest references on a sources slide.
@@ -103,6 +103,7 @@ export type SourceEntry = typeof Source.Type;
  */
 export const sourcesLayoutContract = defineLayoutContract({
   name: 'sources',
+  role: 'content',
   description:
     'Three to eight numbered references from `sources:`, each with a title and optional author, ' +
     'publisher, year and URL. Three or four references occupy one column; five to eight read ' +
@@ -120,7 +121,6 @@ export const sourcesLayoutContract = defineLayoutContract({
       Schema.isMinLength(MIN_SOURCES, { message: `Expected at least ${MIN_SOURCES} sources` }),
       Schema.isMaxLength(MAX_SOURCES, { message: `Expected at most ${MAX_SOURCES} sources` }),
     ),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -135,7 +135,6 @@ export const sourcesLayoutContract = defineLayoutContract({
       `address, up to ${SOURCE_URL_MAX_CHARS} characters). Long addresses display in shortened ` +
       'form at a slash, dot or hyphen boundary (64 characters in one column, 40 in two); ' +
       'hosts are never cut and links open their full destination.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: SOURCES_TITLE_MAX_CHARS },
   slots: {

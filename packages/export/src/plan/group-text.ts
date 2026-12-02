@@ -93,7 +93,7 @@ function findMergeTarget(
 export function canMerge(frame: TextNode, next: TextNode): boolean {
   const last = frame.paragraphs.at(-1);
   const first = next.paragraphs[0];
-  if (last === undefined || first === undefined) {
+  if (last === undefined || first === undefined || frame.chromeItem !== next.chromeItem) {
     return false;
   }
 

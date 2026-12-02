@@ -254,6 +254,48 @@ def charts_section(dv: dict, roles_hex: dict, stroke: dict, notes: list[str]) ->
     return {k: v for k, v in out.items() if v}
 
 
+def chrome_section(chrome: dict, logo_corner: str, has_logo: bool, notes: list[str]) -> dict:
+    """Emit named chrome and map template layout labels to the four slide roles."""
+    positions = ("top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right")
+    roles = ("cover", "section", "content", "closing")
+    hidden = {L.slide_role(value) if value in ("title", "secHead") else value for value in (chrome.get("hidden_on") or [])}
+    if chrome.get("skip_first"):
+        hidden.add("cover")
+    on = [role for role in roles if role not in hidden]
+
+    items: dict = {}
+    if has_logo and chrome.get("logo_on_every_slide", True):
+        items["logo"] = {"kind": "logo", "position": logo_corner, "on": on}
+
+    page = chrome.get("page_number") or {}
+    page_position = page.get("position", "bottom-right")
+    if page_position not in positions:
+        page_position = "bottom-right"
+    if page.get("show", True):
+        fmt = str(page.get("format", "{n}"))
+        if "{n}" not in fmt:
+            if fmt.strip("0") == "" and len(fmt) > 1:
+                notes.append(f"chrome.items.page.format: zero-padding ('{fmt}') has no equivalent; emitted as '{{n}}'")
+            fmt = "{n} / {total}" if "/" in fmt else "{n}"
+        items["page"] = {"kind": "page", "format": fmt, "position": page_position, "on": on}
+
+    open_corner = next(p for p in ("bottom-left", "bottom-right", "top-left", "top-right") if p not in {logo_corner, page_position})
+    for name, default_position, default_text in (("footer", open_corner, ""), ("date", "bottom", "{date}")):
+        value = chrome.get(name)
+        if value is None or value is False:
+            continue
+        config = value if isinstance(value, dict) else {}
+        text = value if isinstance(value, str) else config.get("text", default_text)
+        position = config.get("position", default_position)
+        items[name] = {"kind": "text", "text": text, "position": position if position in positions else default_position, "on": on}
+
+    progress = chrome.get("progress")
+    config = progress if isinstance(progress, dict) else {}
+    edge = config.get("edge")
+    bar = {"show": config.get("show", bool(progress)), "edge": edge if edge in ("top", "bottom") else "bottom", "thickness": config.get("thickness", 4), "on": on}
+    return {"items": items, "progress": bar}
+
+
 def kebab(s) -> str:
     """A kebab-case name of at most 64 characters, whatever the input: the only form a name takes in a brand."""
     return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")[:R.MAX_NAME_LENGTH].strip("-") or "x"
@@ -863,28 +905,7 @@ def run() -> None:
     imagery = {"treatments": treatments, "default": default_treatment}
 
     # ------------------------------------------------------------------ chrome and motion
-    ch = d.get("chrome") or {}
-    pn = ch.get("page_number") or {}
-    fmt = str(pn.get("format", "{n}"))
-    if "{n}" not in fmt:
-        if fmt.strip("0") == "" and len(fmt) > 1:
-            notes.append(f"chrome.pageNumber.format: zero-padding ('{fmt}') has no equivalent in the schema; emitted as '{{n}}'")
-        fmt = "{n} / {total}" if "/" in fmt else "{n}"
-    pos = str(pn.get("position", "bottom-right"))
-    footer = ch.get("footer")
-    footer_text = footer if isinstance(footer, str) else (footer or {}).get("text", "") if isinstance(footer, dict) else ""
-    taken = {corner, pos if pos in ("top-left", "top-right", "bottom-left", "bottom-right") else "bottom-right"}
-    footer_pos = footer.get("position") if isinstance(footer, dict) else None
-    footer_corner = footer_pos if footer_pos in ("top-left", "top-right", "bottom-left", "bottom-right") else next(c for c in ("bottom-left", "bottom-right", "top-left", "top-right") if c not in taken)
-    progress = ch.get("progress")
-    hidden = set(ch.get("hidden_on") or [])
-    chrome = {
-        "pageNumber": {"show": bool(pn.get("show", True)), "format": fmt, "corner": pos if pos in ("top-left", "top-right", "bottom-left", "bottom-right") else "bottom-right"},
-        "footer": {"show": bool(footer_text), "text": footer_text, "corner": footer_corner},
-        "progress": {"show": bool(progress), "edge": progress.get("edge") if isinstance(progress, dict) and progress.get("edge") in ("top", "bottom") else "bottom", "thickness": (progress or {}).get("thickness", 4) if isinstance(progress, dict) else 4},
-        "logo": {"show": bool(ch.get("logo_on_every_slide", True)) and bool(variants)},
-        "skipFirst": "title" in hidden or bool(ch.get("skip_first", True)),
-    }
+    chrome = chrome_section(d.get("chrome") or {}, corner, bool(variants), notes)
     mo = d.get("motion") or {}
 
     def bezier(v) -> list[float]:

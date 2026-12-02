@@ -1096,7 +1096,7 @@ export const LIMIT_CASES: Readonly<Record<string, readonly LimitCase[]>> = {
     name: portrait ? 'portrait' : 'plain',
     frontmatter: {
       name: fillName(QUOTE_NAME_MAX_CHARS),
-      role: fill(QUOTE_ROLE_MAX_CHARS),
+      personRole: fill(QUOTE_ROLE_MAX_CHARS),
       ...(portrait ? { photo: PORTRAIT } : {}),
     },
     filled: [],
@@ -1128,7 +1128,7 @@ export const LIMIT_CASES: Readonly<Record<string, readonly LimitCase[]>> = {
     name: full ? 'full' : 'sparse',
     frontmatter: {
       name: fillName(PROOF_NAME_MAX_CHARS),
-      role: fill(PROOF_ROLE_MAX_CHARS),
+      personRole: fill(PROOF_ROLE_MAX_CHARS),
       metrics: items(full ? MAX_PROOF_METRICS : 1, (index) => ({
         value: (WIDE_VALUES[index] ?? '').slice(0, PROOF_VALUE_MAX_CHARS),
         label: fill(PROOF_LABEL_MAX_CHARS),
@@ -1152,7 +1152,7 @@ export const LIMIT_CASES: Readonly<Record<string, readonly LimitCase[]>> = {
     name: photo ? 'photo' : 'initials',
     frontmatter: {
       name: fillName(BIO_NAME_MAX_CHARS),
-      role: fill(BIO_ROLE_MAX_CHARS),
+      personRole: fill(BIO_ROLE_MAX_CHARS),
       contacts: contacts(MAX_BIO_CONTACTS),
       ...(photo ? { photo: PORTRAIT } : {}),
     },
@@ -1169,7 +1169,7 @@ export const LIMIT_CASES: Readonly<Record<string, readonly LimitCase[]>> = {
       [MIN_PERSONA_ITEMS, MAX_PERSONA_ITEMS].flatMap((frustrations) => {
         const frontmatter = {
           name: fillName(PERSONA_NAME_MAX_CHARS),
-          role: fill(PERSONA_ROLE_MAX_CHARS),
+          personRole: fill(PERSONA_ROLE_MAX_CHARS),
           goals: items(goals, () => fill(PERSONA_ITEM_MAX_CHARS)),
           frustrations: items(frustrations, () => fill(PERSONA_ITEM_MAX_CHARS)),
         };
@@ -1192,7 +1192,7 @@ export const LIMIT_CASES: Readonly<Record<string, readonly LimitCase[]>> = {
       name: 'medium-name',
       frontmatter: {
         name: fillName(PERSONA_NAME_MAX_CHARS / 2),
-        role: fill(PERSONA_ROLE_MAX_CHARS),
+        personRole: fill(PERSONA_ROLE_MAX_CHARS),
         photo: PORTRAIT,
         goals: items(MAX_PERSONA_ITEMS, () => fill(PERSONA_ITEM_MAX_CHARS)),
         frustrations: items(MAX_PERSONA_ITEMS, () => fill(PERSONA_ITEM_MAX_CHARS)),
@@ -1203,7 +1203,7 @@ export const LIMIT_CASES: Readonly<Record<string, readonly LimitCase[]>> = {
       name: 'custom-labels',
       frontmatter: {
         name: fillName(PERSONA_NAME_MAX_CHARS),
-        role: fill(PERSONA_ROLE_MAX_CHARS),
+        personRole: fill(PERSONA_ROLE_MAX_CHARS),
         photo: PORTRAIT,
         labels: {
           goals: fill(PERSONA_LABEL_MAX_CHARS),

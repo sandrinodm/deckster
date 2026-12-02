@@ -62,7 +62,6 @@ describe('the status layout contract', () => {
     expect(decoded.items[0]).not.toHaveProperty('owner');
     expect(decode({ items: [ITEM, { ...ITEM, owner: 'Dana Okafor' }, ITEM] })).toMatchObject({
       reveal: false,
-      chrome: true,
       labels: {
         name: 'Workstream',
         status: 'Status',

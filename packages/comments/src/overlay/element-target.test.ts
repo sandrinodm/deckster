@@ -45,7 +45,7 @@ const PAGE = `
             <img class="kit-chrome-logo" alt="" data-box="850,10,80,20">
           </div>
           <div class="kit-chrome-corner" data-box="800,500,140,40">
-            <span class="kit-chrome-text" data-box="880,510,50,20">2 / 4</span>
+            <span class="kit-chrome-text" data-chrome-item="classification" data-chrome-kind="text" data-box="880,510,50,20">Confidential</span>
           </div>
         </div>
         <div class="kit-chrome-layer" data-leaving="true" data-box="0,0,960,540">
@@ -169,9 +169,9 @@ describe('element targets', () => {
 });
 
 describe('brand chrome', () => {
-  it('hit-tests the logo and page number, which take no pointer events', () => {
+  it('hit-tests the logo and classification, which take no pointer events', () => {
     expect(chromeAt(860, 15)).toEqual({ element: find('img'), stamp: undefined, chrome: true });
-    expect(chromeAt(890, 515)?.element.textContent).toBe('2 / 4');
+    expect(chromeAt(890, 515)?.element.textContent).toBe('Confidential');
     expect(targetAt(860, 15)?.chrome).toBe(true);
   });
 
@@ -183,6 +183,9 @@ describe('brand chrome', () => {
   it('labels chrome as the brand’s, not the layout’s', () => {
     const chrome = defined(chromeAt(860, 15));
     expect(targetLabel(chrome)).toBe('img · brand chrome: edit the brand');
+    expect(targetLabel(defined(chromeAt(890, 515)))).toBe(
+      'span · classification chrome: edit deck.config.ts or the brand',
+    );
     expect(targetLabel({ element: find('h2'), stamp: 'slides/intro.mdx:5:1' })).toBe(
       'h2 · slides/intro.mdx:5',
     );

@@ -15,7 +15,7 @@ import { exportError, type ExportError } from '#export-error.ts';
 import { createPackage } from '#ooxml/opc-package.ts';
 import { el, escapeXml, XML_DECLARATION } from '#ooxml/xml.ts';
 import { chromeXml, slideNumberPlaceholderXml } from '#pptx/chrome-xml.ts';
-import { FALLBACK_LAYOUT, layoutName, masterSpecs } from '#pptx/layout-specs.ts';
+import { FALLBACK_LAYOUT, layoutName, masterSpecs, slideRole } from '#pptx/layout-specs.ts';
 import {
   layoutXml,
   masterBackground,
@@ -253,8 +253,14 @@ function writeSlideReports(
     const master =
       masters.find((candidate) => candidate.spec.surface === slide.scene.surface) ?? masters[0];
     const name = layoutName(input.layouts, slide.scene.layout);
+    const role = slideRole(
+      slide,
+      input.layouts.find((contract) => contract.name === name),
+    );
     const layout =
-      master?.layouts.find((candidate) => candidate.spec.name === name) ?? master?.layouts[0];
+      master?.layouts.find(
+        (candidate) => candidate.spec.name === name && candidate.spec.role === role,
+      ) ?? master?.layouts[0];
     return writeSlide(pkg, input, slide, index, {
       master,
       layout,

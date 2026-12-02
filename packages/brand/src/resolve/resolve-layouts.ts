@@ -80,6 +80,7 @@ function resolveLayout(
     layersMode: layout.layers ?? 'replace',
     fields: layout.fields ?? [],
     chrome: layout.chrome ?? {},
+    role: layout.role ?? 'content',
     budget: layout.budget ?? {},
     source: layout.source,
   };
@@ -101,8 +102,7 @@ function resolveTitle(title: Exclude<BrandLayoutSpec['title'], false>): BrandLay
 }
 
 /**
- * A region's tokens with defaults filled in: kind, alignment, anchor, and the type step of a text
- * region or the fit of a media region.
+ * Supplies default alignment and text or media styling for a region.
  *
  * @param region - The region as written.
  */

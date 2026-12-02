@@ -16,6 +16,7 @@ import type {
   ScenePaint,
   SceneParagraph,
   SceneRect,
+  SceneNodeBase,
   SceneRun,
   SceneShadow,
   ShapePreset,
@@ -48,6 +49,7 @@ export function collectScene(options: CollectOptions): CollectedScene {
     slide?.getAttribute('data-deck-layout') ??
     slide?.querySelector('[data-layout]')?.getAttribute('data-layout') ??
     'default';
+  const role = slide?.getAttribute('data-deck-role');
   const nodes: CollectedNode[] = [];
   const links: SceneLink[] = [];
   const warnings: string[] = [];
@@ -56,6 +58,9 @@ export function collectScene(options: CollectOptions): CollectedScene {
     canvas,
     surface,
     layout,
+    ...(role === 'cover' || role === 'section' || role === 'content' || role === 'closing'
+      ? { role }
+      : {}),
     background: null,
     backgroundIsImage: false,
     nodes,
@@ -2393,7 +2398,9 @@ export function collectScene(options: CollectOptions): CollectedScene {
     const inBackdrop = element.closest(BACKDROP_SELECTOR) !== null;
     const inSlideImage = inBackdrop && element.closest(SLIDE_IMAGE_SELECTOR) !== null;
     const inPlaced = element.closest(`[${PLACED_ATTRIBUTE}]`) !== null;
-    const base = {
+    const chromeItem = element.getAttribute('data-chrome-item');
+    const chromeKind = element.getAttribute('data-chrome-kind');
+    const base: SceneNodeBase = {
       id,
       parent,
       rect,
@@ -2407,6 +2414,10 @@ export function collectScene(options: CollectOptions): CollectedScene {
       ...(inBackdrop ? { backdrop: true as const } : {}),
       ...(inSlideImage ? { slideImage: true as const } : {}),
       ...(inPlaced ? { placed: true } : {}),
+      ...(chromeItem === null ? {} : { chromeItem }),
+      ...(chromeKind === 'logo' || chromeKind === 'page' || chromeKind === 'text'
+        ? { chromeKind }
+        : {}),
     };
     const chartSpec = element.getAttribute(CHART_ATTRIBUTE);
     const diagramSpec = element.getAttribute(DIAGRAM_ATTRIBUTE);

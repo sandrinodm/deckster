@@ -3,14 +3,7 @@ import type { FieldProblem } from '@deckster/engine/layout';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  RevealField,
-  textField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, RevealField, textField } from '#layout-fields.ts';
 
 /**
  * Number of screens required for each presentation treatment.
@@ -102,6 +95,7 @@ export type StorySpotlight = typeof Spotlight.Type;
  */
 export const screenStoryLayoutContract = defineLayoutContract({
   name: 'screen-story',
+  role: 'content',
   description:
     'Present an offline product moment using screenshot artwork. Spotlight links a browser view ' +
     'to a magnified crop of the same image. Wipe animates a registered pair in a fixed viewport ' +
@@ -120,7 +114,6 @@ export const screenStoryLayoutContract = defineLayoutContract({
     ),
     spotlight: Schema.optionalKey(Spotlight),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -139,7 +132,6 @@ export const screenStoryLayoutContract = defineLayoutContract({
     reveal:
       'Use reveal: true to build. Spotlight, wipe and handoff take one click. Filmstrip takes ' +
       'two clicks. Omit it to show the finished visual immediately.',
-    chrome: CHROME_HINT,
   },
   checks: ({ pattern, screens, spotlight }): FieldProblem[] => {
     const required = FRAME_COUNTS[pattern];

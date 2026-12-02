@@ -27,6 +27,8 @@ layer(NodeFileSystem.layer)('listLayouts', (it) => {
         'budget',
         'transition',
         'hidden',
+        'role',
+        'chrome',
       ]);
       const layout = catalog.layouts.find((entry) => entry.name === 'default');
       expect(layout).toMatchObject({
@@ -56,14 +58,16 @@ layer(NodeFileSystem.layer)('listLayouts', (it) => {
           hint: expect.stringContaining('ratio: 5:7'),
         });
         expect(split?.fields['bleed']).toMatchObject({ default: false, allowed: [true, false] });
-        expect(split?.fields['chrome']).toMatchObject({ default: true });
+        expect(split?.fields).not.toHaveProperty('chrome');
+        expect(split).toMatchObject({ role: 'content', defaultChrome: true });
         expect(split?.frontmatter).toMatchObject({ properties: { side: { default: 'right' } } });
         expect(split?.title).toEqual({ required: true, maxChars: expect.any(Number) });
         expect(split?.variants.map((variant) => variant.name)).toContain('ratio 5:7');
         const section = catalog.layouts.find((entry) => entry.name === 'section');
         expect(section).toMatchObject({
           surface: 'accent',
-          fields: { chrome: { default: false } },
+          role: 'section',
+          defaultChrome: false,
         });
         const stats = catalog.layouts.find((entry) => entry.name === 'stats');
         expect(stats?.fields['stats']).toMatchObject({ required: true, default: null });

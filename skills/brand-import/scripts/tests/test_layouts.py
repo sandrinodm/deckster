@@ -163,6 +163,22 @@ class Propose(Fixture):
         plain = next(s for s in specs if s["key"] == "m1/slideLayout2")
         self.assertNotIn("background", plain)
 
+    def test_footer_and_date_placeholders_seed_named_items(self):
+        ex = {
+            "layouts": [{"placeholders": [
+                {"type": "ftr", "bbox": [0.35, 0.9, 0.3, 0.06]},
+                {"type": "dt", "bbox": [0.8, 0.06, 0.15, 0.05]},
+            ]}],
+            "pages": [{"text_blocks": [{"placeholder": "ftr", "text": "Q4 2026"}]}],
+        }
+        self.assertEqual(L.chrome_draft_from_placeholders(ex), {
+            "footer": {"text": "Q4 2026", "position": "bottom"},
+            "date": {"text": "{date}", "position": "top-right"},
+        })
+        self.assertEqual(L.slide_role("title"), "cover")
+        self.assertEqual(L.slide_role("secHead"), "section")
+        self.assertEqual(L.slide_role("titleOnly"), "content")
+
     def test_surface_choice_follows_polarity(self):
         surfaces = {"default": {"bg": "#FFFFFF"}, "inverse": {"bg": "#0E1116"}}
         self.assertEqual(L.surface_for("#7A1F1F", surfaces)[0], "inverse")  # dark red: nearer to white by distance, but dark
@@ -180,7 +196,8 @@ class Propose(Fixture):
         by = {s["key"]: s for s in specs}
         self.assertEqual(by[ex["layouts"][1]["key"]]["chrome"]["footer"], False)
         self.assertNotIn("footer", by[ex["layouts"][0]["key"]].get("chrome", {}))
-        specs, _ = L.propose(ex, catalog(), draft(), "acme")  # the brand shows no footer: nothing to hide
+        dr["chrome"]["footer"] = None
+        specs, _ = L.propose(ex, catalog(), dr, "acme")
         self.assertTrue(all("footer" not in s.get("chrome", {}) for s in specs))
 
     @unittest.skipUnless(HAVE_EXTRACT_DEPS, "numpy and pillow are needed to run the extractor")

@@ -93,7 +93,9 @@ function PersonaLayout({
               ladder={PERSONA_NAME_LADDER}>
               <span id={nameId}>{smartPunctuation(frontmatter.name)}</span>
             </FittedText>
-            <p className="kit-persona-role kit-type-body">{smartPunctuation(frontmatter.role)}</p>
+            <p className="kit-persona-role kit-type-body">
+              {smartPunctuation(frontmatter.personRole)}
+            </p>
           </section>
           <div className="kit-persona-research">
             {slots.body === undefined ? null : (

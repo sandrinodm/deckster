@@ -2,8 +2,6 @@ import { defineLayoutContract, type LayoutVariant } from '@deckster/engine/layou
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   currentProblems,
   EYEBROW_HINT,
@@ -94,6 +92,7 @@ const VARIANTS: readonly LayoutVariant[] = [
  */
 export const stepsLayoutContract = defineLayoutContract({
   name: 'steps',
+  role: 'content',
   description:
     'A process in order: three to five numbered steps along a line, each with a short title and ' +
     'a line or two on how, from `steps:` in the frontmatter. `current:` marks the step the talk ' +
@@ -116,7 +115,6 @@ export const stepsLayoutContract = defineLayoutContract({
       ),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -127,7 +125,6 @@ export const stepsLayoutContract = defineLayoutContract({
       `row of four, ${STEP_TEXT_MAX_CHARS_IN_FIVE} in a row of five).`,
     current: 'Write the number of the step the talk is on, `current: 2`, or leave it out.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => currentProblems(frontmatter, frontmatter.steps, 'step'),
   title: { required: true, maxChars: STEPS_TITLE_MAX_CHARS },
