@@ -487,8 +487,15 @@ def chrome_draft_from_placeholders(extraction: dict) -> dict:
 
 
 def _signature(lo: dict) -> tuple:
-    phs = [p for p in lo.get("placeholders", []) if role_of(p) != "chrome"]
-    return tuple(sorted((role_of(p), tuple(round(v, 2) for v in (p["bbox"] or [0, 0, 0, 0]))) for p in phs))
+    parts = []
+    for placeholder in lo.get("placeholders", []):
+        role = role_of(placeholder)
+        box = placeholder.get("bbox")
+        if role == "chrome":
+            parts.append((placeholder["type"], tuple(box or ())))
+        else:
+            parts.append((role, tuple(round(v, 2) for v in (box or [0, 0, 0, 0]))))
+    return tuple(sorted(parts))
 
 
 def _description(lo: dict, bound: dict) -> str:

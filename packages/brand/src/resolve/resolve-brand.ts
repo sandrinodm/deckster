@@ -187,6 +187,7 @@ const resolveBrandLayouts = Effect.fn('resolveBrandLayouts')(function* (
     surfaces: Object.keys(tokens.surfaces),
     treatments: Object.keys(tokens.imagery.treatments),
     gradients: Object.keys(tokens.gradients),
+    chromeItems: tokens.chrome.items,
   });
   const layouts = resolveLayouts(decoded.success, { colors, gradients: tokens.gradients });
   const problems = unique([...found.errors, ...colors.problems.filter(isLayoutProblem)]);

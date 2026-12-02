@@ -8,6 +8,7 @@ import {
   positionsCoveredByBox,
   type ChromeInput,
 } from '#chrome/chrome-plan.ts';
+import { splitLayout } from '#layouts/split-layout.tsx';
 
 /**
  * Named chrome shared by the test slides.
@@ -175,6 +176,41 @@ describe('planChrome', () => {
       expect(result.boxedPage).toMatchObject({ name: 'page', text: '2 / 3' });
       expect(result.positions['bottom-right'].map(({ name }) => name)).toEqual(['footer']);
     }
+  });
+
+  it('moves a regular boxed page to its corner when a placed box covers it', () => {
+    const box = [760, 500, 400, 72] as const;
+    const result = plan({ layoutChrome: { page: box }, placedBoxes: [box] });
+    expect(result.boxedPage).toBeUndefined();
+    expect(result.pageBox).toBeUndefined();
+    expect(result.positions['bottom-right'].map(({ name }) => name)).toContain('page');
+  });
+
+  it('hides center chrome beside a bleeding split without covering the opposite corners', () => {
+    for (const ratio of ['5:7', '1:1', '7:5']) {
+      for (const side of ['left', 'right']) {
+        const frontmatter = { layout: 'split', ratio, side, bleed: true };
+        const bleed = splitLayout.bleed?.({ frontmatter, slots: ['media'] }) ?? [];
+        const result = plan({ frontmatter, bleed });
+        const open = side === 'left' ? 'right' : 'left';
+        expect(result.hiddenKeepItems).toEqual(['classification']);
+        expect(result.positions[`top-${open}`][0]?.name).toBe('logo');
+        expect(splitLayout.bleed?.({ frontmatter, slots: ['body'] })).toEqual([]);
+      }
+    }
+  });
+
+  it('applies legacy skipFirst to the first shown slide and lets a later cover show chrome', () => {
+    const chrome: ChromeTokens = {
+      items: { page: { kind: 'page', position: 'bottom-right', format: '{n}' } },
+      progress: { show: true, edge: 'bottom', thickness: 4 },
+      legacySkipFirst: true,
+    };
+    const hidden = [true, false, false];
+    expect(plan({ chrome, hidden, index: 1, role: 'content' }).visible).toBe(false);
+    const laterCover = plan({ chrome, hidden, index: 2, role: 'cover' });
+    expect(laterCover.pageText).toBe('2');
+    expect(laterCover.progressShown).toBe(true);
   });
 
   it('does not re-expand placeholders substituted from the deck title', () => {

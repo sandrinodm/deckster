@@ -18,7 +18,7 @@ describe('decodeBrand', () => {
     expect(Result.isSuccess(decodeBrand(testBrand()))).toBe(true);
   });
 
-  it('normalizes legacy chrome using the logo corner and translates skipFirst into role rules', () => {
+  it('normalizes legacy chrome using the logo corner and keeps the first-slide rule', () => {
     const input = testBrand({
       chrome: {
         logo: { show: true },
@@ -35,18 +35,21 @@ describe('decodeBrand', () => {
     }
 
     expect(decoded.success.chrome.items).toEqual({
-      logo: { kind: 'logo', position: 'bottom-left', on: ['section', 'content', 'closing'] },
+      logo: { kind: 'logo', position: 'bottom-left' },
       page: {
         kind: 'page',
         position: 'bottom-right',
         format: '{n}',
-        on: ['section', 'content', 'closing'],
       },
     });
-    expect(decoded.success.chrome.progress.on).toEqual(['section', 'content', 'closing']);
+    expect(decoded.success.chrome.progress.on).toBeUndefined();
+    expect(decoded.success.chrome.legacySkipFirst).toBe(true);
     expect(chromeMigrationWarning(input, decoded.success)).toEqual([
       expect.objectContaining({ path: 'chrome', fix: expect.stringContaining('"items"') }),
     ]);
+    const [warning] = chromeMigrationWarning(input, decoded.success);
+    expect(warning?.fix).not.toContain('legacySkipFirst');
+    expect(warning?.fix).toContain('first shown slide');
   });
 
   it('allows shared positions but rejects a second page item and formats without {n}', () => {

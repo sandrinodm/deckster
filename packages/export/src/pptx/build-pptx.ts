@@ -14,7 +14,7 @@ import type { SurfaceTheme } from '#pptx/theme.ts';
 import { exportError, type ExportError } from '#export-error.ts';
 import { createPackage } from '#ooxml/opc-package.ts';
 import { el, escapeXml, XML_DECLARATION } from '#ooxml/xml.ts';
-import { chromeXml, slideNumberPlaceholderXml } from '#pptx/chrome-xml.ts';
+import { chromeXml, footerXml, slideNumberPlaceholderXml } from '#pptx/chrome-xml.ts';
 import { FALLBACK_LAYOUT, layoutName, masterSpecs, slideRole } from '#pptx/layout-specs.ts';
 import {
   layoutXml,
@@ -469,8 +469,8 @@ type MasterLayout = WrittenLayout & {
 
 /**
  * Writes a master's layouts: each layout part with its placeholders, related to the master and
- * listed by it. A layout with chrome of its own draws it, and a layout without any takes the
- * master's slide number.
+ * listed by it. A layout that inherits chrome repeats the master's placeholder definitions so a
+ * slide can reference them through either layout.
  *
  * @param pkg - The package.
  * @param input - The deck.
@@ -496,9 +496,7 @@ function writeMasterLayouts(
     const art = backdrop + layoutArtShapes(pkg, input, spec, layout, layoutPath, nextId);
     const own = art + layoutOwnXml(pkg, input, layout, layoutPath, nextId, context);
     const inherited =
-      layout.chrome === null && spec.slideNumber !== null
-        ? slideNumberPlaceholderXml(spec.slideNumber, nextId(), context)
-        : '';
+      layout.chrome === null ? inheritedChromePlaceholders(spec, nextId, context) : '';
     pkg.addPart(
       layoutPath,
       layoutXml(layout, spec.theme, own + inherited),
@@ -514,6 +512,21 @@ function writeMasterLayouts(
       rId: pkg.relate(masterPath, REL.slideLayout, layoutPath),
     };
   });
+}
+
+/**
+ * Completes the placeholder chain for chrome inherited from the master.
+ */
+function inheritedChromePlaceholders(
+  spec: MasterSpec,
+  nextId: IdAllocator,
+  context: TextContext,
+): string {
+  const footer = spec.chrome.find((shape) => shape.kind === 'footer');
+  const footerShape = footer === undefined ? '' : footerXml(footer, nextId(), context);
+  const pageShape =
+    spec.slideNumber === null ? '' : slideNumberPlaceholderXml(spec.slideNumber, nextId(), context);
+  return footerShape + pageShape;
 }
 
 /**

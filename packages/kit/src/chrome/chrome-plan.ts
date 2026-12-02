@@ -1,5 +1,6 @@
 import type {
   BrandLayoutChromeTokens,
+  BrandLayoutTokens,
   ChromeItem,
   ChromePosition,
   ChromeTokens,
@@ -42,6 +43,11 @@ const BLEED_POSITIONS = {
    * Every position in the bottom band.
    */
   bottom: ['bottom-left', 'bottom', 'bottom-right'],
+
+  /**
+   * The middle of both bands, without their corners.
+   */
+  center: ['top', 'bottom'],
 } as const satisfies Record<BleedSide, readonly ChromePosition[]>;
 
 /**
@@ -125,6 +131,26 @@ const CANVAS = {
 const CORNER_WIDTH = 560;
 
 /**
+ * The template placeholders supported by chrome text.
+ */
+const CHROME_PLACEHOLDER = /\{(title|date|n|total)\}/gu;
+
+/**
+ * One resolved part of a page format. Only numeric substitutions carry a token marker.
+ */
+export type PageTextPart = {
+  /**
+   * Resolved text as displayed on the slide.
+   */
+  text: string;
+
+  /**
+   * The numeric placeholder that supplied this part, when present.
+   */
+  token?: 'page-number' | 'page-total';
+};
+
+/**
  * The logo, text or page number after the deck and slide's overrides are applied.
  */
 export type PlannedChromeItem = {
@@ -142,6 +168,11 @@ export type PlannedChromeItem = {
    * The interpolated text or an empty string for a logo.
    */
   text: string;
+
+  /**
+   * The parts of a page item, with the numeric substitutions kept separate for export and motion.
+   */
+  pageParts?: readonly PageTextPart[];
 
   /**
    * The text's type step, defaulting to label.
@@ -318,6 +349,7 @@ export function planChrome(input: ChromeInput): ChromePlan {
   const total = shown.length;
   const reached = shown.filter((slide) => slide <= input.index).length;
   const role = input.frontmatter.role ?? input.role ?? 'content';
+  const skipFirst = input.chrome.legacySkipFirst === true && input.index === shown[0];
   const regular =
     typeof input.frontmatter.chrome === 'boolean'
       ? input.frontmatter.chrome
@@ -342,7 +374,7 @@ export function planChrome(input: ChromeInput): ChromePlan {
   let boxedPage: PlannedChromeItem | undefined;
   let pageText = '';
 
-  for (const [name, definition] of Object.entries(input.chrome.items)) {
+  for (const [name, definition] of Object.entries(skipFirst ? {} : input.chrome.items)) {
     const override = slideOverride(input.frontmatter.chrome, name);
     const layout = layoutOverride(input.layoutChrome, name, definition.kind);
     const item = resolveItem({
@@ -373,7 +405,7 @@ export function planChrome(input: ChromeInput): ChromePlan {
     if (
       item.kind === 'page' &&
       typeof layout === 'object' &&
-      (!item.keep || !boxes.some((box) => boxesOverlap(box, layout)))
+      !boxes.some((box) => boxesOverlap(box, layout))
     ) {
       pageBox = layout;
       boxedPage = item;
@@ -407,7 +439,7 @@ export function planChrome(input: ChromeInput): ChromePlan {
     positions[position].push(item);
   }
 
-  const progressShown = regular && showProgress(input, role);
+  const progressShown = !skipFirst && regular && showProgress(input, role);
   return {
     visible:
       progressShown ||
@@ -509,10 +541,11 @@ function resolveItem(context: ItemInput): PlannedChromeItem | undefined {
   const text =
     typeof override === 'string' ? override : (deckText(deck, role) ?? roleText(brandText, role));
   const values = { title: input.title ?? '', date: input.date ?? '' };
-  const resolved =
+  const pageParts =
     definition.kind === 'page'
-      ? interpolate(text, { ...values, n: String(page), total: String(total) })
-      : interpolate(text, values);
+      ? formatPageParts(text ?? '', { ...values, n: String(page), total: String(total) })
+      : undefined;
+  const resolved = pageParts?.map((part) => part.text).join('') ?? interpolate(text, values);
   if (resolved.trim() === '') {
     return undefined;
   }
@@ -523,6 +556,7 @@ function resolveItem(context: ItemInput): PlannedChromeItem | undefined {
     kind: definition.kind,
     text: resolved,
     keep,
+    ...(pageParts === undefined ? {} : { pageParts }),
     ...(type === undefined ? {} : { type }),
     ...(color === undefined ? {} : { color }),
   };
@@ -563,10 +597,34 @@ function roleText(value: ChromeText | undefined, role: SlideRole): string | unde
  * Replaces supported placeholders without interpreting tokens inside substituted values.
  */
 function interpolate(text: string | undefined, values: Readonly<Record<string, string>>): string {
-  return (text ?? '').replace(
-    /\{(title|date|n|total)\}/gu,
-    (token, key: string) => values[key] ?? token,
-  );
+  return (text ?? '').replace(CHROME_PLACEHOLDER, (token, key: string) => values[key] ?? token);
+}
+
+/**
+ * Resolves the text between numeric placeholders without reinterpreting substituted values.
+ */
+function formatPageParts(format: string, values: Readonly<Record<string, string>>): PageTextPart[] {
+  const parts: PageTextPart[] = [];
+  let start = 0;
+  for (const match of format.matchAll(CHROME_PLACEHOLDER)) {
+    const key = match[1];
+    if (key !== 'n' && key !== 'total') {
+      continue;
+    }
+
+    if (start < match.index) {
+      parts.push({ text: interpolate(format.slice(start, match.index), values) });
+    }
+
+    parts.push({ text: values[key] ?? '', token: key === 'n' ? 'page-number' : 'page-total' });
+    start = match.index + match[0].length;
+  }
+
+  if (start < format.length) {
+    parts.push({ text: interpolate(format.slice(start), values) });
+  }
+
+  return parts;
 }
 
 /**
@@ -643,6 +701,19 @@ export function positionsCoveredByBox(
     'bottom-right': [width - CORNER_WIDTH, height - band, CORNER_WIDTH, band],
   };
   return CHROME_POSITIONS.filter((position) => boxesOverlap(box, spans[position]));
+}
+
+/**
+ * Returns the canvas boxes of media regions whose slots the slide fills.
+ */
+export function filledMediaBoxes(
+  regions: BrandLayoutTokens['regions'],
+  slots: readonly string[],
+): ChromeBox[] {
+  const filled = new Set(slots);
+  return regions
+    .filter(({ kind, bind }) => kind === 'media' && 'slot' in bind && filled.has(bind.slot))
+    .map(({ box }) => box);
 }
 
 /**

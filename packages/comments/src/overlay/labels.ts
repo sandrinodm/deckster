@@ -22,7 +22,10 @@ export function targetLabel(target: Target): string {
   const tag = target.element.tagName.toLowerCase();
   if (target.chrome === true) {
     const item = target.element.closest('[data-chrome-item]')?.getAttribute('data-chrome-item');
-    const label = item == null ? CHROME_LABEL : `${item} chrome: edit deck.config.ts or the brand`;
+    const label =
+      item == null
+        ? CHROME_LABEL
+        : `${item} chrome: edit slide frontmatter, deck.config.ts or the brand`;
     return `${tag} · ${label}`;
   }
 

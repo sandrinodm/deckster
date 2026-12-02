@@ -362,6 +362,44 @@ describe('structured fields', () => {
 });
 
 describe('checkBrandLayouts', () => {
+  it.each(['bio', 'persona', 'proof', 'quote'])(
+    'accepts legacy role bindings on the %s fallback and exposes personRole',
+    (name) => {
+      const fallback = kitLayout(name);
+      const [body, field] = COVER_LAYOUT.regions;
+      if (body === undefined || field === undefined) {
+        throw new Error('The cover fixture needs a body and a field region.');
+      }
+
+      const fields: Readonly<Record<string, readonly string[]>> = {
+        persona: ['goals', 'frustrations'],
+        proof: ['metrics'],
+      };
+      const layout = variant(COVER_LAYOUT, {
+        fallback: name,
+        title: name === 'persona' || name === 'proof' ? COVER_LAYOUT.title : false,
+        fields: fields[name] ?? [],
+        regions: [
+          ...(['proof', 'quote'].includes(name) ? [body] : []),
+          { ...field, bind: { field: 'name' } },
+          { ...field, bind: { field: 'role' } },
+        ],
+      });
+      expect(checkBrandLayouts([layout], BASE).errors).toEqual([]);
+      const contract = brandLayoutContract(layout, fallback);
+      expect(contract.schema.fields).toHaveProperty('personRole');
+      expect(contract.schema.fields).not.toHaveProperty('role');
+    },
+  );
+
+  it('accepts a legacy chrome setting and keeps chrome in base frontmatter', () => {
+    const layout = variant(TWO_UP_LAYOUT, { fields: ['chrome'] });
+    expect(checkBrandLayouts([layout], BASE).errors).toEqual([]);
+    const contract = brandLayoutContract(layout, kitLayout('content'));
+    expect(contract.schema.fields).not.toHaveProperty('chrome');
+    expect(decodes(contract, { title: 'Title', chrome: { page: false } })).toBe(true);
+  });
+
   it('finds nothing wrong with the fixture layouts', () => {
     expect(checkBrandLayouts(FIXTURE_LAYOUTS, BASE)).toEqual({ errors: [], warnings: [] });
   });

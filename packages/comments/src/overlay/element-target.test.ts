@@ -180,11 +180,11 @@ describe('brand chrome', () => {
     expect(chromeAt(300, 300)).toBeUndefined();
   });
 
-  it('labels chrome as the brand’s, not the layout’s', () => {
+  it('names the authoring locations for a chrome item in its hover label', () => {
     const chrome = defined(chromeAt(860, 15));
     expect(targetLabel(chrome)).toBe('img · brand chrome: edit the brand');
     expect(targetLabel(defined(chromeAt(890, 515)))).toBe(
-      'span · classification chrome: edit deck.config.ts or the brand',
+      'span · classification chrome: edit slide frontmatter, deck.config.ts or the brand',
     );
     expect(targetLabel({ element: find('h2'), stamp: 'slides/intro.mdx:5:1' })).toBe(
       'h2 · slides/intro.mdx:5',

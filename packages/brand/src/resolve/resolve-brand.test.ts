@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 import { fromHex } from '#color/color.ts';
 import { contrastRatio } from '#color/contrast.ts';
 import { resolveBrand } from '#resolve/resolve-brand.ts';
-import { testBrand } from '#test-brand.fixture.ts';
+import { TEST_LAYOUTS, testBrand } from '#test-brand.fixture.ts';
 
 /**
  * The error a brand fails with; the test fails when the brand resolves.
@@ -12,6 +12,58 @@ import { testBrand } from '#test-brand.fixture.ts';
 function failure(input: unknown) {
   return Effect.flip(resolveBrand(input, { source: 'brands/test/brand.ts' }));
 }
+
+describe('resolveBrand layout chrome', () => {
+  const box = [300, 500, 100, 50] as const;
+  const file = 'layouts.ts';
+
+  it.effect('reports unknown names and boxes on non-page items at their layout paths', () =>
+    Effect.gen(function* () {
+      const chrome = { paeg: false, logo: box, progress: box };
+      const problem = yield* Effect.flip(
+        resolveBrand(
+          testBrand(),
+          {},
+          {
+            input: [{ ...TEST_LAYOUTS[0], chrome }],
+            source: file,
+            file,
+          },
+        ),
+      );
+      expect(problem.problems).toEqual([
+        expect.objectContaining({
+          path: 'layouts[0].chrome.paeg',
+          message: expect.stringContaining('paeg'),
+        }),
+        expect.objectContaining({
+          path: 'layouts[0].chrome.logo',
+          message: expect.stringContaining('Only page'),
+        }),
+        expect.objectContaining({
+          path: 'layouts[0].chrome.progress',
+          message: expect.stringContaining('Only page'),
+        }),
+      ]);
+    }),
+  );
+
+  it.effect('accepts a legacy page box and boolean overrides for named items and progress', () =>
+    Effect.gen(function* () {
+      const chrome = { pageNumber: box, logo: false, progress: true };
+      const { tokens } = yield* resolveBrand(
+        testBrand(),
+        {},
+        {
+          input: [{ ...TEST_LAYOUTS[0], chrome }],
+          source: file,
+          file,
+        },
+      );
+      expect(tokens.layouts[0]?.chrome).toEqual(chrome);
+    }),
+  );
+});
 
 describe('resolveBrand surfaces', () => {
   it.effect('remaps every role on a surface and keeps the rest from the base roles', () =>

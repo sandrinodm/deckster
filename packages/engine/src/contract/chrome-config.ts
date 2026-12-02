@@ -97,6 +97,7 @@ export const SlideChrome = Schema.Union([
 export type SlideChrome = typeof SlideChrome.Type;
 
 /**
- * An edge of the slide a layout's media can reach.
+ * The parts of the margin bands a layout's media can reach. A side covers its two corners, a top or
+ * bottom edge covers its whole band, and center covers the middle of both bands.
  */
-export type BleedSide = 'left' | 'right' | 'top' | 'bottom';
+export type BleedSide = 'left' | 'right' | 'top' | 'bottom' | 'center';

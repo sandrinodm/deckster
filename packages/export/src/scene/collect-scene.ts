@@ -1281,6 +1281,8 @@ export function collectScene(options: CollectOptions): CollectedScene {
   const readLines = (root: Element): SceneLine[] => {
     const lines: (SceneLine & { top: number; bottom: number; lastRight: number })[] = [];
     const collapses = !PRESERVED_WHITESPACE.has(getComputedStyle(root).whiteSpace);
+    const pageFormat = root.hasAttribute('data-chrome-page-format');
+    let previousToken: Element | null = null;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode: (node) => {
         if (node === root || node.nodeType === Node.TEXT_NODE) {
@@ -1325,6 +1327,8 @@ export function collectScene(options: CollectOptions): CollectedScene {
 
       const baseStyle = runStyle(parent, effectiveOpacity(parent));
       const href = hrefOf(parent);
+      const tokenElement = pageFormat ? parent.closest('[data-chrome-token]') : null;
+      const token = tokenElement?.getAttribute('data-chrome-token');
       const range = document.createRange();
       for (let index = 0; index < source.length;) {
         const code = source.codePointAt(index) ?? 0;
@@ -1392,11 +1396,18 @@ export function collectScene(options: CollectOptions): CollectedScene {
 
         line.lastRight = box.x + box.width;
         let run = line.runs.at(-1);
-        if (run === undefined || run.style !== style || run.href !== href) {
+        const sameStyle = run?.style === style && run.href === href;
+        const sameToken = previousToken === tokenElement;
+        if (run === undefined || !sameStyle || !sameToken) {
           run = { text: '', style, href, rect: { ...box } };
+          if (pageFormat) {
+            run.chromeToken = token === 'page-number' || token === 'page-total' ? token : 'literal';
+          }
+
           line.runs.push(run);
         }
 
+        previousToken = tokenElement;
         run.text += text;
         const right = Math.max(run.rect.x + run.rect.width, box.x + box.width);
         const bottom = Math.max(run.rect.y + run.rect.height, box.y + box.height);

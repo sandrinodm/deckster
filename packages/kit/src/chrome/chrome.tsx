@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import {
   CHROME_POSITIONS,
+  filledMediaBoxes,
   planChrome,
   type ChromePosition,
   type PlannedChromeItem,
@@ -46,7 +47,7 @@ type ChromeLook = {
   plan: ChromePlan;
 
   /**
-   * Media edges the runtime layout reports for this look.
+   * Media coverage the runtime layout reports for this look.
    */
   bleed: readonly BleedSide[];
 
@@ -134,8 +135,7 @@ export function Chrome(): ReactNode {
 }
 
 /**
- * The chrome's look for the slide on screen: its surface and its plan, with the corners the slide's
- * layout says its media bleeds to.
+ * The chrome's look for the slide on screen, with the positions its layout's media covers.
  */
 function useChromeLook(): ChromeLook {
   const deck = useDeck();
@@ -146,14 +146,12 @@ function useChromeLook(): ChromeLook {
   const frontmatter = entry?.frontmatter ?? { layout: 'default' };
   const slots = entry?.slots ?? [];
   const own = brand.layouts.find((layout) => layout.name === frontmatter.layout);
-  // A brand layout's media boxes cover the corners they reach; other layouts name whole edges.
+  // Brand layouts supply canvas rectangles. Code layouts declare which band positions they cover.
   const bleed: readonly BleedSide[] =
     own === undefined
       ? (layouts.get(frontmatter.layout)?.bleed?.({ frontmatter, slots }) ?? [])
       : [];
-  const mediaBoxes = own?.regions
-    .filter((region) => region.kind === 'media')
-    .map((region) => region.box);
+  const mediaBoxes = filledMediaBoxes(own?.regions ?? [], slots);
   const placedBoxes = entry?.placed?.map((item) => resolvePlace(item, brand.spacing).rect);
   const surface = frontmatter.surface ?? DEFAULT_SURFACE;
   const logo = getBrand(surface).logo;
@@ -178,20 +176,25 @@ function useChromeLook(): ChromeLook {
     surface,
     plan,
     bleed,
-    key: JSON.stringify([surface, plan.positions, plan.pageBox, plan.boxedPage], chromeLookValue),
+    key: chromeLookKey(surface, plan),
     detail: plan.pageText,
   };
 }
 
 /**
- * Ignores changes in the number itself when deciding whether to animate a new chrome look.
+ * Compares positions and displayed text with the page substitutions replaced by their markers.
  */
-function chromeLookValue(_key: string, value: unknown): unknown {
-  if (typeof value === 'object' && value !== null && Reflect.get(value, 'kind') === 'page') {
-    return { ...value, text: '' };
-  }
-
-  return value;
+function chromeLookKey(surface: string, plan: ChromePlan): string {
+  /**
+   * Keeps numeric tokens distinct from literal text with the same spelling.
+   */
+  const itemKey = ({ text, pageParts, ...item }: PlannedChromeItem): unknown => [
+    item,
+    pageParts?.map((part) => (part.token === undefined ? part.text : [part.token])) ?? text,
+  ];
+  const positions = CHROME_POSITIONS.map((position) => plan.positions[position].map(itemKey));
+  const boxed = plan.boxedPage === undefined ? null : itemKey(plan.boxedPage);
+  return JSON.stringify([surface, positions, plan.pageBox, boxed]);
 }
 
 /**
@@ -321,6 +324,7 @@ function ChromeText({
       className={classes.join(' ')}
       data-chrome-item={item.name}
       data-chrome-kind={item.kind}
+      data-chrome-page-format={item.pageParts === undefined ? undefined : ''}
       style={{
         left,
         top,
@@ -328,7 +332,15 @@ function ChromeText({
         height,
         color: cssVar(brandVariables.role(item.color ?? 'muted')),
       }}>
-      {item.text}
+      {item.pageParts?.map((part, index) =>
+        part.token === undefined ? (
+          part.text
+        ) : (
+          <span key={index} data-chrome-token={part.token}>
+            {part.text}
+          </span>
+        ),
+      ) ?? item.text}
     </span>
   );
 }

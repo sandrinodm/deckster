@@ -169,13 +169,17 @@ export function slideNumberXml(
     return '';
   }
 
+  const { paragraphs } = shape.node;
+  const hasPageTokens = paragraphs.some(({ lines }) =>
+    lines.some(({ runs }) => runs.some((run) => run.chromeToken !== undefined)),
+  );
   return textFrameXml(
-    shape.node.paragraphs,
+    paragraphs,
     id,
     SLIDE_NUMBER_NAME,
     // Every property is written: renderers do not all apply a slide number placeholder's list style
     // to its field.
-    { ...context, defaults: null, explicit: true },
+    { ...context, defaults: null, explicit: true, hasPageTokens },
     { type: 'sldNum', idx: SLIDE_NUMBER_IDX },
     { layoutRect: spec?.rect ?? null },
   );

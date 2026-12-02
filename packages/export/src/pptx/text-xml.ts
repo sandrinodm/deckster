@@ -503,6 +503,11 @@ export type TextContext = {
   slideNumber: number | null;
 
   /**
+   * Whether the page has template markers, so untagged runs are treated as literal text.
+   */
+  hasPageTokens?: boolean;
+
+  /**
    * The total the page number shows (the deck's slide count), the total to write instead (the
    * file's) and the slide's position in the file, or `null` to leave the text as it is.
    */
@@ -618,7 +623,8 @@ export function paragraphXml(layout: ParagraphLayout, outer: TextContext): strin
 
     const key = `${runProperties('a:rPr', item.style, context, null)}|${item.href ?? ''}`;
     const last = parts.at(-1);
-    if (last !== undefined && typeof last !== 'string' && last.key === key) {
+    const sameStyle = typeof last === 'object' && last.key === key;
+    if (sameStyle && last.run.chromeToken === undefined && item.chromeToken === undefined) {
       last.run = { ...last.run, text: last.run.text + item.text };
     } else {
       parts.push({ run: item, key });
@@ -739,34 +745,75 @@ function markerRun(bullet: Extract<SceneBullet, { kind: 'text' }>, context: Text
 export function runXml(run: SceneRun, context: TextContext): string {
   const link = run.href === null ? null : context.link(run.href);
   const properties = runProperties('a:rPr', run.style, context, link);
-  const number = context.slideNumber === null ? '' : String(context.slideNumber);
-  const index = number === '' ? -1 : findNumber(run.text, number);
+  if (context.slideNumber === null || run.chromeToken === 'literal') {
+    return plainRunXml(run.text, properties);
+  }
+
+  const { totals } = context;
+  const cached = String(totals?.position ?? context.slideNumber);
+  if (run.chromeToken !== undefined) {
+    const leading = run.text.length - run.text.trimStart().length;
+    const trailing = run.text.trimEnd().length;
+    const text = run.text.slice(leading, trailing);
+    const replacement =
+      run.chromeToken === 'page-number'
+        ? slideNumberFieldXml(cached, properties)
+        : plainRunXml(String(totals?.file ?? text), properties);
+    return (
+      plainRunXml(run.text.slice(0, leading), properties) +
+      replacement +
+      plainRunXml(run.text.slice(trailing), properties)
+    );
+  }
+
+  if (context.hasPageTokens === true) {
+    return plainRunXml(run.text, properties);
+  }
+
+  const number = String(context.slideNumber);
+  const index = findNumber(run.text, number);
   if (index === -1) {
-    return el('a:r', {}, properties, el('a:t', {}, escapeXml(run.text)));
+    return plainRunXml(run.text, properties);
   }
 
   const before = run.text.slice(0, index);
-  const totals = context.totals ?? null;
   const rest = run.text.slice(index + number.length);
-  const after =
-    totals === null
-      ? rest
-      : rest.replace(new RegExp(`(\\D)${totals.deck}(?!\\d)`), `$1${totals.file}`);
+  const after = totals == null ? rest : replaceTotal(rest, totals.deck, totals.file);
+  return (
+    plainRunXml(before, properties) +
+    slideNumberFieldXml(cached, properties) +
+    plainRunXml(after, properties)
+  );
+}
+
+/**
+ * Writes ordinary text with its run properties.
+ */
+function plainRunXml(text: string, properties: string): string {
+  return text === '' ? '' : el('a:r', {}, properties, el('a:t', {}, escapeXml(text)));
+}
+
+/**
+ * Writes a dynamic slide field with a cached number for renderers without field support.
+ */
+function slideNumberFieldXml(cached: string, properties: string): string {
   // The field's cached text is what renderers that do not recompute fields show, so it is the
   // slide's place in the file, which is what PowerPoint computes and what the total counts.
-  const cached = totals === null ? number : String(totals.position);
-  const field = el(
+  return el(
     'a:fld',
     { id: '{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}', type: 'slidenum' },
     properties,
     el('a:t', {}, escapeXml(cached)),
   );
-  /**
-   * A plain run of text, or nothing for empty text.
-   */
-  const plain = (text: string): string =>
-    text === '' ? '' : el('a:r', {}, properties, el('a:t', {}, escapeXml(text)));
-  return plain(before) + field + plain(after);
+}
+
+/**
+ * Replaces the standalone deck total following the page number in an untagged fixture.
+ */
+function replaceTotal(text: string, deck: number, file: number): string {
+  const total = String(deck);
+  const index = findNumber(text, total);
+  return index < 0 ? text : text.slice(0, index) + file + text.slice(index + total.length);
 }
 
 /**
@@ -777,8 +824,8 @@ export function runXml(run: SceneRun, context: TextContext): string {
  * @returns Its index, or -1.
  */
 function findNumber(text: string, number: string): number {
-  const match = new RegExp(`(^|\\D)(${number})(?!\\d)`).exec(text);
-  return match === null ? -1 : match.index + (match[1]?.length ?? 0);
+  const pattern = new RegExp(`\\b${number}\\b`, 'u');
+  return text.search(pattern);
 }
 
 /**

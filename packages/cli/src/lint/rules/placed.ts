@@ -1,7 +1,7 @@
 import type { SpacingTokens } from '@deckster/brand';
 import type { PlacedZone } from '@deckster/engine/manifest';
 
-import { planChrome, positionsCoveredByBox } from '@deckster/kit/chrome-plan';
+import { filledMediaBoxes, planChrome, positionsCoveredByBox } from '@deckster/kit/chrome-plan';
 import {
   nearestPlaceSuggestion,
   PLACED_MAX_COUNT,
@@ -280,10 +280,21 @@ export const placedChromeRule: SlideRule = {
     const plan = chromeBeforePlacement(input);
     const violations: RuleViolation[] = [];
     for (const item of placed) {
-      const hit = measuredChrome.find((chromeItem) => {
-        const overlap = overlapOf(item.rect, chromeItem.box);
-        return overlap.width > OVERFLOW_TOLERANCE_PX && overlap.height > OVERFLOW_TOLERANCE_PX;
-      });
+      const { boxedPage, pageBox } = plan;
+      if (boxedPage !== undefined && pageBox !== undefined) {
+        const [x, y, width, height] = pageBox;
+        if (overlapsChrome(item.rect, { x, y, width, height })) {
+          violations.push({
+            message:
+              `${describePlaced(item)} covers the ${boxedPage.name} chrome box, causing it to ` +
+              'move or hide.',
+            fix: 'Move the placed element or adjust the page box in layouts.ts.',
+            selector: item.selector,
+          });
+        }
+      }
+
+      const hit = measuredChrome.find((chromeItem) => overlapsChrome(item.rect, chromeItem.box));
       if (hit !== undefined) {
         violations.push({
           message: `${describePlaced(item)} overlaps slide chrome (${hit.name} in ${hit.position}).`,
@@ -319,6 +330,14 @@ export const placedChromeRule: SlideRule = {
     return violations;
   },
 };
+
+/**
+ * Checks measured chrome overlap in canvas pixels, allowing for capture rounding.
+ */
+function overlapsChrome(item: Box, chrome: Box): boolean {
+  const overlap = overlapOf(item, chrome);
+  return overlap.width > OVERFLOW_TOLERANCE_PX && overlap.height > OVERFLOW_TOLERANCE_PX;
+}
 
 /**
  * Too many placed elements on a single slide: more than {@link PLACED_MAX_COUNT} indicates the
@@ -752,9 +771,10 @@ function chromeBeforePlacement({
     frontmatter: slide.frontmatter,
     bleed: snapshot.chromeDiagnostics?.bleed ?? [],
     layoutChrome: own?.chrome,
-    mediaBoxes: own?.regions
-      .filter((region) => region.kind === 'media')
-      .map((region) => region.box),
+    mediaBoxes: filledMediaBoxes(
+      own?.regions ?? [],
+      snapshot.slots.map(({ name }) => name),
+    ),
     margin: spacing.margin,
     logoAvailable: logo.variants[brand.surface.logo] !== undefined,
   });

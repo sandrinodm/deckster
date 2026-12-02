@@ -1,6 +1,6 @@
 import { TRANSITION_KIND_LIST } from '@deckster/engine/frontmatter';
 
-import type { BrandChrome } from '#schema/presentation-schema.ts';
+import type { ChromeTokens } from '#resolve/brand-tokens.ts';
 import type { BrandProblem } from '#validate/brand-error.ts';
 
 /**
@@ -850,10 +850,15 @@ function matchesPrefix(pattern: readonly string[], segments: readonly string[]):
 /**
  * Shows the equivalent named configuration for a legacy brand.
  */
-export function legacyChromeFix(chrome: BrandChrome): BrandProblem {
+export function legacyChromeFix(chrome: ChromeTokens): BrandProblem {
+  const { items, progress, legacySkipFirst } = chrome;
+  const replacement = JSON.stringify({ items, progress }, null, 2);
+  const firstSlide = legacySkipFirst
+    ? ' To retain skipFirst, add `chrome: false` to the first shown slide.'
+    : '';
   return {
     path: 'chrome',
     message: 'Legacy brand chrome is deprecated.',
-    fix: `Replace the chrome section with \`chrome: ${JSON.stringify(chrome, null, 2)}\`.`,
+    fix: `Replace the chrome section with \`chrome: ${replacement}\`.${firstSlide}`,
   };
 }

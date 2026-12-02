@@ -1003,7 +1003,12 @@ export function collectElements(): CollectedPage {
     hidden: chromeNames('chromeHiddenKeep'),
     removed: chromeNames('chromeRemovedKeep'),
     bleed: chromeNames('chromeBleed').filter(
-      (side) => side === 'top' || side === 'bottom' || side === 'left' || side === 'right',
+      (side) =>
+        side === 'top' ||
+        side === 'bottom' ||
+        side === 'left' ||
+        side === 'right' ||
+        side === 'center',
     ),
   } satisfies ChromeDiagnostics;
 

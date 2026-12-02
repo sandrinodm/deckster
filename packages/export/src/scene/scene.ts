@@ -286,6 +286,12 @@ export type SceneRun = {
   text: string;
 
   /**
+   * Which part of a captured page format this run came from. An absent marker permits legacy
+   * numeric matching for scenes built without template provenance.
+   */
+  chromeToken?: 'literal' | 'page-number' | 'page-total';
+
+  /**
    * The style.
    */
   style: RunStyle;

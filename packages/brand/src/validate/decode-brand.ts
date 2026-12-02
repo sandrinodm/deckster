@@ -1,6 +1,6 @@
-import { SLIDE_ROLES } from '@deckster/engine/layout';
 import { Predicate, Result, Schema, SchemaIssue, type SchemaAST } from 'effect';
 
+import type { ChromeTokens } from '#resolve/brand-tokens.ts';
 import type { BrandProblem } from '#validate/brand-error.ts';
 
 import { Brand, LegacyBrand } from '#schema/brand-schema.ts';
@@ -60,6 +60,11 @@ const decodeLegacy = Schema.decodeUnknownResult(LegacyBrand, {
 });
 
 /**
+ * Validated brand data with its internal legacy chrome settings.
+ */
+type DecodedBrand = Brand & { chrome: ChromeTokens };
+
+/**
  * Recognizes the legacy definition without treating a misspelled new item list as legacy.
  */
 function usesLegacyChrome(input: unknown): boolean {
@@ -74,29 +79,28 @@ function usesLegacyChrome(input: unknown): boolean {
 /**
  * Converts legacy chrome to named items using the original logo placement.
  */
-function normalizeChrome(brand: typeof LegacyBrand.Type): Brand {
+function normalizeChrome(brand: typeof LegacyBrand.Type): DecodedBrand {
   const { logo, footer, pageNumber, progress, skipFirst } = brand.chrome;
-  const roles = skipFirst ? { on: SLIDE_ROLES.filter((role) => role !== 'cover') } : {};
   const items: Record<string, Brand['chrome']['items'][string]> = {};
   if (logo.show) {
-    items.logo = { kind: 'logo', position: brand.logo.placement.corner, ...roles };
+    items.logo = { kind: 'logo', position: brand.logo.placement.corner };
   }
 
   if (footer.show) {
-    items.footer = { kind: 'text', position: footer.corner, text: footer.text, ...roles };
+    items.footer = { kind: 'text', position: footer.corner, text: footer.text };
   }
 
   if (pageNumber.show) {
-    items.page = { kind: 'page', position: pageNumber.corner, format: pageNumber.format, ...roles };
+    items.page = { kind: 'page', position: pageNumber.corner, format: pageNumber.format };
   }
 
-  return { ...brand, chrome: { items, progress: { ...progress, ...roles } } };
+  return { ...brand, chrome: { items, progress, ...(skipFirst ? { legacySkipFirst: true } : {}) } };
 }
 
 /**
  * Migration guidance for a validated legacy brand.
  */
-export function chromeMigrationWarning(input: unknown, brand: Brand): BrandProblem[] {
+export function chromeMigrationWarning(input: unknown, brand: DecodedBrand): BrandProblem[] {
   return usesLegacyChrome(input) ? [legacyChromeFix(brand.chrome)] : [];
 }
 
@@ -107,7 +111,7 @@ export function chromeMigrationWarning(input: unknown, brand: Brand): BrandProbl
  * @param input - The default export of `brand.ts`.
  * @returns The decoded brand, or every problem found.
  */
-export function decodeBrand(input: unknown): Result.Result<Brand, BrandProblem[]> {
+export function decodeBrand(input: unknown): Result.Result<DecodedBrand, BrandProblem[]> {
   const legacy = usesLegacyChrome(input);
   const decoded = legacy ? Result.map(decodeLegacy(input), normalizeChrome) : decode(input);
   if (Result.isSuccess(decoded)) {

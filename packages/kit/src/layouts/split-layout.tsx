@@ -72,11 +72,12 @@ function SplitLayout({ frontmatter, slots }: LayoutProps<typeof splitLayoutContr
 }
 
 /**
- * The `split` layout's component. A bleeding photo covers the edge on its side, so the chrome moves
- * off it.
+ * The `split` layout's component. Even at five media columns, a bleeding photo reaches beyond the
+ * corner into the center bands. The opposite corners stay clear.
  */
 export const splitLayout = defineLayout<typeof splitLayoutContract>({
   name: 'split',
   component: SplitLayout,
-  bleed: ({ frontmatter }) => (frontmatter.bleed ? [frontmatter.side] : []),
+  bleed: ({ frontmatter, slots }) =>
+    frontmatter.bleed && slots.includes('media') ? [frontmatter.side, 'center'] : [],
 });

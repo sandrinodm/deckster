@@ -16,7 +16,13 @@ import type { SurfaceTheme } from '#pptx/theme.ts';
 import type { SceneRect, TextNode } from '#scene/scene.ts';
 
 import { groupText } from '#plan/group-text.ts';
-import { chromeShapes, commonChrome, sameChrome, type ChromeShape } from '#pptx/chrome.ts';
+import {
+  chromeShapes,
+  commonChrome,
+  modalChrome,
+  sameChrome,
+  type ChromeShape,
+} from '#pptx/chrome.ts';
 import { OFF_SLIDE_GAP_PX, OFF_SLIDE_HEIGHT_PX, type PlaceholderRef } from '#pptx/frame-xml.ts';
 import { brandLayoutOf, layoutSource } from '#pptx/layout-art.ts';
 import { layoutFrame, textDefaults } from '#pptx/text-xml.ts';
@@ -185,7 +191,7 @@ export type MasterSpec = {
   theme: SurfaceTheme;
 
   /**
-   * The chrome most of the surface's slides draw.
+   * Chrome shared by the default looks of the roles on this surface.
    */
   chrome: ChromeShape[];
 
@@ -217,11 +223,11 @@ export type SpecContext = {
 
 /**
  * The slide masters to write: one per surface the slides use (the default surface when there are no
- * slides), each with the chrome most of its slides draw, and its layouts: one per deck layout its
- * slides use, then one of each basic type the deck has a layout for. A layout's placeholders sit
- * where the first slide of that layout (on that surface, else on any) drew them, with that text's
- * style for runs to inherit; a layout whose slides draw other chrome than the master (a photo
- * bleeding to a corner moves the logo) has its own.
+ * slides), each with shared chrome and its layouts: one per deck layout its slides use, then one of
+ * each basic type the deck has a layout for. A layout's placeholders sit where the first slide of
+ * that layout (on that surface, else on any) drew them, with that text's style for runs to inherit;
+ * a layout whose slides draw other chrome than the master (a photo bleeding to a corner moves the
+ * logo) has its own.
  *
  * @param input - The deck.
  * @param context - The themes and fonts.
@@ -238,15 +244,56 @@ export function masterSpecs(
   const themes = used.length === 0 ? context.themes.slice(0, 1) : used;
   return themes.map((theme) => {
     const onSurface = input.slides.filter((slide) => slide.scene.surface === theme.surface);
-    const chromeSets = onSurface.map((slide) => slideChrome(slide));
-    const chrome = commonChrome(chromeSets);
+    const observed = chromeByRole(contracts, onSurface);
+    const defaults = new Map([...observed].map(([role, sets]) => [role, modalChrome(sets)]));
+    const chrome = masterChrome(observed, [...defaults.values()]);
     const slideNumber = slideNumberSpec(chrome, theme, context);
     const groups = layoutGroups(contracts, onSurface);
     const layouts = groups.map(({ contract, role, slides }) =>
-      layoutSpec(input, contract, theme, chrome, context, { role, slides }),
+      layoutSpec(input, contract, theme, chrome, context, {
+        role,
+        slides,
+        roleChrome: defaults.get(role) ?? [],
+      }),
     );
     return { surface: theme.surface, theme, chrome, slideNumber, layouts };
   });
+}
+
+/**
+ * Collects the chrome each role draws, in deck order so the first look wins a tie.
+ */
+function chromeByRole(
+  contracts: readonly AnyLayoutContract[],
+  slides: readonly PptxSlideInput[],
+): Map<SlideRole, ChromeShape[][]> {
+  const looks = new Map<SlideRole, ChromeShape[][]>();
+  for (const slide of slides) {
+    const name = layoutName(contracts, slide.scene.layout);
+    const contract = contracts.find((candidate) => candidate.name === name);
+    const role = slideRole(slide, contract);
+    const sets = looks.get(role) ?? [];
+    sets.push(slideChrome(slide));
+    looks.set(role, sets);
+  }
+
+  return looks;
+}
+
+/**
+ * On a multi-role master, only shapes shared by every role's default belong on the master. A
+ * single-role master can still share its usual visible chrome between layouts.
+ */
+function masterChrome(
+  observed: ReadonlyMap<SlideRole, ChromeShape[][]>,
+  defaults: readonly ChromeShape[][],
+): ChromeShape[] {
+  if (observed.size < 2) {
+    return commonChrome(observed.values().next().value ?? []);
+  }
+
+  const [first = [], ...others] = defaults;
+  return first.filter((item) => others.every((look) => look.some(({ key }) => key === item.key)));
 }
 
 /**
@@ -357,12 +404,13 @@ function layoutSpec(
   theme: SurfaceTheme,
   masterChrome: readonly ChromeShape[],
   context: SpecContext,
-  group: Pick<LayoutGroup, 'role' | 'slides'>,
+  group: Pick<LayoutGroup, 'role' | 'slides'> & { roleChrome: ChromeShape[] },
 ): LayoutSpec {
   const { role, slides } = group;
-  const { art, chrome } = layoutSource(slides, input.brand, input.mode);
+  const { art, chrome: capturedChrome } = layoutSource(slides, input.brand, input.mode);
+  const chrome = capturedChrome ?? group.roleChrome;
   // The master's shapes sit under a layout's art, so a layout with art draws its chrome itself.
-  const drawsChrome = chrome !== null && (art !== null || !sameChrome(chrome, masterChrome));
+  const drawsChrome = art !== null || !sameChrome(chrome, masterChrome);
   const ownChrome = drawsChrome ? chrome : null;
   const slideNumber = ownChrome === null ? null : slideNumberSpec(ownChrome, theme, context);
   const brandLayout = brandLayoutOf(input.brand, contract.name);

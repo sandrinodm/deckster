@@ -778,7 +778,12 @@ export type ImageryTokens = {
 /**
  * What chrome shows and where.
  */
-export type ChromeTokens = BrandChrome;
+export type ChromeTokens = BrandChrome & {
+  /**
+   * Legacy brands hide chrome on the first shown slide, regardless of its role.
+   */
+  legacySkipFirst?: true;
+};
 
 /**
  * A cubic Bézier easing curve as `[x1, y1, x2, y2]`, as in CSS `cubic-bezier()`.
