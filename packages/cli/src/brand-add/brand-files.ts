@@ -1,4 +1,4 @@
-import { LAYOUTS_FILE } from '@deckster/brand';
+import { isSafeName, LAYOUTS_FILE } from '@deckster/brand';
 import { BACKGROUND_EXTENSIONS, BRAND_FILE, FONT_EXTENSIONS } from '@deckster/brand/node';
 import { Effect } from 'effect';
 import path from 'node:path';
@@ -49,7 +49,7 @@ const COPIED_EXTENSIONS = new Set([
 const LICENCE_NAMES = new Set(['LICENSE', 'LICENCE', 'NOTICE', 'COPYING', 'OFL']);
 
 /**
- * Extensions of code and stylesheets, which a brand never brings: its `brand.ts` is read as data.
+ * Extensions left out by default. Some of these are eligible code layout sources with consent.
  */
 const CODE_EXTENSIONS = new Set(['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'css']);
 
@@ -109,6 +109,11 @@ export type SkippedFile = {
 const LAYOUTS_FOLDER = 'layouts';
 
 /**
+ * Only these source and stylesheet extensions may be installed by opting in.
+ */
+const LAYOUT_CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.css']);
+
+/**
  * Which files of a fetched brand are copied.
  */
 export type BrandFilePlan = {
@@ -121,18 +126,23 @@ export type BrandFilePlan = {
    * The files left out.
    */
   skipped: readonly SkippedFile[];
+
+  /**
+   * The code files to show before copying, with byte sizes from the fetched commit.
+   */
+  code: readonly FetchedFile[];
 };
 
 /**
  * Picks the files of a fetched brand to copy: `brand.ts` and `layouts.ts` (which the loader reads
- * as data), images, fonts, documents and licences. Symbolic links, hidden files, package files, any
- * other code and any other file type are left out, so a brand brings only data and assets into the
- * workspace. Everything inside the folder of a code layout (`layouts/<name>/` with a `contract.ts`
- * or `layout.tsx`) is left out with its code, as `code layout`: a folder with only its README and
- * images is an incomplete layout that `brand check` rejects.
+ * as data), images, fonts, documents and licences. Opting in also selects eligible source and
+ * stylesheet files from `layouts/`. Symbolic links, hidden files and package files are always
+ * excluded. Documents and assets in code layout folders are marked `code layout` so the default
+ * install does not leave incomplete layouts for `brand check` to reject.
  *
  * @param files - The files git lists under the brand folder.
  * @param source - The source as written, for messages.
+ * @param allowCode - Whether to select eligible layout code for the consent and staging checks.
  * @returns The files to copy and the files left out.
  * @throws CliError in the error channel when the folder has no `brand.ts`, or the files to copy
  *   exceed {@link MAX_BRAND_FILES} or {@link MAX_BRAND_BYTES}.
@@ -140,19 +150,28 @@ export type BrandFilePlan = {
 export const planBrandFiles = Effect.fn('planBrandFiles')(function* (
   files: readonly FetchedFile[],
   source: string,
+  allowCode = false,
 ): Effect.fn.Return<BrandFilePlan, CliError> {
   const copy: FetchedFile[] = [];
   const skipped: SkippedFile[] = [];
+  const code: FetchedFile[] = [];
   for (const file of files) {
     const reason = skipReason(file);
     if (reason === undefined) {
       copy.push(file);
+    } else if (allowCode && reason === 'code' && isLayoutCode(file.path)) {
+      code.push(file);
     } else {
       skipped.push({ path: file.path, reason });
     }
   }
 
-  const layoutFolders = new Set(codeLayoutNames(skipped));
+  const layoutFolders = new Set(
+    codeLayoutNames([
+      ...skipped,
+      ...code.map((file): SkippedFile => ({ path: file.path, reason: 'code' })),
+    ]),
+  );
   const kept = copy.filter((file) => {
     if (!isInsideCodeLayout(file.path, layoutFolders)) {
       return true;
@@ -168,9 +187,24 @@ export const planBrandFiles = Effect.fn('planBrandFiles')(function* (
     );
   }
 
-  yield* checkLimits(kept, source);
-  return { copy: kept.map((file) => file.path), skipped };
+  const selected = [...kept, ...code];
+  yield* checkLimits(selected, source);
+  return { copy: selected.map((file) => file.path), skipped, code };
 });
+
+/**
+ * Restricts executable files to valid layout folders and their shared directory.
+ */
+function isLayoutCode(file: string): boolean {
+  const [folder, name, ...rest] = file.split('/');
+  return (
+    folder === LAYOUTS_FOLDER &&
+    name !== undefined &&
+    (name === '_shared' || isSafeName(name)) &&
+    rest.length > 0 &&
+    LAYOUT_CODE_EXTENSIONS.has(path.extname(file))
+  );
+}
 
 /**
  * Whether a file lies inside the folder of one of the code layouts.

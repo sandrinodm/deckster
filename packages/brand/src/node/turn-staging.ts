@@ -1,6 +1,6 @@
 import type { BigIntStats } from 'node:fs';
 
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import { type PlatformError } from 'effect/PlatformError';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -32,6 +32,7 @@ import {
 import {
   CONTENT_FOLDER_NAMES,
   foldPath,
+  isContentDirectory,
   isContentFile,
   STAGING_LIMITS,
   type StagingLimits,
@@ -522,9 +523,9 @@ export const discardStaging = Effect.fn('discardStaging')(function* (
 /**
  * Creates a turn's working copy: a new folder `.deck/agent/<deck>/work/<turn>-<random>/` (never
  * reused) holding a copy of the deck's content files only (plain files with an allowed extension in
- * `slides/`, `assets/` and `public/`; clones where the file system can, so large media costs
- * nothing), and the three content folders even when the deck has none. Fails when the content is
- * over the bounds.
+ * `slides/`, `assets/`, `public/` and `layouts/`; clones where the file system can, so large media
+ * costs nothing), and the content folders even when the deck has none. Fails when content is over
+ * the bounds.
  *
  * @param workspaceRoot - The absolute workspace root.
  * @param deck - The deck folder name.
@@ -590,7 +591,7 @@ export const createStaging = Effect.fn('createStaging')(function* (
         }
 
         if (childInfo.isDirectory()) {
-          if (!entry.startsWith('.')) {
+          if (isContentDirectory(child)) {
             yield* copyFolder(child, depth + 1);
           }
 
@@ -886,10 +887,12 @@ const realFolderOf = Effect.fn('realFolderOf')(function* (
  *
  * @param staging - The working copy.
  * @param hooks - Keeps images and records each change before it is made.
+ * @param includeLayouts - Whether to publish staged layout code, which is held until settlement.
  */
 export const syncStaging = Effect.fn('syncStaging')(function* (
   staging: Staging,
   hooks: SyncHooks,
+  includeLayouts = true,
 ): Effect.fn.Return<SyncReport, PlatformError> {
   const { limits } = staging;
   /**
@@ -944,6 +947,21 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
   const byPath = new Map(walk.entries.map((entry) => [entry.path, entry]));
   for (const file of plan.deletions) {
     const target = path.join(staging.deckReal, file);
+    if (file.startsWith('layouts/')) {
+      if (!includeLayouts) {
+        continue;
+      }
+
+      const parent = path.dirname(target);
+      const realParent = yield* attempt(parent, 'realpath', () => realpath(parent)).pipe(
+        Effect.option,
+      );
+      if (Option.isNone(realParent) || realParent.value !== parent) {
+        conflicts.push(file);
+        continue;
+      }
+    }
+
     const expected = staging.current.get(file) ?? null;
     const now = yield* realState(target, limits);
     if (now === null) {
@@ -966,6 +984,10 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
   }
 
   for (const file of plan.candidates) {
+    if (!includeLayouts && file.startsWith('layouts/')) {
+      continue;
+    }
+
     const entry = byPath.get(file);
     if (entry === undefined) {
       continue;

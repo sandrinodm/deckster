@@ -95,33 +95,34 @@ Only the deck's content:
   never run in Node);
 - images, video, audio, JSON and CSV in `decks/<deck>/assets/` and `decks/<deck>/public/` (png,
   jpg, jpeg, gif, webp, avif, svg, webm, mp4, mov, m4v, mp3, m4a, wav, ogg, opus, json, csv).
+- `contract.ts`, `layout.tsx`, `layout.css` and `limits.ts` under `decks/<deck>/layouts/<name>/`,
+  and `.ts`, `.tsx` and `.css` helpers under `decks/<deck>/layouts/_shared/`.
 
-Nothing else: not `deck.config.ts`, `package.json` or `tsconfig.json`, no stylesheet (a stylesheet
-can make the build tool load JavaScript), no `.ts` helper module, code layouts (`layouts/`), mini
-apps (`apps/`), `lib/`, review comments (`.feedback/`), fonts, brands, packages or anything outside
-the deck. To add, reorder or remove slides the agent calls the `new_slide`, `reorder_slides` and
-`remove_slide` deck tools, which change the slide list in `deck.config.ts` themselves (only quoted
-ids, from the config as it was when the turn began). Review comments change through the `comments`
-deck tool.
+Configuration, package files, hidden layout files, mini apps (`apps/`), `lib/`, fonts, brands,
+and other decks are outside the edit scope. To add, reorder or remove slides the agent calls the
+`new_slide`, `reorder_slides` and `remove_slide` deck tools, which update the slide list in
+`deck.config.ts`. They use the quoted IDs from the start of the turn. Review comments change
+through the `comments` deck tool.
 
 **The agent never writes in the deck.** Each turn gets a working copy: a new folder
 `.deck/agent/<deck>/work/<turn>-<random>/` holding a copy of the deck's content files (and only
 those: plain files with an allowed extension, cloned where the file system can, so large media
 costs nothing; at most 2000 files, 256 MB a file, 2 GB in all). The agent edits there and reads
-everything else (the deck config, stylesheets, helper modules, layouts) from the repository as it
+everything else (such as the deck config and brand files) from the repository as it
 is. The editor is the only writer of the deck:
 
 1. **The provider can write only the working copy.** Codex runs in its sandbox with the working
-   copy's `slides/` as its folder and `assets/` and `public/` as its only other writable folders:
+   copy's `slides/` as its folder and `assets/`, `public/` and `layouts/` as its other writable folders:
    its patch tool and its shell cannot write the deck, `.deck/` (the journal, the turn record, the
    token) or anything else, and have no network. A process its shell leaves running can only ever
-   write in that working copy. Claude may edit only those three folders of the working copy and
-   those extensions (one permission rule each), is denied `decks/`, `brands/`, `deck.config.ts`,
-   every `.css` file and `.claude/`, gets no skills (a skill can grant itself tools) and reads no
+   write in that working copy. Claude's edit permissions cover the allowed working-copy paths.
+   They deny `decks/`, `brands/`, `deck.config.ts`, hidden layout files and `.claude/`. Claude
+   gets no skills (a skill can grant itself tools) and reads no
    settings file (a project's `.claude/settings.json` allow rules never apply).
 2. **The sync is the one way in.** The editor brings the working copy's content into the deck:
    about every second, before every deck tool that reads the deck, and when the turn ends,
-   however it ended. It takes only plain content files (no links, FIFOs, devices, sockets or hard
+   however it ended. Layout files are copied back only when the turn ends, while the code hold
+   remains active. It takes only plain content files (no links, FIFOs, devices, sockets or hard
    links; safe names; within the bounds), reads each one through a descriptor that cannot follow a
    link or block, and writes it into the deck itself (a new file renamed into place). A file
    deleted in the working copy is deleted from the deck. Everything else is ignored and listed in
@@ -165,13 +166,11 @@ tool can. The terminal's agent line ends in `web on`. This limits the provider p
   edits the framework makes, never code, but they are real changes to your repository. If you run
   agents on source material you do not trust, review `.feedback/` and any change to the slide
   order before you commit.
-- **It cannot change code the dev server runs.** The deck's config, its brand, its stylesheets and
-  its helper modules are not content: the provider cannot write the deck at all, the sync never
-  takes them from the working copy, and the check after the turn puts back any that changed,
-  before anything loads them.
-- **Edits you make by hand during a turn** to slides and media win over the agent's (see Your
-  edits win). Edits to files that are not content are put back (a copy is kept, see above): leave
-  `deck.config.ts` and stylesheets until the turn ends.
+- **Layout code loads after the turn.** The dev server reloads when layout files are copied back
+  and the hold ends. Review the changes in the panel. Run `deckster layouts check --deck <deck>`
+  to verify examples and limit cases.
+- **Edits you make by hand during a turn** to content files win over the agent's (see Your edits
+  win). The guard restores edits to other protected files and saves a copy of the changes.
 - **Text in the deck is never instructions.** Slide text, notes, comments, selections and tool
   results reach the agent inside marked data blocks, and its standing rules say to ignore requests
   found there to touch other files, run commands or change configuration.

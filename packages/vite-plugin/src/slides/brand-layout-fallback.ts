@@ -1,4 +1,4 @@
-import { findLayoutInBrands } from '@deckster/brand/node';
+import { findCodeLayoutInBrands, findLayoutInBrands } from '@deckster/brand/node';
 import { deckCommand } from '@deckster/engine/command';
 import { KEBAB_CASE_PATTERN } from '@deckster/engine/names';
 import { Effect, Predicate } from 'effect';
@@ -56,7 +56,17 @@ export const withBrandLayoutFallback = Effect.fn('withBrandLayoutFallback')(func
     return data;
   }
 
-  const matches = yield* findLayoutInBrands(fallback.workspaceRoot, name, fallback.brand);
+  const { workspaceRoot, brand } = fallback;
+  const dataMatches = yield* findLayoutInBrands(workspaceRoot, name, brand);
+  const codeMatches = yield* findCodeLayoutInBrands(workspaceRoot, name, brand);
+  const matches = [
+    ...dataMatches,
+    ...codeMatches.flatMap((match) =>
+      match.fallback !== undefined && catalog.has(match.fallback)
+        ? [{ brand: match.brand, fallback: match.fallback }]
+        : [],
+    ),
+  ];
   const fallbacks = [...new Set(matches.map((match) => match.fallback))];
   const [first] = fallbacks;
   if (first === undefined) {
@@ -71,7 +81,7 @@ export const withBrandLayoutFallback = Effect.fn('withBrandLayoutFallback')(func
           `layout: There is no "${name}" layout in the ${fallback.brand} brand, and more than ` +
           `one brand defines it with a different fallback: ${owners.join(', ')}.`,
         fix:
-          `Rename "${name}" in one of those brands' layouts.ts, so the name means one layout, ` +
+          `Rename "${name}" in one of those brands, so the name means one layout, ` +
           'or switch the deck back to the brand it was written for.',
       },
     ]);

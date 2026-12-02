@@ -227,7 +227,7 @@ Run `deckster types` once in the workspace so an editor resolves `@deckster/*`.
 
 The problem is `layout-contract-imports`, names the file and the import, and the layout is left out. `import type` and `export type` are not followed, because they are erased. An `import()` whose target is not one plain string is rejected. Keep everything with JSX or CSS in `layout.tsx`.
 
-The deck or brand author writes contracts as trusted local code. Agents cannot write layout files during a turn, and `deckster brand add` never copies code layouts. A separate Node process stops hangs and endless loops at the 10-second deadline and catches accidental file writes, network access, child process creation, environment mutation, and imports outside the contract allowlist.
+The deck or brand author writes contracts as trusted local code. Agent-authored layout files enter the active deck at the end of the turn, and `deckster brand add --allow-code` checks fetched contracts after explicit approval. A separate Node process stops hangs and endless loops at the 10-second deadline and catches accidental file writes, network access, child process creation, environment mutation, and imports outside the contract allowlist.
 
 The check provides no sandbox protection. The server evaluates each passing contract again with full rights to get live schemas, so a contract that behaves differently in the server can use those rights. A contract's `checks` and schema functions also run with those rights when a slide is checked.
 
@@ -288,17 +288,17 @@ Both lists are the public API, held by a test, so a change to a name or a signat
 - **Limit cases** (`limits.ts`, optional): slides at the edge of the contract, which `deckster layouts check` renders and lints in the brand. The file's default export is a list of `LimitCase` literals (`import type { LimitCase } from '@deckster/kit/limit-cases'`, then `export default [...] satisfies readonly LimitCase[]`). A case has a kebab-case `name`, unique in the file; `frontmatter`, the fields at their limits; `filled`, the named slots to fill besides `body`; and optionally `body: false` to leave the body empty and `bodyMdx`, the body's content when generated prose will not do. `layouts check` adds the title and the eyebrow at their longest, fills every named slot and the body to its budget, and renders the body as a paragraph and, when it takes bullets and has a bullet budget, as a list too. A body that takes no text (bullets only, a chart, a component) therefore needs `bodyMdx`; the generator writes a table for a body that takes only a table, and code for one that takes only code. A layout without `limits.ts` is checked on its `example` only. The kit's own layouts have cases for every variant, and `deckster layouts eject` writes them into `limits.ts`. A `limits.ts` that is not a list of cases is `layout-limits-invalid`.
 - **PPTX.** `pptx.type` is the PowerPoint layout kind (`title`, `section`, `content`, `two-content`, `title-only`, `blank`). `pptx.placeholders` lists which rendered text becomes the title, subtitle, body or picture placeholder: each takes `from: { slot }`, `from: { selector }` (a CSS selector inside the slide, such as `.kit-title`) or `from: { field }` (a frontmatter field the layout does not draw). A layout that renders its title with `SlideHeader` maps it with `.kit-title`. Text that no placeholder covers is still exported as native text boxes, and a layout with no mapping exports that way entirely. Check the result with `deckster export <deck> --pptx --dry-run`.
 
-## Names, precedence and replacing a kit layout
+## Names, precedence and replacements
 
-Layouts join the catalog in this order: engine, kit, the brand's code layouts, the brand's data layouts, the deck's code layouts. A name is taken once. The only way to take a name that is already there is a code layout whose contract says `replaces: true`, and it may do that only for a kit or engine layout.
+Layouts join the catalog in this order: engine, kit, the brand's code layouts, the brand's data layouts, the deck's code layouts. A code layout can take an existing name when its contract says `replaces: true` and passes the compatibility check. Brand code layouts can replace kit or engine layouts. Deck code layouts can also replace the active brand's code or data layouts.
 
 | Case                                                  | Result                                                                                     |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | A new name                                            | Added to the catalog.                                                                      |
 | A code layout with a kit or engine name               | `layout-name-clash` unless the contract says `replaces: true` (see below).                 |
-| `replaces: true` on a name no kit or engine layout has | `layout-contract-invalid`: it replaces nothing. Remove it.                                |
+| `replaces: true` on a name no eligible layout has | `layout-contract-invalid`: it replaces nothing. Remove it.                                |
 | A brand code layout and a brand data layout, one name | `layout-name-clash`: one brand, one meaning.                                               |
-| A deck code layout with a brand layout's name         | `layout-name-clash`, with or without `replaces: true`; rename it.                          |
+| A deck code layout with a brand layout's name         | `layout-name-clash`, unless the deck contract says `replaces: true` and is compatible.                          |
 | A data layout in `layouts.ts` with a kit layout's name | Error from `brand check`: a data layout never replaces a kit layout.                      |
 | Two decks with the same layout name                   | Fine: decks never see each other's layouts.                                                |
 
@@ -309,7 +309,7 @@ The code layout "content" (brands/acme/layouts/content/contract.ts) has the name
 Fix: Rename the layout's folder and the `name` in its contract and component, or, to replace the @deckster/kit layout, write `replaces: true` in its contract.
 ```
 
-**Replacing a kit layout.** A brand code layout or a deck code layout may take a kit layout's name, `title` or `content`: in a brand, every deck on the brand gets it; in a deck, only that deck does (unless the deck's brand already replaces it, then the deck layout is a clash). The contract says so with `replaces: true`, which makes a replacement visible in the file and an accidental name reuse fail loudly. The replacement keeps the kit layout's place in the catalog (`deckster layouts --json` lists it where the kit's was, with `source` `brand-code:<brand>` or `deck:<deck>` and `"replaces": "@deckster/kit"`; `--summary` groups it with the brand's or the deck's layouts and adds `replaces the kit's title` under its description). Start from `deckster layouts eject <name>` rather than from nothing, so the copy is compatible from the first minute.
+**Replacing a kit layout.** A brand code layout or a deck code layout may take a kit layout's name, `title` or `content`: in a brand, every deck on the brand gets it; in a deck, only that deck does (and the deck's contract is checked against its brand's version when the brand already replaces it). The contract says so with `replaces: true`, which makes a replacement visible in the file and an accidental name reuse fail loudly. The replacement keeps the kit layout's place in the catalog (`deckster layouts --json` lists it where the kit's was, with `source` `brand-code:<brand>` or `deck:<deck>` and `"replaces": "@deckster/kit"`; `--summary` groups it with the brand's or the deck's layouts and adds `replaces the kit's title` under its description). Start from `deckster layouts eject <name>` rather than from nothing, so the copy is compatible from the first minute.
 
 The kit's component and stylesheet for the replaced name are not loaded, so rules you delete from your copy stop applying, with one exception. A stylesheet the replaced layout shares with something that stays loaded still loads, and none of those files is keyed on the replaced layout's name: `display-align.css` while `title`, `section`, `statement` or `image-reveal` stays, the stat card rules (`stat-cards.css`) while a `StatRow` chart is used, and the kit's component and chrome styles, which every slide gets. A rule removed from your copy of one of those shows only once the kit's copy is no longer loaded.
 
@@ -323,7 +323,19 @@ A replacement must keep every deck that used the original compiling and fitting,
 6. A kit layout's `pptx` mapping that the replacement lacks is a warning, `layout-replace-pptx`: exported decks lose the placeholders.
 7. The title is required exactly when the original requires it.
 
-Failing 1 to 3 or 7 is an error, `layout-replace-breaks`, naming the original's value and the fix, and the replacement is left out: the kit's layout stays in the catalog under its name, and every slide on it fails with the same reasons. Failing 4 is the same error on the replacement's `contract.ts` in `brand check` and `layouts check`, naming the slide; the replacement stays in the catalog, and the build and `lint` fail that slide with the ordinary `schema` error. The warning and the notes fail nothing: `brand check` and `layouts check` print them as `warning` and `note` lines, and `deckster layouts` does not. A kit release that adds a layout with the name of one of yours is a clash with the message above: rename yours, or add `replaces: true` if yours should win.
+Failing 1 to 3 or 7 is an error, `layout-replace-breaks`, naming the original's value and the fix, and the replacement is left out: the original layout stays in the catalog under its name, and every slide on it fails with the same reasons. Failing 4 is the same error on the replacement's `contract.ts` in `brand check` and `layouts check`, naming the slide; the replacement stays in the catalog, and the build and `lint` fail that slide with the ordinary `schema` error. The warning and the notes fail nothing: `brand check` and `layouts check` print them as `warning` and `note` lines, and `deckster layouts` does not. A kit release that adds a layout with the name of one of yours is a clash with the message above: rename yours, or add `replaces: true` if yours should win.
+
+A deck code layout can also replace a brand code layout or data layout with the same name.
+Declare `replaces: true` and keep the original brand contract compatible. `layouts check --deck`
+checks the deck's existing slides against the replacement. The catalog retains its position and
+reports `replaces: "brand-code:<brand>"` or `replaces: "brand:<brand>"`. The deck loads the
+winning component, so the replaced brand code layout's CSS stays out.
+
+A portable brand code layout can declare `fallback: 'default'` or another kit or engine name.
+Write the value as a string literal in the contract. When the active brand lacks the layout,
+the build reads the owning brand's fallback from source and validates the slide against the
+fallback. `brand check` and `layouts check` reject a missing target, a self-reference or an
+invalid name. With no usable literal, the slide error names the brand that provides the code layout.
 
 ## The version range
 
@@ -346,7 +358,7 @@ Problems are values, so a broken layout is left out and every other layout still
 | -------------------------- | ------- | ---------------------------------------------------------------------------- |
 | `layout-folder-incomplete` | error   | a `layouts/<name>/` without `contract.ts` or `layout.tsx`, or a symbolic link where a layout folder, one of its files or `layouts/_shared/` belongs (a linked `_shared/` names no layout, and a contract that imports a helper under it fails with `layout-contract-imports`) |
 | `layout-name-mismatch`     | error   | the folder name and `contract.name` (or the name in `layout.tsx`) differ     |
-| `layout-name-clash`        | error   | the name is a kit, engine or brand layout and the contract has no `replaces`; or a deck layout takes a brand layout's name |
+| `layout-name-clash`        | error   | the name is a kit, engine or brand layout and the contract has no `replaces`; or the name belongs to an unsupported catalog |
 | `layout-contract-imports`  | error   | `contract.ts` (or `limits.ts`) imports something a contract may not          |
 | `layout-contract-invalid`  | error   | the contract loads but fails the build's contract checks: a name that is not kebab-case, no description, a field every slide already has, a slot name that is not camelCase or shadows a component, a slot without a description, an unknown content kind, a budget for a slot it lacks or a limit that is not a positive integer, an example without a body or that fails its own schema, `replaces` that is not `true`, or `replaces: true` on a name nothing has |
 | `layout-load-failed`       | error   | `contract.ts` throws, reaches for Node (built-in modules, files, processes, the network), has no default export or is still loading when the 10-second deadline of the load passes; or `layout.tsx` throws on import or render, on the slides that use it |
@@ -379,11 +391,26 @@ No new slide lint rules exist for code layouts: budgets, slot checks, overflow a
 
 ## Agents
 
-The chat agent in `deckster dev --agent` cannot write layout code. Its turn may only change slide files and the deck's `assets/`, and layouts, contracts, brands and stylesheets are off limits. It can read the code layouts through its `catalog` tool and use them in slides. During a turn the code layouts of the deck and of its brand are held: a `contract.ts` or `limits.ts` there is not read or evaluated again until the turn is over, the agent sees the last version loaded, and a contract that was never loaded before the turn is `layout-held`. A turn that begins while a contract is being checked kills the check process, and the contract is `layout-held` or keeps its last value; one already past its check is kept from loading any more modules, but code of it already running after an `await` cannot be stopped. Write layouts in the editor or with a coding agent, outside the chat panel.
+The chat agent in `deckster dev --agent` can author layout code in its active deck's working
+copy. It can edit `layouts/<name>/{contract.ts,layout.tsx,layout.css,limits.ts}` and `.ts`, `.tsx`
+or `.css` helpers under `layouts/_shared/`. Brands and other decks are read-only. The sync skips
+hidden entries such as `.eject/`, symlinks, package files and other file types. Use the same DOM
+and contract rules as for a hand-authored layout.
+
+While the turn runs, the dev server holds the deck's and its brand's contracts and limit files.
+A previously loaded contract keeps its last value, and a contract with no prior value reports
+`layout-held`. The editor copies back layout files at settlement, releases the hold and reloads.
+Run `deckster layouts check --deck <deck>` after the turn to render the layout's examples and limits.
 
 ## Fetched brands
 
-`deckster brand add` copies data only: `brand.ts`, `layouts.ts`, images, fonts and documents. Code layouts (`layouts/<name>/` folders with a `contract.ts` or `layout.tsx`) and every other code file are left out and listed under "Left out", and no code of a fetched brand is run. It always writes `brands/<name>/.deckster-source.json`, `{ "source", "commit", "codeLayoutsSkipped" }`: where the brand came from (without credentials), the commit fetched (`null` when unknown) and the sorted names of the code layouts it left out. Adding the brand again replaces the file. A slide that uses a skipped layout fails with `layout-code-skipped`, whose message names the layout, says that `brand add` left it out and gives the source to read. To use one: read the code in the brand's own repository, then copy its `layouts/<name>/` folder, and what it imports from `layouts/_shared/`, into `brands/<name>/layouts/`, and run `deckster layouts check --brand <name>`. That is code that runs on your machine in Node and in the browser, so read it first. A brand shared inside a team's own repository never goes through `brand add`.
+`deckster brand add <source>` copies brand data and assets by default, records skipped code layouts
+in `.deckster-source.json`, and sets `allowCode: false`. Use `--allow-code` to review the fetched
+commit and file list, then approve loading the code. For a noninteractive install, review the
+files and pass `--allow-code --yes`. The code allowlist covers `.ts`, `.tsx` and `.css` in
+`layouts/<name>/` and `layouts/_shared/`. Package files, hidden files and symlinks are excluded.
+The installer checks the code in staging after approval and records `allowCode: true` with an
+empty `codeLayoutsSkipped` list. Add `--force` when reinstalling an existing brand.
 
 ## Commands
 
@@ -391,8 +418,9 @@ The chat agent in `deckster dev --agent` cannot write layout code. Its turn may 
 deckster layouts new <name> (--brand <brand> | --deck <deck>)
 deckster layouts check [<name>] (--brand <brand> | --deck <deck>)
 deckster layouts eject <name…> (--brand <brand> | --deck <deck>) [--keep-shared]
+deckster layouts eject <kit-layout> --as <new-name> (--brand <brand> | --deck <deck>)
 deckster layouts eject --all --brand <brand> [--keep-shared]
-deckster layouts diff <name> (--brand <brand> | --deck <deck>) [--fail-on-change]
+deckster layouts diff <name> (--brand <brand> | --deck <deck>) [--fail-on-change] [--apply [--dry-run]]
 ```
 
 All of them take `--json`. Exactly one of `--brand` and `--deck` is required, and the brand must be a folder of the workspace, not the framework's built-in `default`. The words `new`, `check`, `eject` and `diff` after `deckster layouts` start these subcommands, so a deck of one of those names is listed with `DECK=<name> deckster layouts`.
@@ -415,14 +443,24 @@ Eject refuses, and writes nothing, for a name that is not a kit layout (it names
 
 `eject --all --brand <brand>` ejects every kit layout the brand has no folder for (64 of them) and leaves the rest out without failing: `skipped` lists the ones whose folder exists, and `skippedForDecks` (`[{ name, deck }]`) the ones a deck of the brand has a layout folder of. It warns that from then on kit fixes reach them only through `layout-parts` and `layout-fields`. After an upgrade, run `diff` on each to see what you missed. The copy is yours from then on.
 
-`deckster layouts diff title --brand acme` ejects the current kit layout in memory with the same transform, compares the result with `.eject/` and prints a unified diff on standard output, one patch per file that changed (helpers in `_shared/` included). The `-` lines are what you ejected, the `+` lines are the kit now. Your own edits play no part and nothing is applied: carry over the changes you want by hand. When nothing changed it says `The kit's title is the same as when it was ejected (deckster 0.9.0; this is 0.9.0).` The explanations go to standard error, so the patch can be piped: how many files changed, a warning when the kit's layout no longer ejects cleanly (it needs a private import with no place in a copy), and a warning when a file in `.eject/` was changed after the eject. The exit code is 0, or 1 with `--fail-on-change` when the kit changed the layout or it no longer ejects cleanly; a layout with no `.eject/eject.json`, or with a symbolic link on the way to `.eject/`, fails with exit 1. With `--json`: `{ ok, brand, deck, layout, dir, ejectedWith, current, changed, files: [{ path, status, diff }], problems, provenanceEdited }`, with `status` `unchanged`, `changed`, `added` or `removed`.
+`deckster layouts diff title --brand acme` ejects the current kit layout in memory with the same transform, compares the result with `.eject/` and prints a unified diff on standard output, one patch per file that changed (helpers in `_shared/` included). The `-` lines are what you ejected, the `+` lines are the kit now. Plain diff shows upstream changes and leaves your working files untouched. When nothing changed it says `The kit's title is the same as when it was ejected (deckster 0.9.0; this is 0.9.0).` The explanations go to standard error, so the patch can be piped: how many files changed, a warning when the kit's layout no longer ejects cleanly (it needs a private import with no place in a copy), and a warning when a file in `.eject/` was changed after the eject. The exit code is 0, or 1 with `--fail-on-change` when the kit changed the layout or it no longer ejects cleanly; a layout with no `.eject/eject.json`, or with a symbolic link on the way to `.eject/`, fails with exit 1. With `--json`: `{ ok, brand, deck, layout, dir, ejectedWith, current, changed, files: [{ path, status, diff }], problems, provenanceEdited }`, with `status` `unchanged`, `changed`, `added` or `removed`.
 
-Not in this version: ejecting under another name (`--as`), applying a diff (`diff --apply`), a deck layout replacing a brand layout, a static `fallback` on a code layout, agent-written deck layouts, and `brand add --allow-code`.
+Use `deckster layouts eject title --as announcement --brand acme` to create a variant. The new
+layout has its own contract and component name and scoped selectors. The kit's `title` remains
+available. Choose a safe, unused name. `--as` takes one source layout and excludes `--all`.
+`.eject/eject.json` records `sourceLayout: "title"` so `layouts diff announcement` tracks it.
+
+To update the variant after a kit upgrade, run
+`deckster layouts diff announcement --brand acme --apply --dry-run`. Drop `--dry-run` to
+apply. A clean merge updates the working files and advances `.eject/` to the pristine new kit
+version. A shared helper still referenced elsewhere is retained. An overlapping edit writes
+`<<<<<<< ours`, `=======` and `>>>>>>> kit` in the conflicted file, keeps the old baseline and
+exits 1. Review the conflict and carry over any remaining changes before validating the layout.
 
 ## Before handing over
 
 1. `deckster layouts check --brand <brand>` (or `--deck <deck>`) passes, and `deckster brand check <brand>` has no error.
 2. `deckster layouts <deck> --summary` lists the layout where you expect it, with the budgets you meant, and prints no warning.
-3. Every slide that uses it lints clean, in each brand the deck must support. A code layout of a brand exists only in that brand: the same deck in another brand fails on those slides (a data layout falls back to its kit layout, a code layout has no fallback), so use a kit layout for slides that must travel between brands.
+3. Every slide that uses it lints clean, in each brand the deck must support. For a deck that switches brands, verify that each brand layout resolves locally or that its fallback accepts the slides.
 4. You have opened the screenshots of the example and of a slide at the budget's limits.
 5. `deckster export <deck> --pptx --dry-run` shows the title and body as native text, and the layout name appears in its list.

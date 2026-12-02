@@ -10,6 +10,7 @@ import path from 'node:path';
 import type { LayoutsOwner } from '#layouts/layouts-owner.ts';
 
 import { cliError, type CliError, type FileSystemError } from '#cli-error.ts';
+import { applyLayout, type LayoutApply } from '#layouts/eject/apply-layout.ts';
 import { checkWriteTargets, displayPath, findOwnerFolder } from '#layouts/eject/eject-owner.ts';
 import { readEjectSource, transformLayout } from '#layouts/eject/eject-transform.ts';
 import {
@@ -87,6 +88,11 @@ export type LayoutDiff = {
    * them does not start from what was ejected.
    */
   readonly provenanceEdited: readonly string[];
+
+  /**
+   * The merge report when apply or its preview was requested.
+   */
+  readonly apply?: LayoutApply;
 };
 
 /**
@@ -97,17 +103,23 @@ export type DiffOptions = {
    * The kit's `src` folder to compare with; the running CLI's unless a test passes a copy.
    */
   readonly srcDir?: string;
+
+  /**
+   * Whether to print upstream changes only, apply them or preview the merge.
+   */
+  readonly apply?: 'write' | 'dry-run';
 };
 
 /**
  * Compares an ejected layout's starting point with what ejecting it today would give: it runs the
  * eject transform on the kit's current files and diffs the result against the files recorded in the
- * layout's `.eject/` folder. The layout's own edits play no part, and nothing is written.
+ * layout's `.eject/` folder. Apply mode adds the workspace file to each comparison and merges
+ * upstream edits into it. Preview mode reports those merges without writing files.
  *
  * @param root - The absolute workspace root.
  * @param owner - The brand or deck that holds the layout.
  * @param name - The layout.
- * @param options - Where the kit's source is.
+ * @param options - The kit source override and optional merge mode.
  * @returns The kit's changes, file by file.
  * @throws CliError in the error channel when the name is not safe, a link leads from the owner's
  *   folder to `.eject/`, the layout has no provenance record, the record reaches outside `.eject/`
@@ -144,24 +156,49 @@ export const diffLayout = Effect.fn('diffLayout')(function* (
     );
   }
 
+  const sourceLayout = stored.record.sourceLayout ?? name;
+  if (!isSafeName(sourceLayout)) {
+    return yield* cliError(`${shown}: invalid source layout name "${sourceLayout}" in eject.json.`);
+  }
+
   const today = yield* Effect.sync(() => {
     const source = readEjectSource(options.srcDir);
-    return transformLayout(source, name, ownValue(LIMIT_CASES, name) ?? [], owner.kind);
+    return transformLayout(
+      source,
+      sourceLayout,
+      ownValue(LIMIT_CASES, sourceLayout) ?? [],
+      owner.kind,
+      name,
+    );
   });
   const now = provenancePaths(today);
   const paths = [...new Set([...Object.keys(stored.record.files), ...Object.keys(now)])].sort();
   const files = paths.map((file) =>
     fileChange(file, shown, ownValue(stored.files, file), ownValue(now, file)),
   );
+  const current = yield* cliVersion();
+  const apply =
+    options.apply === undefined
+      ? undefined
+      : yield* applyLayout({
+          root,
+          owner: folder,
+          dir,
+          stored,
+          today,
+          version: current,
+          dryRun: options.apply === 'dry-run',
+        });
   return {
     layout: name,
     dir: shown,
     ejectedWith: stored.record.deckster,
-    current: yield* cliVersion(),
+    current,
     changed: files.some((file) => file.status !== 'unchanged'),
     files,
     problems: today.problems,
     provenanceEdited: stored.changed,
+    ...(apply === undefined ? {} : { apply }),
   };
 });
 

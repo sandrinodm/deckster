@@ -5,6 +5,8 @@ import { describe, test as plainTest } from '@e2e-dev/web';
 import { NodeFileSystem } from '@effect/platform-node';
 import { expect } from 'e2e';
 import { Effect } from 'effect';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 
 import { loadDeckBrand } from '#brand/load-deck-brand.ts';
 import { findDeck } from '#decks/discover-decks.ts';
@@ -391,12 +393,82 @@ describe('editing a code layout while the dev server runs', () => {
   plainTest('validates slides against an edited brand contract', async ({ browser }) => {
     await openSlide(browser, EDIT_URL, 1);
     const slide = `${EDIT_URL}@fs${workspace.file('decks/code-layouts/slides/brand-layout.mdx')}`;
-    const contract = 'brands/fx-code/layouts/kpi-wall/contract.ts';
+    const contract = workspace.file('brands/fx-code/layouts/kpi-wall/contract.ts');
+    const original = await readFile(contract, 'utf8');
+    const narrowed = original
+      .replace('frontmatter: { columns: 3 }', 'frontmatter: { columns: 2 }')
+      .replace('Schema.Literals([2, 3])', 'Schema.Literals([2, 4])');
     expect((await fetch(slide)).status).toBe(200);
-    await workspace.edit(contract, 'frontmatter: { columns: 3 }', 'frontmatter: { columns: 2 }');
-    await workspace.edit(contract, 'Schema.Literals([2, 3])', 'Schema.Literals([2, 4])');
-    await expect.poll(async () => (await fetch(slide)).status).toBe(500);
-    await workspace.edit(contract, 'Schema.Literals([2, 4])', 'Schema.Literals([2, 3])');
+    try {
+      await writeFile(contract, narrowed);
+      await expect.poll(async () => (await fetch(slide)).status).toBe(500);
+    } finally {
+      await writeFile(contract, original);
+    }
+
     await expect.poll(async () => (await fetch(slide)).status).toBe(200);
   });
+
+  plainTest(
+    'renders a deck replacement without importing its brand counterpart stylesheet',
+    async ({ browser }) => {
+      const source = path.join(FIXTURE_WORKSPACE, 'brands/fx-code/layouts/kpi-wall');
+      const target = workspace.file('decks/code-layouts/layouts/kpi-wall');
+      const contract = (await readFile(path.join(source, 'contract.ts'), 'utf8'))
+        .replace("import { WALL_DESCRIPTION } from '../_shared/labels.ts';", '')
+        .replace('description: WALL_DESCRIPTION,', "description: 'Deck wall.',")
+        .replace("name: 'kpi-wall',", "name: 'kpi-wall',\n  replaces: true,");
+      const component = (await readFile(path.join(source, 'layout.tsx'), 'utf8'))
+        .replace("import './layout.css';", '')
+        .replace('Brand wall', 'Deck wall');
+      await mkdir(target);
+      try {
+        await writeFile(path.join(target, 'layout.tsx'), component);
+        await writeFile(path.join(target, 'contract.ts'), contract);
+        await openSlide(browser, EDIT_URL, 1);
+        await expect
+          .poll(async () => (await rendered(browser, 'kpi-wall', 'kpi-label')).label)
+          .toBe('Deck wall');
+        const outlineStyle = await browser.evaluate(() => {
+          const layout = document.querySelector<HTMLElement>('[data-layout="kpi-wall"]');
+          return layout === null ? null : getComputedStyle(layout).outlineStyle;
+        });
+        expect(outlineStyle).toBe('none');
+      } finally {
+        await rm(target, { recursive: true, force: true });
+      }
+    },
+  );
+
+  plainTest(
+    'renders a kit fallback for a code layout from another brand',
+    async ({ browser, screen }) => {
+      const foreign = workspace.file('brands/travel/layouts/portable-section');
+      const slide = 'decks/code-layouts/slides/kit-layout.mdx';
+      await mkdir(foreign, { recursive: true });
+      try {
+        await writeFile(
+          path.join(foreign, 'contract.ts'),
+          [
+            "throw new Error('The deck must not execute a foreign contract.');",
+            "export default defineLayoutContract({ name: 'portable-section', fallback: 'section' });",
+          ].join('\n'),
+        );
+        const original = 'layout: section\ntitle: A kit layout still works';
+        const moved = 'layout: portable-section\ntitle: The fallback is active';
+        await workspace.edit(slide, original, moved);
+        try {
+          await openSlide(browser, EDIT_URL, 4);
+          await expect
+            .poll(async () => (await rendered(browser, 'section', 'unused')).stamped)
+            .toBe('section');
+          await expect(screen.getByText('The fallback is active', { exact: true })).toBeVisible();
+        } finally {
+          await workspace.edit(slide, moved, original);
+        }
+      } finally {
+        await rm(path.join(foreign, '../..'), { recursive: true, force: true });
+      }
+    },
+  );
 });

@@ -258,7 +258,7 @@ describe('checkLocalLayout', () => {
       expect(error.problems[0]?.code).toBe('layout-code-skipped');
       expect(error.problems[0]?.message).toBe(
         'layout: There is no "kpi-wall" layout in the mine brand. It is a code layout of the ' +
-          'acme brand, and a code layout has no fallback in another brand.',
+          'acme brand, and has no usable static fallback.',
       );
       yield* checkLocalLayout({ layout: 'nowhere' }, TEST_CATALOG, context, REF);
       rmSync(root, { recursive: true, force: true });

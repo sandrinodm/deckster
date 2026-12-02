@@ -324,7 +324,7 @@ are for what regions cannot do.
   layouts import from them too. A test holds the names and signatures, so a breaking change is a
   decision in review. A layout that wants nothing to move under it skips the parts and writes plain
   React and CSS; every tool still works as long as the DOM rules hold.
-- **A code layout may replace a kit layout, on request.** A code layout, in a brand or in a deck,
+- **A code layout can replace an existing layout.** A code layout, in a brand or in a deck,
   may take a kit name when its contract says `replaces: true` and a compatibility check passes: it
   keeps every required field and slot, accepts everything the original accepted, decodes the
   original's example and limit cases and every real slide on the brand, and keeps a required
@@ -332,8 +332,12 @@ are for what regions cannot do.
   applied to a replacement and the original. A replacement that breaks it is left out and the kit
   layout stays, so the slides on it fail with the reasons rather than rendering something else.
   A tighter or looser budget is allowed and noted, and a replacement without the original's PPTX
-  mapping is a warning. A deck layout may replace a kit layout but never a brand's layout. The
-  kit's component and stylesheet for a replaced name are not loaded at all. The kit's runtime is
+  mapping is a warning. A deck contract can also use `replaces: true` to replace a brand's
+  code or data layout. The compatibility check uses the brand contract and checks existing
+  slides in the deck. A deck replacement keeps the original's catalog position, and
+  `deckster layouts --json` shows `replaces: "brand-code:<name>"` or `"brand:<name>"`.
+  The generated local layout module imports only the winning component, which keeps the replaced
+  brand code's CSS out. The kit's runtime is
   generated from the catalog and skips replaced names, because two stylesheets keyed on the same
   selectors would otherwise decide by their order, and rules deleted from the copy would keep
   applying. A few stylesheets are shared with layouts or components that stay, and keep loading;
@@ -349,18 +353,26 @@ are for what regions cannot do.
   only under a `data-kit-…` attribute the kit's layouts and charts set to opt in, and the copy
   renames that attribute (`data-own-…` in a brand, `data-dck-…` in a deck), so the kit's rules
   never reach an ejected layout and its copy styles it alone. The copy is a
-  fork, and `.eject/` keeps what it started from, so `deckster layouts diff` can show what the kit
-  changed since. It prints that and applies nothing: merging stays a decision.
+  fork. Add `--as <name>` to fork one kit layout under a free name while keeping the original
+  available. Eject retargets the contract, component and CSS, and `.eject/eject.json` records
+  the original kit name as `sourceLayout`. `deckster layouts diff` compares upstream kit
+  changes with the post-eject snapshot. `--apply` merges them with workspace edits and advances
+  the snapshot after a clean merge. `--dry-run` previews changes. A conflict writes markers
+  and retains the old snapshot.
 - **A range says which deckster the layouts were written for.** A brand's `brand.json` or a deck's
   config may declare one. Outside it, none of that owner's code layouts load, and each slide on
   one says so, instead of failing somewhere inside a component.
-- **Fetched brands stay data.** `deckster brand add` leaves code out, as it always did, and records
-  which layouts it left out so a slide that uses one says why it fails. Running code from someone
-  else's repository on your machine is a decision, not a side effect of fetching a brand.
-- **The agent cannot write layouts.** The agent's turn changes slides and assets only, and the
-  contracts are held while a turn runs: read as they were, never evaluated mid-turn. A turn that
-  begins while a contract loads kills its check process, or keeps one already past its check from
-  loading more modules.
+- **Installing fetched code requires consent.** `deckster brand add` skips code by default.
+  `--allow-code` lists the fetched commit and the size of every selected `.ts`, `.tsx` and
+  `.css` file under the brand's layout folders. A terminal confirmation or `--yes` precedes
+  the staging code checks. `.deckster-source.json` records `allowCode` with the commit and
+  names of skipped layouts.
+- **The agent can author layouts in its active deck.** The working copy carries
+  `contract.ts`, `layout.tsx`, `layout.css` and `limits.ts` per layout and allowed helpers
+  in `layouts/_shared/`. The agent keeps all brands and other decks read-only. Layout writes
+  copy back at settlement while the code gate is held. When it releases, the server reloads.
+  A turn that begins while a contract loads stops the check process and prevents further
+  module loads in an in-flight evaluation.
 - **Contracts are trusted local code.** The deck or brand author writes them. A separate Node
   process checks them first, with a 10-second deadline for hangs and endless loops. It catches
   accidental file writes, network access, child process creation, environment mutation, and
@@ -373,9 +385,10 @@ are for what regions cannot do.
   A contract that behaves differently in the server can use its full rights.
 
 The one difference from data layouts is portability. A data layout names a kit fallback, so a deck
-rendered in another brand still builds. A code layout has no fallback: another brand that lacks it
-fails the build for the slides that use it, and the message names the brand that has it. A deck
-meant to move between brands should use kit layouts on those slides.
+rendered in another brand still builds. A brand code contract can declare a literal `fallback`
+that names a kit or engine layout. A deck on another brand reads it from the syntax tree without
+running the owning brand's code. A slide without a usable fallback fails the build and names
+the brand that provides its code layout.
 
 ## Diagrams, charts and code
 

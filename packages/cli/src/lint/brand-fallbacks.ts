@@ -1,4 +1,4 @@
-import { findLayoutInBrands } from '@deckster/brand/node';
+import { findCodeLayoutInBrands, findLayoutInBrands } from '@deckster/brand/node';
 import { readSlideLayout } from '@deckster/vite-plugin';
 import { Effect, FileSystem } from 'effect';
 import path from 'node:path';
@@ -32,7 +32,18 @@ export const findBrandFallbacks = Effect.fn('findBrandFallbacks')(function* (inp
       continue;
     }
 
-    const brands = yield* findLayoutInBrands(input.workspaceRoot, sourceLayout, input.brand);
+    const data = yield* findLayoutInBrands(input.workspaceRoot, sourceLayout, input.brand);
+    const codeMatches = yield* findCodeLayoutInBrands(
+      input.workspaceRoot,
+      sourceLayout,
+      input.brand,
+    );
+    const brands = [
+      ...data,
+      ...codeMatches.flatMap(({ brand, fallback }) =>
+        fallback !== undefined && input.hasLayout(fallback) ? [{ brand, fallback }] : [],
+      ),
+    ];
     if (brands.length > 0) {
       found.set(file, { sourceLayout, brands });
     }

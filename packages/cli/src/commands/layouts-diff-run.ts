@@ -1,6 +1,7 @@
 import { deckCommand } from '@deckster/engine/command';
 import { Console, Effect } from 'effect';
 
+import type { LayoutApply } from '#layouts/eject/apply-layout.ts';
 import type { LayoutDiff } from '#layouts/eject/diff-layout.ts';
 
 import { usageError } from '#cli-error.ts';
@@ -28,6 +29,8 @@ const runDiff = Effect.fn('deck.layouts.diff')(function* (argv: readonly string[
   const { root } = yield* Workspace;
   const { values, positionals } = yield* parseCommandArgs('layouts', argv, {
     json: { type: 'boolean', default: false },
+    apply: { type: 'boolean', default: false },
+    'dry-run': { type: 'boolean', default: false },
     'fail-on-change': { type: 'boolean', default: false },
     brand: { type: 'string' },
     deck: { type: 'string' },
@@ -41,21 +44,29 @@ const runDiff = Effect.fn('deck.layouts.diff')(function* (argv: readonly string[
     );
   }
 
+  if (values['dry-run'] && !values.apply) {
+    return yield* usageError('--dry-run requires --apply.', 'layouts');
+  }
+
   const owner = yield* readLayoutsOwner('diff', values);
-  const diff = yield* diffLayout(root, owner, name);
+  const apply = values['dry-run'] ? 'dry-run' : 'write';
+  const diff = yield* diffLayout(root, owner, name, values.apply ? { apply } : {});
+  const conflicted = (diff.apply?.conflicts.length ?? 0) > 0;
   if (values.json) {
     yield* printJson({
-      ok: true,
+      ok: !conflicted,
       brand: owner.kind === 'brand' ? owner.name : null,
       deck: owner.kind === 'deck' ? owner.name : null,
       ...diff,
     });
+  } else if (diff.apply !== undefined) {
+    yield* printApply(diff.apply);
   } else {
     yield* printDiff(diff);
   }
 
   const failed = values['fail-on-change'] && (diff.changed || diff.problems.length > 0);
-  return failed ? EXIT_FAILED : EXIT_OK;
+  return failed || conflicted ? EXIT_FAILED : EXIT_OK;
 });
 
 /**
@@ -95,4 +106,28 @@ const printDiff = Effect.fn('printDiff')(function* (diff: LayoutDiff) {
       'edits are not part of this; apply the changes you want by hand.',
   );
   yield* Console.log(patches.map((file) => file.diff).join(''));
+});
+
+/**
+ * Lists the workspace changes and makes a rejected merge's next steps explicit.
+ */
+const printApply = Effect.fn('printLayoutApply')(function* (apply: LayoutApply) {
+  const prefix = apply.applied ? '' : 'Planned ';
+  for (const file of apply.files) {
+    if (file.status !== 'unchanged') {
+      yield* Console.log(`${prefix}${file.status} ${file.path}`);
+    }
+  }
+
+  if (apply.conflicts.length > 0) {
+    const files = apply.conflicts.join(', ');
+    const action = apply.dryRun
+      ? 'The preview made no changes.'
+      : 'Resolve the conflict markers written to those files.';
+    yield* Console.error(
+      `Layout merge conflicts: ${files}. ${action} The .eject/ baseline is unchanged.`,
+    );
+  } else if (apply.applied) {
+    yield* Console.log('Applied upstream changes and refreshed .eject/.');
+  }
 });

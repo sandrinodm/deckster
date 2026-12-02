@@ -22,9 +22,10 @@ import {
 } from '@deckster/brand/node';
 import { deckCommand } from '@deckster/engine/command';
 import { sanitizeSvgAsset } from '@deckster/kit/svg-sanitize-asset';
-import { Effect, FileSystem, Predicate, type Scope } from 'effect';
+import { Console, Effect, FileSystem, Predicate, type Scope } from 'effect';
 import os from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
 
 import type { BrandSource } from '#brand-add/brand-source.ts';
 
@@ -92,6 +93,21 @@ export type AddBrandRequest = {
    * package with its own `package.json`; a published CLI's workspace has none.
    */
   installed: boolean;
+
+  /**
+   * Whether to include the fetched brand's eligible code layout files.
+   */
+  allowCode?: boolean;
+
+  /**
+   * Explicit consent to install without prompting.
+   */
+  yes?: boolean;
+
+  /**
+   * The interactive consent source, injectable for tests.
+   */
+  confirm?: Effect.Effect<boolean, CliError>;
 
   /**
    * The protocols git may use; https and ssh by default (`NETWORK_PROTOCOLS`). Tests add `file`.
@@ -162,6 +178,11 @@ export type AddedBrand = {
   codeLayoutsSkipped: readonly string[];
 
   /**
+   * Whether installation included explicit consent to load selected code.
+   */
+  allowCode: boolean;
+
+  /**
    * The Fontsource packages the brand uses.
    */
   fonts: readonly AddedFont[];
@@ -194,12 +215,11 @@ type ReadBrand = {
 
 /**
  * Fetches a brand folder from a git repository and adds it to the workspace as `brands/<name>`,
- * named by the brand's own `name`. `brand.ts` is read as data and never run, and the brand is
- * validated in a staging folder before it is installed; only its data, images, fonts and documents
- * are copied (see `planBrandFiles`). SVG artwork is sanitized before it is written, and a
- * `.deckster-source.json` records the source, the commit and the code layouts left out. In the
- * repository checkout the brand also gets a `package.json` and `tsconfig.json`. Fontsource packages
- * are not installed; the result names the command that installs them.
+ * named by the brand's own `name`. The brand is read as data, and the installer validates any
+ * explicitly approved layout code in staging. SVG artwork is sanitized before it is written, and
+ * `.deckster-source.json` records the source, commit, trust choice and code layouts left out. In
+ * the repository checkout the brand also gets a `package.json` and `tsconfig.json`. Fontsource
+ * packages are not installed; the result names the command that installs them.
  *
  * @param root - The workspace root.
  * @param request - The source, whether to replace an existing brand, and the CLI's kind.
@@ -238,8 +258,13 @@ const addBrandScoped = Effect.fn('addBrandScoped')(function* (
   const temporary = yield* makeTemporaryFolder();
   const checkout = yield* makeFolder(path.join(temporary, 'checkout'));
   const fetched = yield* fetchBrand(source, checkout, request.protocols);
-  const plan = yield* planBrandFiles(fetched.files, source.display);
-  const codeLayoutsSkipped = codeLayoutNames(plan.skipped);
+  const allowCode = request.allowCode === true;
+  const plan = yield* planBrandFiles(fetched.files, source.display, allowCode);
+  if (allowCode) {
+    yield* confirmCode(fetched.commit, plan.code, request);
+  }
+
+  const codeLayoutsSkipped = allowCode ? [] : codeLayoutNames(plan.skipped);
   const brand = yield* readBrand(fetched);
   const remoteFonts = yield* remoteFontPackages(
     fontsourcePackages(brand.tokens),
@@ -267,14 +292,21 @@ const addBrandScoped = Effect.fn('addBrandScoped')(function* (
           source: source.display,
           commit: fetched.commit,
           codeLayoutsSkipped,
+          allowCode,
         });
+        const staged = yield* loadBrand(stageRoot, brand.name, { read: 'data', fontPackages });
+        const brandWarnings = yield* checkStagedLayouts(
+          stageRoot,
+          staged,
+          allowCode ? 'load' : 'skip',
+        );
+
+        // The generated tsconfig extends a file in the destination workspace.
         const packageFiles =
           dependencies === undefined
             ? []
             : yield* writePackageFiles(location.dir, brand.name, dependencies);
         const written = [...packageFiles, DECKSTER_SOURCE_FILE];
-        const staged = yield* loadBrand(stageRoot, brand.name, { read: 'data', fontPackages });
-        const brandWarnings = yield* checkStagedLayouts(stageRoot, staged);
         return {
           written,
           warnings: [...assetWarnings, ...brandWarnings],
@@ -294,11 +326,57 @@ const addBrandScoped = Effect.fn('addBrandScoped')(function* (
     written: prepared.written,
     skipped: plan.skipped,
     codeLayoutsSkipped,
+    allowCode,
     fonts,
     warnings: prepared.warnings,
     next: nextSteps(brand.name, fonts, dependencies),
   };
 });
+
+/**
+ * Shows what would run before consulting the explicit consent for the fetched commit.
+ */
+const confirmCode = Effect.fn('confirmBrandCode')(function* (
+  commit: string,
+  files: readonly FetchedBrand['files'][number][],
+  request: AddBrandRequest,
+): Effect.fn.Return<void, CliError> {
+  yield* Console.error(`Code layout files from commit ${commit}:`);
+  for (const { path: file, bytes } of files) {
+    yield* Console.error(`  ${JSON.stringify(file)} (${bytes} bytes)`);
+  }
+
+  if (request.yes === true) {
+    return;
+  }
+
+  const confirmed = yield* request.confirm ?? promptForCode();
+  if (!confirmed) {
+    return yield* cliError('Code layout installation declined.');
+  }
+});
+
+/**
+ * Asks on a terminal, with the prompt on stderr so JSON output remains parseable.
+ */
+function promptForCode(): Effect.Effect<boolean, CliError> {
+  if (!process.stdin.isTTY || !process.stderr.isTTY) {
+    return cliError('Review the listed code files, then pass --yes to install without a terminal.');
+  }
+
+  return Effect.tryPromise({
+    try: async (signal) => {
+      const reader = createInterface({ input: process.stdin, output: process.stderr });
+      try {
+        const answer = await reader.question('Trust and load this code? [y/N] ', { signal });
+        return ['y', 'yes'].includes(answer.trim().toLowerCase());
+      } finally {
+        reader.close();
+      }
+    },
+    catch: () => cliError('Code layout installation could not be confirmed.'),
+  });
+}
 
 /**
  * Reads the fetched `brand.ts` as data and resolves it, so its name is known and checked before it
@@ -340,7 +418,7 @@ const readBrand = Effect.fn('readBrand')(function* (
 
 /**
  * Checks the staged brand against the deck catalog and attaches the source file to each warning.
- * The brand's code is never run: its code layouts are found, not loaded.
+ * Code layouts load only after explicit approval of the fetched commit.
  *
  * @param stageRoot - The staging workspace.
  * @param brand - The staged brand, with its files checked and layouts resolved from data.
@@ -349,10 +427,15 @@ const readBrand = Effect.fn('readBrand')(function* (
 const checkStagedLayouts = Effect.fn('checkStagedLayouts')(function* (
   stageRoot: string,
   brand: LoadedBrand,
-): Effect.fn.Return<BrandFileProblem[], BrandError | DeckBuildError, FileSystem.FileSystem> {
+  code: 'load' | 'skip',
+): Effect.fn.Return<
+  BrandFileProblem[],
+  CliError | BrandError | DeckBuildError,
+  FileSystem.FileSystem
+> {
   const file = brand.location.displayPath;
   const layoutsFile = layoutsDisplayPath(file);
-  const check = yield* checkCatalogLayouts(stageRoot, brand, 'skip');
+  const check = yield* checkCatalogLayouts(stageRoot, brand, code);
   if (check.errors.length > 0) {
     return yield* brandError({
       summary: 'Invalid brand layouts',
@@ -362,11 +445,24 @@ const checkStagedLayouts = Effect.fn('checkStagedLayouts')(function* (
     });
   }
 
+  if (code === 'load' && check.local.problems.length > 0) {
+    return yield* cliError(
+      check.local.problems
+        .map((problem) => {
+          const shown = layoutProblemWithFile(brand, problem);
+          return `${shown.file}: ${shown.message}\n${shown.fix}`;
+        })
+        .join('\n'),
+    );
+  }
+
   return [
     ...[...brand.warnings, ...check.warnings].map((warning) =>
       brandProblemWithFile(warning, { file, layoutsFile }),
     ),
-    ...check.local.problems.map((problem) => layoutProblemWithFile(brand, problem)),
+    ...[...check.local.problems, ...check.local.warnings].map((problem) =>
+      layoutProblemWithFile(brand, problem),
+    ),
   ];
 });
 

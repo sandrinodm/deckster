@@ -38,6 +38,21 @@ const SUBCOMMAND_FLAGS = {
   'keep-shared': 'eject',
 
   /**
+   * Fork a single kit layout under a different name.
+   */
+  as: 'eject',
+
+  /**
+   * Merge kit changes into the workspace.
+   */
+  apply: 'diff',
+
+  /**
+   * Preview the merge with no writes.
+   */
+  'dry-run': 'diff',
+
+  /**
    * Exit with 1 when the kit changed.
    */
   'fail-on-change': 'diff',
@@ -77,6 +92,21 @@ const OPTIONS = {
    * Keep helpers that differ from the kit's, for `eject`.
    */
   'keep-shared': { type: 'boolean', default: false },
+
+  /**
+   * Name of an ejected variant.
+   */
+  as: { type: 'string' },
+
+  /**
+   * Merge kit changes, for `diff`.
+   */
+  apply: { type: 'boolean', default: false },
+
+  /**
+   * Preview a merge, for `diff --apply`.
+   */
+  'dry-run': { type: 'boolean', default: false },
 
   /**
    * Exit with 1 when the kit changed, for `diff`.

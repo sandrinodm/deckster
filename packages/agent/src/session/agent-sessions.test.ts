@@ -1,5 +1,9 @@
 import {
   beginTurnGuard,
+  BRAND_CALLEE,
+  gatedLoad,
+  isCodeHeld,
+  onCodeReleased,
   resetCodeGate,
   resetTurnGuards,
   syncActiveTurn,
@@ -54,6 +58,88 @@ const readTitle = (root: string) =>
     const fs = yield* FileSystem.FileSystem;
     return yield* fs.readFileString(path.join(root, 'decks/hello/slides/title.mdx'));
   });
+
+describe('deck layouts in an agent working copy', () => {
+  it.live(
+    'copies allowed layout files at settlement while holding code and ignoring excluded paths',
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* scratchWorkspace;
+        const deck = path.join(root, 'decks/hello');
+        const layout = path.join(deck, 'layouts/story');
+        yield* fs.makeDirectory(layout, { recursive: true });
+        yield* fs.writeFileString(path.join(layout, 'contract.ts'), 'export default "before";');
+        yield* fs.writeFileString(path.join(layout, '.private.ts'), 'private');
+        const guard = yield* beginTurnGuard(
+          { workspaceRoot: root, deck: 'hello', brand: 'default' },
+          1,
+        );
+        const work = guard.staging.absolute;
+        const workLayout = path.join(work, 'layouts/story');
+        expect(yield* fs.readFileString(path.join(workLayout, 'contract.ts'))).toContain('before');
+        expect(yield* fs.exists(path.join(workLayout, '.private.ts'))).toBe(false);
+
+        const writes = {
+          'layouts/story/contract.ts': 'export default "after";',
+          'layouts/story/layout.tsx': 'export default () => null;',
+          'layouts/story/layout.css': '[data-layout="story"] {}',
+          'layouts/story/limits.ts': 'export default [];',
+          'layouts/_shared/nested/parts.tsx': 'export const Part = () => null;',
+          'layouts/story/.eject/contract.ts': 'snapshot',
+          'layouts/story/.private.ts': 'ignored',
+          'layouts/story/package.json': '{}',
+          'layouts/story/local.ts': 'ignored',
+          'layouts/_shared/thing.js': 'ignored',
+          'layouts/Bad_Name/layout.tsx': 'ignored',
+          'brands/default/layouts/story/contract.ts': 'ignored',
+          'decks/other/layouts/story/contract.ts': 'ignored',
+        };
+        for (const [file, text] of Object.entries(writes)) {
+          const target = path.join(work, file);
+          yield* fs.makeDirectory(path.dirname(target), { recursive: true });
+          yield* fs.writeFileString(target, text);
+        }
+
+        yield* fs.symlink(
+          path.join(deck, 'slides/title.mdx'),
+          path.join(work, 'layouts/_shared/link.ts'),
+        );
+        const contract = path.join(layout, 'contract.ts');
+        const released = new Map<string, readonly string[]>();
+        const stop = onCodeReleased((dir, files) => released.set(dir, files ?? []));
+        yield* Effect.addFinalizer(() => Effect.sync(stop));
+        yield* guard.sync;
+        expect(yield* fs.readFileString(contract)).toContain('before');
+        expect(yield* fs.exists(path.join(layout, 'layout.tsx'))).toBe(false);
+        expect(isCodeHeld(contract)).toBe(true);
+        expect(gatedLoad(contract, writes['layouts/story/contract.ts'], BRAND_CALLEE).kind).toBe(
+          'held',
+        );
+        const outcome = yield* guard.settle;
+
+        const kept = Object.keys(writes)
+          .slice(0, 5)
+          .map((file) => `decks/hello/${file}`)
+          .sort();
+        expect(outcome.kept.map((change) => change.path)).toEqual(kept);
+        expect(isCodeHeld(contract)).toBe(false);
+        expect(released.get(deck)).toEqual(kept.map((file) => path.join(root, file)));
+        expect(yield* fs.readFileString(contract)).toBe(writes['layouts/story/contract.ts']);
+        expect(yield* fs.readFileString(path.join(layout, '.private.ts'))).toBe('private');
+        expect(yield* fs.exists(path.join(layout, '.eject'))).toBe(false);
+        expect(yield* fs.exists(path.join(deck, 'layouts/_shared/link.ts'))).toBe(false);
+        expect(yield* fs.exists(path.join(layout, 'package.json'))).toBe(false);
+        expect(yield* fs.exists(path.join(root, 'decks/other'))).toBe(false);
+        expect(yield* fs.exists(path.join(root, 'brands/default/layouts'))).toBe(false);
+        expect(outcome.reverted).toContainEqual({
+          path: 'decks/hello/layouts/_shared/link.ts',
+          what: 'a link',
+        });
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    TEST_TIMEOUT_MS,
+  );
+});
 
 describe('agent sessions with the fake provider', () => {
   it.live(

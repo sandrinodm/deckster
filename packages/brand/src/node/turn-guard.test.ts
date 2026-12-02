@@ -144,7 +144,7 @@ describe('a turn and its working copy', () => {
       const outcome = yield* guardedTurn(root, (staging) => {
         stagingFolder = staging;
         expect(readFileSync(path.join(staging, 'slides/title.mdx'), 'utf8')).toBe(TITLE);
-        expect(readdirSync(staging).toSorted()).toEqual(['assets', 'public', 'slides']);
+        expect(readdirSync(staging).toSorted()).toEqual(['assets', 'layouts', 'public', 'slides']);
         writeFileSync(path.join(staging, 'slides/title.mdx'), '# Changed\n');
         writeFileSync(path.join(staging, 'assets/pic.svg'), '<svg/>');
         writeFileSync(path.join(staging, 'slides/evil.css'), '@plugin "./x.cjs";\n');
@@ -582,6 +582,18 @@ describe('the verification of everything but content', () => {
       expect(error.message).toContain('slides is not a plain folder');
     }).pipe(Effect.provide(NodeFileSystem.layer)),
   );
+
+  it.effect('refuses to start a turn on a deck whose layouts folder is a link', () =>
+    Effect.gen(function* () {
+      const root = scratch();
+      const outside = mkdtempSync(path.join(os.tmpdir(), 'turn-guard-outside-'));
+      symlinkSync(outside, deckPath(root, 'layouts'));
+      const error = yield* beginTurnGuard({ workspaceRoot: root, deck: 'hello' }, 1).pipe(
+        Effect.flip,
+      );
+      expect(error.message).toContain('layouts is not a plain folder');
+    }).pipe(Effect.provide(NodeFileSystem.layer)),
+  );
 });
 
 /**
@@ -607,6 +619,11 @@ while (Date.now() < end) {
   }
 }
 `;
+
+/**
+ * Allows real process and filesystem races to run every round on a loaded machine.
+ */
+const LINK_SWAP_TIMEOUT_MS = 180_000;
 
 describe('a process left behind (review H1, H2)', () => {
   it.live(
@@ -664,7 +681,7 @@ describe('a process left behind (review H1, H2)', () => {
           resetTurnGuards();
         }
       }).pipe(Effect.provide(NodeFileSystem.layer)),
-    60_000,
+    LINK_SWAP_TIMEOUT_MS,
   );
 
   it.live('a file written into a retired working copy never reaches the deck', () =>

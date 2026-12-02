@@ -1,8 +1,11 @@
+import type { Dirent } from 'node:fs';
+
 import { Effect, Result } from 'effect';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { BRANDS_DIR } from '#node/brand-paths.ts';
+import { readDefaultCallProperty } from '#node/default-call-property.ts';
 import { LAYOUTS_CALLEE, readStaticModule } from '#node/static-module.ts';
 import { LAYOUTS_FILE } from '#schema/layout-schema.ts';
 import { isSafeName } from '#schema/safe-name.ts';
@@ -77,6 +80,87 @@ export const findLayoutInBrands = Effect.fn('findLayoutInBrands')(function* (
   );
   return found.flat();
 });
+
+/**
+ * The other brand owning a code layout, and its fallback when written as a string literal.
+ */
+export type CodeLayoutInBrand = {
+  /**
+   * The brand folder name.
+   */
+  readonly brand: string;
+
+  /**
+   * A different, safe layout name when one is declared statically.
+   */
+  readonly fallback: string | undefined;
+};
+
+/**
+ * Finds other brands' code layouts and reads their literal fallbacks without evaluating them.
+ * Symlinked layout folders and files are ignored.
+ */
+export const findCodeLayoutInBrands = Effect.fn('findCodeLayoutInBrands')(function* (
+  workspaceRoot: string,
+  name: string,
+  except: string,
+): Effect.fn.Return<readonly CodeLayoutInBrand[]> {
+  if (!isSafeName(name)) {
+    return [];
+  }
+
+  const brands = yield* Effect.promise(() => listBrandFolders(workspaceRoot));
+  const found = yield* Effect.forEach(
+    brands.filter((brand) => brand !== except),
+    (brand) => Effect.promise(() => readCodeLayout(workspaceRoot, brand, name)),
+    { concurrency: 'unbounded' },
+  );
+  return found.filter((entry) => entry !== undefined);
+});
+
+/**
+ * Walks actual directories under a brand and parses only the contract's default call.
+ */
+async function readCodeLayout(
+  root: string,
+  brand: string,
+  name: string,
+): Promise<CodeLayoutInBrand | undefined> {
+  const folder = path.join(root, BRANDS_DIR, brand);
+  const folders = await layoutEntries(folder);
+  if (!folders.some((entry) => entry.name === 'layouts' && entry.isDirectory())) {
+    return undefined;
+  }
+
+  const layouts = await layoutEntries(path.join(folder, 'layouts'));
+  if (!layouts.some((entry) => entry.name === name && entry.isDirectory())) {
+    return undefined;
+  }
+
+  const dir = path.join(folder, 'layouts', name);
+  const files = await layoutEntries(dir);
+  const hasContract = files.some((entry) => entry.name === 'contract.ts' && entry.isFile());
+  if (!hasContract && !files.some((entry) => entry.name === 'layout.tsx' && entry.isFile())) {
+    return undefined;
+  }
+
+  const text = hasContract
+    ? await readFile(path.join(dir, 'contract.ts'), 'utf8').catch(() => '')
+    : '';
+  const fallback = readDefaultCallProperty(text, 'defineLayoutContract', 'fallback', 'ts');
+  const target =
+    fallback.kind === 'string' && isSafeName(fallback.value) && fallback.value !== name
+      ? fallback.value
+      : undefined;
+  return { brand, fallback: target };
+}
+
+/**
+ * Lists visible layout entries without following any matching directory entry that is a link.
+ */
+function layoutEntries(dir: string): Promise<Dirent[]> {
+  return readdir(dir, { withFileTypes: true }).catch(() => []);
+}
 
 /**
  * The folder names under `brands/`, sorted; empty when `brands/` cannot be read.

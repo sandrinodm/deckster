@@ -65,8 +65,8 @@ export function codexStdin(context: InvocationContext): string {
 
 /**
  * The folders the sandbox lets Codex write: its working folder, the working copy's `slides/`, and
- * the working copy's `assets/` and `public/` as `--add-dir` writable roots. Nothing in the
- * repository is writable to it: not the real deck, not `.deck/` outside the working copy (the
+ * the working copy's `assets/`, `public/` and `layouts/` as `--add-dir` writable roots. Nothing in
+ * the repository is writable to it: not the real deck, not `.deck/` outside the working copy (the
  * journal, the turn record and the token), not brands or packages. A process its shell leaves
  * behind can only ever write in this working copy, which is retired when the turn ends.
  *
@@ -78,7 +78,7 @@ export function codexWritableFolders(context: Pick<InvocationContext, 'workingCo
 } {
   return {
     workDir: path.join(context.workingCopy, 'slides'),
-    added: ['assets', 'public'].map((folder) => path.join(context.workingCopy, folder)),
+    added: ['assets', 'public', 'layouts'].map((folder) => path.join(context.workingCopy, folder)),
   };
 }
 

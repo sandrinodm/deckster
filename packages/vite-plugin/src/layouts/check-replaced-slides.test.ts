@@ -118,6 +118,33 @@ layer(NodeFileSystem.layer)('checkReplacedSlides', (it) => {
     }),
   );
 
+  it.effect('checks real deck slides against a deck replacement of its brand’s layout', () =>
+    Effect.gen(function* () {
+      const root = scratchRoot();
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => rmSync(root, { recursive: true, force: true })),
+      );
+      writeFiles(root, {
+        'brands/fx-brand/layouts/default/contract.ts': defaultReplacementSource(),
+        'brands/fx-brand/layouts/default/layout.tsx': componentSource('default'),
+        'decks/talk/layouts/default/contract.ts': NARROWED_DEFAULT,
+        'decks/talk/layouts/default/layout.tsx': componentSource('default'),
+        ...deckFiles('talk', 'fx-brand', { narrow: ['layout: default', 'surface: inverse'] }),
+      });
+      const problems = yield* checkReplacedSlides({
+        root,
+        brand: yield* scratchBrand(root),
+        deck: deckLocation(root, 'talk'),
+      });
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toMatchObject({
+        code: 'layout-replace-breaks',
+        file: path.join(root, 'decks/talk/layouts/default/contract.ts'),
+        message: expect.stringContaining('decks/talk/slides/narrow.mdx'),
+      });
+    }),
+  );
+
   it.effect('checks a slide on another brand’s data layout that falls back to a replacement', () =>
     Effect.gen(function* () {
       const root = scratchRoot();

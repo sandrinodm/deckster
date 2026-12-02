@@ -26,6 +26,8 @@ export const runBrandAdd = Effect.fn('deck.brand.add')(function* (argv: readonly
   const args = parseCommandArgs('brand', argv, {
     json: { type: 'boolean', default: false },
     force: { type: 'boolean', default: false },
+    'allow-code': { type: 'boolean', default: false },
+    yes: { type: 'boolean', default: false },
   });
   const { values, positionals } = yield* args.pipe(Effect.mapError(invalidAddArguments));
   const [input, ...extra] = positionals;
@@ -39,6 +41,8 @@ export const runBrandAdd = Effect.fn('deck.brand.add')(function* (argv: readonly
   const result = yield* addBrand(root, {
     source,
     force: values.force,
+    allowCode: values['allow-code'],
+    yes: values.yes,
     installed: FRAMEWORK_INSTALLED,
   }).pipe(Effect.provide(NodeServices.layer), Effect.result);
   if (Result.isFailure(result)) {
@@ -74,7 +78,7 @@ export const runBrandAdd = Effect.fn('deck.brand.add')(function* (argv: readonly
  */
 function invalidAddArguments(): ReturnType<typeof usageError> {
   return usageError(
-    'Name one brand source with optional --force or --json flags. For example, ' +
+    'Name one brand source with optional --force, --allow-code, --yes or --json flags. For example, ' +
       `\`${deckCommand()} brand add gh:acme/brand-kit/brands/acme#v2\`.`,
     'brand',
   );
@@ -100,7 +104,7 @@ function formatAdded(added: AddedBrand): string {
   if (added.codeLayoutsSkipped.length > 0) {
     lines.push(
       `Code layouts left out: ${added.codeLayoutsSkipped.join(', ')}. Slides that use them will ` +
-        "fail until the layout folders are copied from the brand's own repository.",
+        'fail until you install the brand again with --force --allow-code.',
     );
   }
 

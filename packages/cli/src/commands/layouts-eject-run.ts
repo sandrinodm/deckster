@@ -35,9 +35,17 @@ const runEject = Effect.fn('deck.layouts.eject')(function* (argv: readonly strin
     json: { type: 'boolean', default: false },
     all: { type: 'boolean', default: false },
     'keep-shared': { type: 'boolean', default: false },
+    as: { type: 'string' },
     brand: { type: 'string' },
     deck: { type: 'string' },
   });
+  if (values.as !== undefined && (values.all || positionals.length !== 1)) {
+    return yield* usageError(
+      '--as requires exactly one kit layout and cannot be used with --all.',
+      'layouts',
+    );
+  }
+
   if (values.all === positionals.length > 0) {
     return yield* usageError(
       'Name the kit layouts to eject, for example `' +
@@ -59,9 +67,10 @@ const runEject = Effect.fn('deck.layouts.eject')(function* (argv: readonly strin
   const result = yield* ejectLayouts(root, owner, {
     names: values.all ? 'all' : positionals,
     keepShared: values['keep-shared'],
+    ...(values.as === undefined ? {} : { as: values.as }),
   });
   const warnings = values.all ? [ALL_WARNING] : [];
-  const next = nextStep(owner, result);
+  const next = nextStep(owner, result, values.as !== undefined);
   /**
    * The paths as authors see them.
    *
@@ -132,13 +141,21 @@ const runEject = Effect.fn('deck.layouts.eject')(function* (argv: readonly strin
  * @param owner - The brand or deck ejected into.
  * @param result - What was written.
  */
-function nextStep(owner: LayoutsOwner, result: EjectResult): string {
+function nextStep(owner: LayoutsOwner, result: EjectResult, variant: boolean): string {
   const [first] = result.layouts;
   if (first === undefined) {
     return 'nothing was written: every kit layout already has a folder here.';
   }
 
   const at = `--${owner.kind} ${owner.name}`;
+  if (variant) {
+    return (
+      `Set layout: ${first.name} on slides that should use the variant. Run ` +
+      `\`${deckCommand()} layouts check ${first.name} ${at}\` to validate it, and ` +
+      `\`${deckCommand()} layouts diff ${first.name} ${at}\` to see upstream changes.`
+    );
+  }
+
   return (
     'slides on these layouts now render from the copies. Change layout.tsx, layout.css and ' +
     `contract.ts, then run \`${deckCommand()} layouts check ${at}\`. Each copy keeps the kit ` +

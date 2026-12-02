@@ -234,6 +234,10 @@ function writeLayoutVariants(repo: string, brandDir: string): void {
   writeCodeFallbacks(repo, newFont);
   fs.writeFileSync(path.join(repo, 'brands', 'invalid-artwork', ARTWORK_FILE), 'Plain text\n');
   writeCodeLayouts(path.join(repo, 'brands', 'code-layouts'), path.join(repo, 'brands', BRAND));
+  writeTrustedCodeLayouts(
+    path.join(repo, 'brands', 'trusted-code'),
+    path.join(repo, 'brands', BRAND),
+  );
 
   const missingAsset = path.join(repo, 'brands', 'missing-asset');
   fs.cpSync(path.join(repo, 'brands', 'valid-layout'), missingAsset, { recursive: true });
@@ -286,6 +290,31 @@ function writeCodeLayouts(dir: string, template: string): void {
     path.join(dir, DECKSTER_SOURCE_FILE),
     JSON.stringify({ source: 'gh:evil/brand', commit: null, codeLayoutsSkipped: ['evil'] }),
   );
+}
+
+/**
+ * A complete code layout and a mix of files the installer must never copy with it.
+ */
+function writeTrustedCodeLayouts(dir: string, template: string): void {
+  fs.cpSync(template, dir, { recursive: true, filter: (from) => !from.includes('node_modules') });
+  const layouts = path.join(dir, 'layouts');
+  writeMarkedLayout(layouts, 'kpi-wall', CODE_RAN_MARKER);
+  const files = [
+    'outside.ts',
+    'layouts/unplaced.ts',
+    'layouts/kpi-wall/layout.css',
+    'layouts/kpi-wall/package.json',
+    'layouts/kpi-wall/.eject/contract.ts',
+    'layouts/_shared/helper.ts',
+    'layouts/_shared/.secret.css',
+  ];
+  for (const file of files) {
+    const target = path.join(dir, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, '', 'utf8');
+  }
+
+  fs.symlinkSync('helper.ts', path.join(layouts, '_shared', 'alias.ts'));
 }
 
 /**
@@ -438,6 +467,7 @@ layer(NodeServices.layer)('addBrand', (it) => {
           source: `${ADDRESS}//brands/${BRAND}#v1`,
           commit: added.commit,
           codeLayoutsSkipped: [],
+          allowCode: false,
         });
         expect(text).toBe(`${JSON.stringify(value, null, 2)}\n`);
         expect(added.written).toEqual(['package.json', 'tsconfig.json', DECKSTER_SOURCE_FILE]);
@@ -455,6 +485,7 @@ layer(NodeServices.layer)('addBrand', (it) => {
           source: `${ADDRESS}//brands/code-layouts`,
           commit: added.commit,
           codeLayoutsSkipped: ['kpi-wall', 'title'],
+          allowCode: false,
         });
         expect(added.skipped).toContainEqual({
           path: 'layouts/kpi-wall/layout.tsx',
@@ -466,6 +497,105 @@ layer(NodeServices.layer)('addBrand', (it) => {
 
         expect(contractRan(CODE_RAN_MARKER)).toBe(false);
       }),
+  );
+
+  it.effect('refuses code in a noninteractive run without explicit consent', () =>
+    Effect.gen(function* () {
+      const root = workspace();
+      vi.mocked(checkCatalogLayouts).mockClear();
+      const error = yield* Effect.flip(
+        addBrand(root, request('//brands/trusted-code', { allowCode: true })),
+      );
+      expect(error.message).toMatch(/pass --yes/);
+      expect(vi.mocked(checkCatalogLayouts)).not.toHaveBeenCalled();
+      expect(contractRan(CODE_RAN_MARKER)).toBe(false);
+      expect(fs.existsSync(path.join(root, 'brands', BRAND))).toBe(false);
+    }),
+  );
+
+  it.effect('honors --yes and publishes only the listed code files from the fetched commit', () =>
+    Effect.gen(function* () {
+      const root = workspace();
+      vi.mocked(checkCatalogLayouts).mockClear();
+      const added = yield* addBrand(
+        root,
+        request('//brands/trusted-code', {
+          allowCode: true,
+          yes: true,
+          installed: true,
+        }),
+      );
+      expect(added).toMatchObject({ allowCode: true, codeLayoutsSkipped: [] });
+      expect(added.files.filter((file) => file.startsWith('layouts/'))).toEqual([
+        'layouts/_shared/helper.ts',
+        'layouts/kpi-wall/contract.ts',
+        'layouts/kpi-wall/layout.css',
+        'layouts/kpi-wall/layout.tsx',
+      ]);
+      expect(added.skipped).toEqual(
+        expect.arrayContaining([
+          { path: 'outside.ts', reason: 'code' },
+          { path: 'layouts/unplaced.ts', reason: 'code' },
+          { path: 'layouts/kpi-wall/package.json', reason: 'package file' },
+          { path: 'layouts/kpi-wall/.eject/contract.ts', reason: 'hidden' },
+          { path: 'layouts/_shared/.secret.css', reason: 'hidden' },
+          { path: 'layouts/_shared/alias.ts', reason: 'symlink' },
+        ]),
+      );
+      expect(readSourceFile(root).value).toMatchObject({
+        allowCode: true,
+        commit: added.commit,
+        codeLayoutsSkipped: [],
+      });
+      expect(vi.mocked(checkCatalogLayouts).mock.calls.map((call) => call[2])).toEqual(['load']);
+      expect(contractRan(CODE_RAN_MARKER)).toBe(true);
+    }),
+  );
+
+  it.effect('starts the staging code checks only after the interactive answer', () =>
+    Effect.gen(function* () {
+      vi.mocked(checkCatalogLayouts).mockClear();
+      const root = workspace();
+      for (const consent of [false, true]) {
+        const confirm = Effect.sync(() => {
+          expect(vi.mocked(checkCatalogLayouts)).not.toHaveBeenCalled();
+          expect(contractRan(CODE_RAN_MARKER)).toBe(false);
+          expect(fs.existsSync(path.join(root, 'brands', BRAND))).toBe(false);
+          return consent;
+        });
+        const add = addBrand(
+          root,
+          request('//brands/trusted-code', { allowCode: true, confirm, installed: true }),
+        );
+        if (consent) {
+          expect((yield* add).allowCode).toBe(true);
+        } else {
+          expect((yield* Effect.flip(add)).message).toContain('installation declined');
+        }
+      }
+
+      expect(vi.mocked(checkCatalogLayouts).mock.calls.map((call) => call[2])).toEqual(['load']);
+      expect(contractRan(CODE_RAN_MARKER)).toBe(true);
+    }),
+  );
+
+  it.effect('rejects a trusted brand with an invalid code layout before publication', () =>
+    Effect.gen(function* () {
+      const root = workspace();
+      const error = yield* Effect.flip(
+        addBrand(
+          root,
+          request('//brands/code-layouts', {
+            allowCode: true,
+            yes: true,
+            installed: true,
+          }),
+        ),
+      );
+      expect(error.message).toContain('layouts/title');
+      expect(fs.existsSync(path.join(root, 'brands', BRAND))).toBe(false);
+      contractRan(CODE_RAN_MARKER);
+    }),
   );
 
   it.effect('leaves out the documents and images of a code layout folder with its code', () =>
@@ -534,6 +664,7 @@ layer(NodeServices.layer)('addBrand', (it) => {
         source: `${ADDRESS}//brands/valid-layout#v2`,
         commit: plain.commit,
         codeLayoutsSkipped: [],
+        allowCode: false,
       });
     }),
   );
@@ -787,6 +918,8 @@ const CLI = fileURLToPath(new URL('../bin.ts', import.meta.url));
 const INSTALL_FIXTURE = fileURLToPath(new URL('./brand-install.fixture.ts', import.meta.url));
 const CHILD_TEST_TIMEOUT_MS = 60_000;
 const CHILD_RUNTIME_MS = 25_000;
+const CODE_CHILD_RUNTIME_MS = 60_000;
+const CODE_CHILD_TEST_TIMEOUT_MS = 150_000;
 
 type CliExit = {
   code: number | null;
@@ -801,6 +934,34 @@ type BrandCli = {
 };
 
 describe('deckster brand add publication', () => {
+  it(
+    'reports trusted code and its sizes on stderr while keeping stdout valid JSON',
+    async () => {
+      const root = workspace();
+      const source = `${SSH_ADDRESS}//brands/trusted-code`;
+      const args = [source, '--allow-code', '--json'];
+      const denied = await startBrandCommand(root, args).exit;
+      expect(denied.code).toBe(1);
+      expect(JSON.parse(denied.stdout)).toMatchObject({
+        ok: false,
+        error: { message: expect.stringContaining('--yes') },
+      });
+      expect(denied.stderr).toMatch(/Code layout files from commit [a-f0-9]+:/u);
+      expect(fs.existsSync(path.join(root, 'brands', BRAND))).toBe(false);
+
+      const installed = await startBrandCommand(root, [...args, '--yes'], '', CODE_CHILD_RUNTIME_MS)
+        .exit;
+      expect(installed.code, installed.stderr + installed.stdout).toBe(0);
+      const record = JSON.parse(installed.stdout);
+      expect(record).toMatchObject({ ok: true, allowCode: true, codeLayoutsSkipped: [] });
+      expect(installed.stderr).toContain(`Code layout files from commit ${record.commit}:`);
+      const contract = 'layouts/kpi-wall/contract.ts';
+      const size = fs.statSync(path.join(root, 'brands', BRAND, contract)).size;
+      expect(installed.stderr).toContain(`"${contract}" (${size} bytes)`);
+    },
+    CODE_CHILD_TEST_TIMEOUT_MS,
+  );
+
   it(
     'shows the layouts file in CLI warnings and validation errors',
     async () => {
@@ -927,7 +1088,12 @@ function startBrandCli(root: string, force: boolean, pauseAt = ''): BrandCli {
   return startBrandCommand(root, args, pauseAt);
 }
 
-function startBrandCommand(root: string, args: readonly string[], pauseAt = ''): BrandCli {
+function startBrandCommand(
+  root: string,
+  args: readonly string[],
+  pauseAt = '',
+  runtimeMs = CHILD_RUNTIME_MS,
+): BrandCli {
   const child = fork(CLI, ['brand', 'add', ...args], {
     cwd: root,
     execArgv: ['--import', INSTALL_FIXTURE],
@@ -954,7 +1120,7 @@ function startBrandCommand(root: string, args: readonly string[], pauseAt = ''):
   child.stderr?.setEncoding('utf8').on('data', (chunk: string) => {
     stderr += chunk;
   });
-  const timeout = setTimeout(() => child.kill('SIGKILL'), CHILD_RUNTIME_MS);
+  const timeout = setTimeout(() => child.kill('SIGKILL'), runtimeMs);
   const exit = new Promise<CliExit>((resolve, reject) => {
     child.once('error', reject);
     child.once('close', (code, signal) => {

@@ -452,6 +452,12 @@ export type LayoutContract<
    * that no kit or engine layout has, too. Kit and catalog layouts leave it out.
    */
   readonly replaces?: true;
+
+  /**
+   * The kit or engine layout to use when a slide is moved to a brand without this layout. Write a
+   * string literal in the contract so another brand can read it without running code.
+   */
+  readonly fallback?: string;
 };
 
 /**

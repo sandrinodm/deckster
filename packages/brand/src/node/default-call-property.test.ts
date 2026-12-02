@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { readDefaultCallProperty } from '#layouts/default-call-property.ts';
+import { readDefaultCallProperty } from '#node/default-call-property.ts';
 
 describe('readDefaultCallProperty', () => {
   it('reads a string property of the default-exported call, past comments and satisfies', () => {

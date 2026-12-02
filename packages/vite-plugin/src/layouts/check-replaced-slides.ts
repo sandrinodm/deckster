@@ -43,12 +43,12 @@ export type ReplacedSlidesOptions = {
 };
 
 /**
- * Checks every slide that uses a replaced kit layout against its replacement, the compatibility
- * check's item that needs real decks: a narrowed field type that the replaced layout's example and
- * limit cases do not exercise shows up here. For each deck on the brand (or the one deck given) it
- * loads the deck's catalog with `deckCatalog`, so the brand's and the deck's replacements both
- * count, and validates the frontmatter of each slide on a replaced layout as the build does, a
- * slide on another brand's data layout included when that layout falls back to a replaced one.
+ * Checks every slide that uses a replaced layout against its replacement, the compatibility check's
+ * item that needs real decks: a narrowed field type that the replaced layout's example and limit
+ * cases do not exercise shows up here. For each deck on the brand (or the one deck given) it loads
+ * the deck's catalog with `deckCatalog`, so the brand's and the deck's replacements both count, and
+ * validates the frontmatter of each slide on a replaced layout as the build does, a slide on
+ * another brand's data layout included when that layout falls back to a replaced one.
  *
  * Decks whose config does not load are skipped: the build reports them. The build itself fails a
  * slide that does not fit its replacement; this check is for `brand check` and `layouts check`,

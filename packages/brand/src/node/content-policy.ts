@@ -1,15 +1,36 @@
+import { isSafeName } from '#schema/safe-name.ts';
+
+/**
+ * The files of one deck layout the agent may author.
+ */
+export const DECK_LAYOUT_FILES: readonly string[] = [
+  'contract.ts',
+  'layout.tsx',
+  'layout.css',
+  'limits.ts',
+];
+
+/**
+ * The only extensions allowed for shared layout helpers.
+ */
+export const LAYOUT_HELPER_EXTENSIONS: readonly string[] = ['ts', 'tsx', 'css'];
+
 /**
  * The folders of a deck an agent turn may change, and the file extensions each may hold. Slides are
- * compiled for the browser and never run in Node; media and data are read by slides. Nothing else
- * is content: not `deck.config.ts`, `package.json`, `tsconfig.json`, any stylesheet (a stylesheet
- * can make the build tool load JavaScript), `.ts` helper modules, mini apps, `lib/`, review
- * comments (`.feedback/`), fonts (they belong to brands) or anything outside the deck.
+ * compiled for the browser, and media and data are read by slides. Code layout files are copied
+ * back only when the turn ends. Configuration, package files, mini apps, reviews and files outside
+ * these folders are outside the edit scope.
  */
 export const CONTENT_FOLDERS: Readonly<Record<string, readonly string[]>> = {
   /**
    * Slide files.
    */
   slides: ['mdx', 'tsx'],
+
+  /**
+   * Deck layout files and shared helpers, further restricted by path in isContentFile.
+   */
+  layouts: LAYOUT_HELPER_EXTENSIONS,
 
   /**
    * Images, video, audio and data the slides use.
@@ -69,7 +90,7 @@ export const CONTENT_FOLDER_NAMES: readonly string[] = Object.keys(CONTENT_FOLDE
  * The one sentence the agent help, the doctor and the docs use for what the agent may edit.
  */
 export const CONTENT_SCOPE_SENTENCE =
-  "The agent edits only the deck's content: slide files (.mdx, .tsx) in slides/ and media and data in assets/ and public/, in a working copy the editor copies into the deck; the slide list changes only through the deck tools, and anything else it writes is ignored.";
+  "The agent edits only the deck's content: slide files (.mdx, .tsx) in slides/, media and data in assets/ and public/, and code layouts in layouts/, in a working copy the editor copies into the deck; the slide list changes only through the deck tools, and anything else it writes is ignored.";
 
 /**
  * The extension of a file name in lower case, without the dot; empty when it has none.
@@ -83,7 +104,7 @@ function extensionOf(name: string): string {
 
 /**
  * Whether a path inside a deck folder is a content file an agent turn may create, change or delete:
- * under `slides/`, `assets/` or `public/` (at any depth), with an extension that folder allows.
+ * within the slide, media, static asset or deck layout folders under their respective allowlists.
  *
  * @param deckRelative - The path relative to the deck folder, with forward slashes, as the file
  *   system names it.
@@ -96,7 +117,24 @@ export function isContentFile(deckRelative: string): boolean {
     return false;
   }
 
-  const allowed = CONTENT_FOLDERS[folder];
+  if (folder === 'layouts') {
+    const [, layout] = segments;
+    if (layout === '_shared') {
+      return (
+        segments.length > 2 &&
+        LAYOUT_HELPER_EXTENSIONS.some((extension) => name.endsWith(`.${extension}`))
+      );
+    }
+
+    return (
+      layout !== undefined &&
+      isSafeName(layout) &&
+      segments.length === 3 &&
+      DECK_LAYOUT_FILES.includes(name)
+    );
+  }
+
+  const allowed = Object.hasOwn(CONTENT_FOLDERS, folder) ? CONTENT_FOLDERS[folder] : undefined;
   return allowed !== undefined && allowed.includes(extensionOf(name));
 }
 
@@ -108,8 +146,20 @@ export function isContentFile(deckRelative: string): boolean {
  */
 export function isContentDirectory(deckRelative: string): boolean {
   const segments = deckRelative.split('/');
-  const [folder] = segments;
-  return folder !== undefined && CONTENT_FOLDERS[folder] !== undefined && isPlainSegments(segments);
+  const [folder, layout] = segments;
+  if (
+    folder === undefined ||
+    !Object.hasOwn(CONTENT_FOLDERS, folder) ||
+    !isPlainSegments(segments)
+  ) {
+    return false;
+  }
+
+  if (folder !== 'layouts' || layout === undefined || layout === '_shared') {
+    return true;
+  }
+
+  return isSafeName(layout) && segments.length === 2;
 }
 
 /**

@@ -7,11 +7,12 @@ import path from 'node:path';
 
 import type { LayoutsOwner } from '#layouts/layouts-owner.ts';
 
+import { runCaptured } from '#cli.fixture.ts';
 import { diffLayout } from '#layouts/eject/diff-layout.ts';
 import { ejectLayouts } from '#layouts/eject/eject-layouts.ts';
 import { readEjectSource, transformLayout } from '#layouts/eject/eject-transform.ts';
 import { EJECT_BRAND, ejectWorkspace } from '#layouts/eject/eject-workspace.fixture.ts';
-import { provenanceFiles, sha256 } from '#layouts/eject/provenance.ts';
+import { provenanceFiles, readProvenance, sha256 } from '#layouts/eject/provenance.ts';
 
 /**
  * Room for the brand and the deck configs to load on a busy machine; no test here opens a browser.
@@ -108,6 +109,127 @@ describe('diffLayout', () => {
           expect(fs.readFileSync(shared, 'utf8')).toContain('.dck-contacts {');
           const diff = yield* diffLayout(root, deck, 'bio');
           expect(diff.changed).toBe(false);
+        }),
+      ),
+    TEST_TIMEOUT_MS,
+  );
+
+  it.effect(
+    'previews and applies disjoint edits to a renamed layout, fast-forwards files and replaces helpers',
+    () =>
+      inWorkspace((root) =>
+        Effect.gen(function* () {
+          const deck: LayoutsOwner = { kind: 'deck', name: DECK };
+          yield* ejectLayouts(root, deck, { names: ['bio'], as: 'team-bio', keepShared: false });
+          const dir = path.join(root, 'decks', DECK, 'layouts/team-bio');
+          const shared = path.join(dir, '../_shared');
+          const css = path.join(dir, 'layout.css');
+          const upstream = fs.readFileSync(css, 'utf8');
+          const oldCss = `/* Old kit heading */\n${upstream}`;
+          const localCss = '/* Customize the footer. */\n';
+          const contract = path.join(dir, 'contract.ts');
+          const source = fs.readFileSync(contract, 'utf8');
+          const oldContract = `/* Old contract */\n${source}`;
+          const oldHelper = 'export const old = true;\n';
+          const stored = yield* readProvenance(dir, dir);
+          const hashes = {
+            ...stored.record.files,
+            'layout.css': sha256(oldCss),
+            'contract.ts': sha256(oldContract),
+            '_shared/old-helper.ts': sha256(oldHelper),
+          };
+          Reflect.deleteProperty(hashes, '_shared/contact-list.css');
+          fs.unlinkSync(path.join(shared, 'contact-list.css'));
+          fs.unlinkSync(path.join(dir, '.eject/_shared/contact-list.css'));
+          writeProvenance(dir, {
+            'layout.css': oldCss,
+            'contract.ts': oldContract,
+            '_shared/old-helper.ts': oldHelper,
+            'eject.json': JSON.stringify({ ...stored.record, files: hashes }),
+          });
+          fs.writeFileSync(css, oldCss + localCss);
+          fs.writeFileSync(contract, oldContract);
+          fs.writeFileSync(path.join(shared, 'old-helper.ts'), oldHelper);
+
+          const preview = yield* diffLayout(root, deck, 'team-bio', { apply: 'dry-run' });
+          expect(preview.apply).toMatchObject({
+            dryRun: true,
+            applied: false,
+            conflicts: [],
+            files: expect.arrayContaining([
+              { path: 'layout.css', status: 'updated' },
+              { path: 'contract.ts', status: 'updated' },
+              { path: '_shared/contact-list.css', status: 'added' },
+              { path: '_shared/old-helper.ts', status: 'removed' },
+            ]),
+          });
+          expect(fs.readFileSync(css, 'utf8')).toBe(oldCss + localCss);
+          expect(fs.existsSync(path.join(shared, 'contact-list.css'))).toBe(false);
+          expect(fs.existsSync(path.join(shared, 'old-helper.ts'))).toBe(true);
+          expect(fs.readFileSync(path.join(dir, '.eject/layout.css'), 'utf8')).toBe(oldCss);
+
+          const applied = yield* diffLayout(root, deck, 'team-bio', { apply: 'write' });
+          expect(applied.apply?.applied).toBe(true);
+          expect(fs.readFileSync(css, 'utf8')).toBe(upstream + localCss);
+          expect(fs.readFileSync(contract, 'utf8')).toBe(source);
+          expect(fs.existsSync(path.join(shared, 'contact-list.css'))).toBe(true);
+          expect(fs.existsSync(path.join(shared, 'old-helper.ts'))).toBe(false);
+          expect(fs.existsSync(path.join(dir, '.eject/_shared/old-helper.ts'))).toBe(false);
+          const after = yield* readProvenance(dir, dir);
+          expect(after.changed).toEqual([]);
+          expect(after.record).toMatchObject({
+            layout: 'team-bio',
+            sourceLayout: 'bio',
+            deckster: applied.current,
+          });
+          expect(after.files['layout.css']).toBe(upstream);
+          expect((yield* diffLayout(root, deck, 'team-bio')).changed).toBe(false);
+        }),
+      ),
+    TEST_TIMEOUT_MS,
+  );
+
+  it.effect(
+    'exits with a conflict in JSON and writes markers without refreshing the baseline',
+    () =>
+      inWorkspace((root) =>
+        Effect.gen(function* () {
+          yield* ejectLayouts(root, BRAND, { names: ['title'], keepShared: false });
+          const dir = path.join(root, 'brands', EJECT_BRAND, 'layouts/title');
+          const file = path.join(dir, 'layout.css');
+          const kit = fs.readFileSync(file, 'utf8');
+          const newline = kit.indexOf('\n') + 1;
+          const base = `/* old kit */\n${kit.slice(newline)}`;
+          const ours = `/* local edit */\n${kit.slice(newline)}`;
+          const stored = yield* readProvenance(dir, dir);
+          const record = JSON.stringify({
+            ...stored.record,
+            files: { ...stored.record.files, 'layout.css': sha256(base) },
+          });
+          writeProvenance(dir, { 'layout.css': base, 'eject.json': record });
+          fs.writeFileSync(file, ours);
+          const args = ['layouts', 'diff', 'title', '--brand', EJECT_BRAND, '--apply', '--json'];
+          const dryRun = yield* runCaptured([...args, '--dry-run'], { root });
+          expect(dryRun.code).toBe(1);
+          expect(JSON.parse(dryRun.output)).toMatchObject({
+            ok: false,
+            apply: { dryRun: true, applied: false, conflicts: ['layout.css'] },
+          });
+          expect(fs.readFileSync(file, 'utf8')).toBe(ours);
+
+          const apply = yield* runCaptured(args, { root });
+          expect(apply.code).toBe(1);
+          expect(JSON.parse(apply.output)).toMatchObject({
+            ok: false,
+            apply: { dryRun: false, applied: false, conflicts: ['layout.css'] },
+          });
+          const marked = fs.readFileSync(file, 'utf8');
+          expect(marked).toContain('<<<<<<< ours\n/* local edit */\n=======\n');
+          expect(marked).toContain('>>>>>>> kit\n');
+          expect(fs.readFileSync(path.join(dir, '.eject/eject.json'), 'utf8')).toBe(record);
+          expect(fs.readFileSync(path.join(dir, '.eject/layout.css'), 'utf8')).toBe(base);
+          yield* runCaptured(args, { root });
+          expect(fs.readFileSync(file, 'utf8')).toBe(marked);
         }),
       ),
     TEST_TIMEOUT_MS,

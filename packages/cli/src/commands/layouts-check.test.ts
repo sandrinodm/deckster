@@ -113,6 +113,81 @@ const wideWorkspace = Effect.fn('wideWorkspace')(function* () {
 
 describe('deckster layouts check', () => {
   it.effect(
+    'ejects and validates named brand and deck variants alongside the original',
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const root = yield* codeLayoutsWorkspace();
+          for (const [kind, owner, name] of [
+            ['brand', CODE_BRAND, 'alt-cover'],
+            ['deck', CODE_LAYOUTS_DECK, 'team-cover'],
+          ] as const) {
+            const target = kind === 'brand' ? 'brands' : 'decks';
+            const args = [`--${kind}`, owner];
+            const eject = yield* runCaptured(['layouts', 'eject', 'title', '--as', name, ...args], {
+              root,
+            });
+            expect(eject.code, eject.output).toBe(0);
+            const dir = path.join(root, target, owner, 'layouts', name);
+            const contract = fs.readFileSync(path.join(dir, 'contract.ts'), 'utf8');
+            expect(contract).toContain(`name: '${name}'`);
+            expect(contract).not.toContain('replaces: true');
+            const component = fs.readFileSync(path.join(dir, 'layout.tsx'), 'utf8');
+            expect(component).toContain(`name: '${name}'`);
+            expect(component).toContain(`layout="${name}"`);
+            for (const file of ['layout.css', 'display-align.css', 'image-scrim.css']) {
+              const css = fs.readFileSync(path.join(dir, file), 'utf8');
+              expect(css).toContain(`[data-layout='${name}']`);
+              expect(css).not.toContain("[data-layout='title']");
+            }
+
+            const { code, report } = yield* checkJson(root, [name, ...args]);
+            expect(code, JSON.stringify(report)).toBe(0);
+            expect(report.layouts[0]).toMatchObject({ name, ok: true });
+            const diff = yield* runCaptured(['layouts', 'diff', name, ...args, '--json'], { root });
+            expect(JSON.parse(diff.output)).toMatchObject({ changed: false });
+          }
+
+          const list = yield* runCaptured(['layouts', CODE_LAYOUTS_DECK, '--json'], { root });
+          expect(JSON.parse(list.output).layouts).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ name: 'title', source: '@deckster/kit' }),
+              expect.objectContaining({ name: 'alt-cover', source: `brand-code:${CODE_BRAND}` }),
+              expect.objectContaining({ name: 'team-cover', source: `deck:${CODE_LAYOUTS_DECK}` }),
+            ]),
+          );
+        }),
+      ).pipe(Effect.provide(NodeServices.layer)),
+    BROWSER_TEST_TIMEOUT_MS,
+  );
+
+  it.effect(
+    'rejects unsafe and occupied variant names and requires exactly one source',
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const root = yield* codeLayoutsWorkspace();
+          for (const [args, message] of [
+            [['--all', '--as', 'variant'], 'requires exactly one'],
+            [['title', 'image', '--as', 'variant'], 'requires exactly one'],
+            [['title', '--as', '../variant'], 'not a layout name'],
+            [['title', '--as', 'default'], 'already a layout name'],
+            [['title', '--as', 'image'], 'already a layout name'],
+            [['title', '--as', 'kpi-wall'], 'already exists'],
+          ] as const) {
+            const eject = yield* runCaptured(
+              ['layouts', 'eject', ...args, '--brand', CODE_BRAND, '--json'],
+              { root },
+            );
+            expect(eject.code).toBe(1);
+            expect(JSON.parse(eject.output).error.message).toContain(message);
+          }
+        }),
+      ).pipe(Effect.provide(NodeServices.layer)),
+    BROWSER_TEST_TIMEOUT_MS,
+  );
+
+  it.effect(
     'passes a new brand layout and reports the problems of the others',
     () =>
       Effect.scoped(

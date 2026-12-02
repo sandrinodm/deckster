@@ -51,6 +51,11 @@ export const Provenance = Schema.Struct({
   layout: Schema.String,
 
   /**
+   * The original kit name when the layout was ejected under a different name.
+   */
+  sourceLayout: Schema.optionalKey(Schema.String),
+
+  /**
    * The version of the deckster CLI that ejected it.
    */
   deckster: Schema.String,
@@ -80,6 +85,11 @@ export type StoredProvenance = {
    * The record in `eject.json`.
    */
   readonly record: Provenance;
+
+  /**
+   * The original record text, used to detect a concurrent change before publishing an apply.
+   */
+  readonly recordText: string;
 
   /**
    * The text of each recorded file that is still in the folder, by the record's path, with LF line
@@ -127,6 +137,7 @@ export function provenanceFiles(ejected: EjectedLayout, deckster: string): Recor
   const files = provenancePaths(ejected);
   const record: Provenance = {
     layout: ejected.name,
+    ...(ejected.sourceLayout === undefined ? {} : { sourceLayout: ejected.sourceLayout }),
     deckster,
     files: Object.fromEntries(Object.entries(files).map(([file, text]) => [file, sha256(text)])),
   };
@@ -160,7 +171,7 @@ export const readProvenance = Effect.fn('readProvenance')(function* (
   const record = yield* Schema.decodeUnknownEffect(ProvenanceJson)(recordText).pipe(
     Effect.mapError(() => notProvenance(shown)),
   );
-  if (realDir === undefined) {
+  if (realDir === undefined || recordText === undefined) {
     return yield* notProvenance(shown);
   }
 
@@ -187,7 +198,7 @@ export const readProvenance = Effect.fn('readProvenance')(function* (
     }
   }
 
-  return { record, files: Object.fromEntries(entries), changed };
+  return { record, recordText, files: Object.fromEntries(entries), changed };
 });
 
 /**

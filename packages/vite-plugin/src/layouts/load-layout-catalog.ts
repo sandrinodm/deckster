@@ -43,7 +43,7 @@ const REPLACEABLE_SOURCES = new Set(['@deckster/engine', '@deckster/kit']);
  */
 const RENAME_DECK_LAYOUT_FIX =
   "Rename the deck layout's folder and the `name` in its contract and component. A deck " +
-  'layout cannot replace a brand layout.';
+  'layout can replace a brand layout only after its contract loads and compatibility can be checked.';
 
 /**
  * One layout a deck can use: its contract and the package that provides it.
@@ -141,7 +141,7 @@ export type MergedLayoutCatalog = {
   readonly unavailable: readonly LayoutProblem[];
 
   /**
-   * The names of the kit and engine layouts a code layout in `index` replaces.
+   * The names of the engine, kit or brand layouts a code layout in `index` replaces.
    */
   readonly replaced: readonly string[];
 
@@ -163,8 +163,8 @@ export type MergedLayoutCatalog = {
  * an unknown fallback, bindings the fallback lacks; a fallback may be a brand code layout), then
  * the deck's code layouts. A code layout replaces a kit or engine layout of the same name only when
  * its contract says `replaces: true` and `checkReplacement` finds no error; it then keeps the
- * replaced layout's place. A layout of another catalog module cannot be replaced. No other layout
- * replaces another.
+ * replaced layout's place. A deck layout can also replace a brand code or data layout under the
+ * same rules. Layouts from other catalog modules cannot be replaced by local code.
  *
  * @param specifiers - Catalog modules: bare specifiers resolve from this package, absolute paths
  *   are used as they are.
@@ -230,18 +230,24 @@ export const mergeLayoutCatalog = Effect.fn('mergeLayoutCatalog')(function* (
   const replaceable = new Set([...modules].filter((layout) => isReplaceable(layout)));
   const dataNames = new Set(brand?.layouts.map((layout) => layout.name));
   const brandCode = local.filter((entry) => entry.source.startsWith(BRAND_CODE_SOURCE_PREFIX));
-  const brandJoin = yield* joinCodeLayouts(brandCode, layouts, (layout, entry, taken) => {
-    if (taken !== undefined) {
-      return replaceable.has(taken)
-        ? replacementOf(layout, entry, taken)
-        : joinsUnlessProblem(layout, otherCatalogClash(layout, entry, taken));
-    }
+  const brandJoin = yield* joinCodeLayouts(
+    brandCode,
+    layouts,
+    replaceable,
+    (layout, entry, taken) => {
+      if (dataNames.has(layout.contract.name)) {
+        return joinsUnlessProblem(layout, dataLayoutClash(layout, entry, dataNames, brand));
+      }
 
-    return joinsUnlessProblem(
-      layout,
-      replacesNothing(layout, entry) ?? dataLayoutClash(layout, entry, dataNames, brand),
-    );
-  });
+      if (taken !== undefined) {
+        return replaceable.has(taken)
+          ? replacementOf(layout, entry, taken)
+          : joinsUnlessProblem(layout, otherCatalogClash(layout, entry, taken));
+      }
+
+      return joinsUnlessProblem(layout, replacesNothing(layout, entry));
+    },
+  );
   const withheld = withheldLayouts(options.withheld, brandJoin.problems);
   // A data layout may fall back to a brand code layout, so it is checked against those too.
   const base = [...layouts.values()];
@@ -251,30 +257,35 @@ export const mergeLayoutCatalog = Effect.fn('mergeLayoutCatalog')(function* (
   }
 
   const deckCode = local.filter((entry) => !entry.source.startsWith(BRAND_CODE_SOURCE_PREFIX));
-  const deckJoin = yield* joinCodeLayouts(deckCode, layouts, (layout, entry, taken) => {
-    const name = layout.contract.name;
-    const isBrandsName = withheld.has(name) || data.leftOut.has(name);
-    if (isBrandsName && (taken === undefined || modules.has(taken))) {
-      return joinsUnlessProblem(layout, withheldBrandClash(layout, entry));
-    }
+  const deckJoin = yield* joinCodeLayouts(
+    deckCode,
+    layouts,
+    replaceable,
+    (layout, entry, taken) => {
+      const name = layout.contract.name;
+      const isBrandsName = withheld.has(name) || data.leftOut.has(name);
+      if (isBrandsName && (taken === undefined || modules.has(taken))) {
+        return joinsUnlessProblem(layout, withheldBrandClash(layout, entry));
+      }
 
-    if (taken === undefined) {
-      return joinsUnlessProblem(layout, replacesNothing(layout, entry));
-    }
+      if (taken === undefined) {
+        return joinsUnlessProblem(layout, replacesNothing(layout, entry));
+      }
 
-    if (replaceable.has(taken)) {
-      return replacementOf(layout, entry, taken);
-    }
+      if (replaceable.has(taken)) {
+        return replacementOf(layout, entry, taken);
+      }
 
-    return modules.has(taken)
-      ? joinsUnlessProblem(layout, otherCatalogClash(layout, entry, taken))
-      : joinsUnlessProblem(layout, brandLayoutClash(layout, entry, taken));
-  });
+      return modules.has(taken)
+        ? joinsUnlessProblem(layout, otherCatalogClash(layout, entry, taken))
+        : deckBrandReplacement(layout, entry, taken);
+    },
+  );
   return {
     index: layouts,
     clashes: [...brandJoin.problems, ...deckJoin.problems],
     unavailable: data.unavailable,
-    replaced: [...brandJoin.replaced, ...deckJoin.replaced],
+    replaced: [...new Set([...brandJoin.replaced, ...deckJoin.replaced])],
     warnings: [...brandJoin.warnings, ...deckJoin.warnings],
   };
 });
@@ -366,6 +377,7 @@ type JoinResult = {
  * @param entries - The loaded contracts.
  * @param layouts - The catalog so far, which the layouts are added to; a replacement takes the
  *   replaced layout's place.
+ * @param builtIns - The original engine and kit contracts available as code fallbacks.
  * @param decide - Whether a layout joins, given the layout that has the name now.
  * @returns The problems, the replaced names and the warnings.
  * @throws DeckBuildError in the error channel for an entry that is not a valid contract.
@@ -373,6 +385,7 @@ type JoinResult = {
 const joinCodeLayouts = Effect.fn('joinCodeLayouts')(function* (
   entries: readonly LocalCatalog[],
   layouts: Map<string, CatalogLayout>,
+  builtIns: ReadonlySet<CatalogLayout>,
   decide: JoinCheck,
 ): Effect.fn.Return<JoinResult, DeckBuildError> {
   const problems: LayoutProblem[] = [];
@@ -385,6 +398,18 @@ const joinCodeLayouts = Effect.fn('joinCodeLayouts')(function* (
     }
 
     const name = layout.contract.name;
+    const fallback = layout.contract.fallback;
+    if (fallback !== undefined && ![...builtIns].some((item) => item.contract.name === fallback)) {
+      problems.push({
+        code: 'layout-contract-invalid',
+        file: entry.ref.file,
+        layout: name,
+        message: `The code layout "${name}" has fallback "${fallback}", which is not an engine or kit layout.`,
+        fix: 'Set fallback to an existing kit or engine layout, or remove it.',
+      });
+      continue;
+    }
+
     const decision = decide(layout, entry, layouts.get(name));
     problems.push(...decision.problems);
     if (decision.joins !== undefined) {
@@ -727,27 +752,29 @@ function dataLayoutClash(
 }
 
 /**
- * The problem for a deck's code layout named like a layout of the deck's brand.
- *
- * @param layout - The deck's code layout.
- * @param entry - Its contract file.
- * @param taken - The brand layout that has the name.
+ * A deck can take a name from its brand only with an explicit, compatible replacement.
  */
-function brandLayoutClash(
+function deckBrandReplacement(
   layout: CatalogLayout,
   entry: LocalCatalog,
   taken: CatalogLayout,
-): LayoutProblem {
+): JoinDecision {
+  if (layout.contract.replaces === true) {
+    return replacementOf(layout, entry, taken);
+  }
+
   const name = layout.contract.name;
-  return {
+  return joinsUnlessProblem(layout, {
     code: 'layout-name-clash',
     file: entry.ref.file,
     layout: name,
     message:
       `The deck layout "${name}" (${entry.ref.displayPath}) has the name of a layout of the ` +
       `deck's brand (${taken.source}).`,
-    fix: RENAME_DECK_LAYOUT_FIX,
-  };
+    fix:
+      'Write `replaces: true` in the deck contract to replace the brand layout, ' +
+      'or rename the layout folder, contract and component.',
+  });
 }
 
 /**

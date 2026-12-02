@@ -311,7 +311,7 @@ export const checkLayouts = Effect.fn('checkLayouts')(function* (
     ]),
   );
   const shared = attachCatalogProblems(root, catalog, target, results);
-  // A replacement must also fit the slides the workspace's decks already have on the kit layout.
+  // Check real slides as well as examples, since a narrower replacement may still fit the samples.
   const replacing = yield* checkReplacements(root, target.brand, catalog.local, target.deck);
   attachProblems(root, replacing, target, results, shared);
 
