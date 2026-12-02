@@ -24,10 +24,26 @@
     isolation: isolate;
   }
 
+  .kit-chrome-bands {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Keep a layout's own stacking contexts below the bands. */
+  .deck-slide:has(> .kit-chrome-bands) > :not(.kit-chrome-bands, .deck-placed) {
+    z-index: 0;
+    isolation: isolate;
+  }
+
+  .deck-slide:has(> .kit-chrome-bands) > .deck-placed {
+    z-index: 2;
+  }
+
   .kit-chrome-band {
     position: absolute;
     inset-inline: 0;
-    z-index: 0;
     box-sizing: border-box;
     height: var(--brand-margin-y);
   }
@@ -117,6 +133,7 @@
   .kit-chrome-progress {
     position: absolute;
     left: 0;
+    z-index: 1;
     background: var(--brand-color-accent);
     transition: width var(--brand-duration-slow) var(--brand-ease-emphasized);
   }

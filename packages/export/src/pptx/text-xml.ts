@@ -771,7 +771,7 @@ export function runXml(run: SceneRun, context: TextContext): string {
   }
 
   const number = String(context.slideNumber);
-  const index = findNumber(run.text, number);
+  const index = findPageNumber(run.text, number, totals?.deck);
   if (index === -1) {
     return plainRunXml(run.text, properties);
   }
@@ -784,6 +784,21 @@ export function runXml(run: SceneRun, context: TextContext): string {
     slideNumberFieldXml(cached, properties) +
     plainRunXml(after, properties)
   );
+}
+
+/**
+ * Prefers a page-and-total pair in untagged text, where a section title can repeat the number.
+ */
+function findPageNumber(text: string, number: string, deckTotal: number | undefined): number {
+  if (deckTotal !== undefined) {
+    const pair = new RegExp(`\\b${number}\\b\\s*(?:/|\\bof\\b)\\s*\\b${deckTotal}\\b`, 'iu');
+    const index = text.search(pair);
+    if (index !== -1) {
+      return index;
+    }
+  }
+
+  return findNumber(text, number);
 }
 
 /**

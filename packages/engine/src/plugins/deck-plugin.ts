@@ -34,6 +34,11 @@ export type DeckPlugin = {
   chrome?: ComponentType;
 
   /**
+   * Renders inside each stage slide between its layout and placed content.
+   */
+  slideChrome?: ComponentType;
+
+  /**
    * Wraps the main stage, the scaled canvas with the slides and the chrome. The wrapper fills the
    * stage and may shrink it (a docked sidebar) or render no children at all (a presenter window
    * that draws its own panes). Wrappers nest in plugin order, the first plugin outermost. Clicks

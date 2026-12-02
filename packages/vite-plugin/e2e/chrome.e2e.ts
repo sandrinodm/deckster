@@ -40,7 +40,7 @@ const FOOTER = '.kit-chrome-layer[data-leaving="false"] [data-chrome-item="foote
 /**
  * The top margin decoration on the current chrome layer.
  */
-const TOP_BAND = '.kit-chrome-layer[data-leaving="false"] .kit-chrome-band[data-band="top"]';
+const TOP_BAND = '[data-slide-active="true"] > .kit-chrome-bands [data-band="top"]';
 
 let server: ViteDevServer | undefined;
 beforeAll(async () => {
@@ -140,4 +140,51 @@ test('shows the section title on its divider and skips a hidden divider', async 
 
   await openDeck(fixtures, demoUrl(6, true));
   await expect(browser.locator(FOOTER)).toHaveText('Q4 2026 NEXT QUARTER');
+});
+
+test('paints bands between layout and placed content', async (fixtures) => {
+  const { browser } = fixtures;
+  for (const staticMode of [true, false]) {
+    await openDeck(fixtures, demoUrl(2, staticMode));
+    await expect(browser.locator(TOP_BAND)).toHaveCount(1);
+    await expect(browser.locator('.kit-chrome-progress')).toHaveAttribute(
+      'data-chrome-kind',
+      'progress',
+    );
+    const paintOrder = await browser.evaluate((selector) => {
+      const band = document.querySelector<HTMLElement>(selector);
+      const slide = band?.closest('.deck-slide');
+      if (!band || !slide) {
+        return [];
+      }
+
+      const layout = slide.querySelector('.kit-frame');
+      const placed = slide.querySelector('.deck-placed');
+      const progress = document.querySelector<HTMLElement>('.kit-chrome-progress');
+      if (!layout || !placed || !progress) {
+        return [];
+      }
+
+      const photo = document.createElement('div');
+      photo.style.cssText = 'position: absolute; inset: 0; z-index: 4; background: green';
+      layout.append(photo);
+      const badge = document.createElement('div');
+      badge.style.cssText = 'position: absolute; inset: 0; background: blue';
+      placed.append(badge);
+      // Include the pointer-transparent chrome in the hit test without changing paint order.
+      band.style.pointerEvents = 'auto';
+      progress.style.pointerEvents = 'auto';
+      const edge = progress.getBoundingClientRect();
+      const names = new Map([
+        [progress, 'progress'],
+        [badge, 'placed badge'],
+        [band, 'band'],
+        [photo, 'layout photo'],
+      ]);
+      return document
+        .elementsFromPoint(edge.left + edge.width / 2, edge.top + edge.height / 2)
+        .flatMap((element) => (element instanceof HTMLElement ? (names.get(element) ?? []) : []));
+    }, TOP_BAND);
+    expect(paintOrder).toEqual(['progress', 'placed badge', 'band', 'layout photo']);
+  }
 });

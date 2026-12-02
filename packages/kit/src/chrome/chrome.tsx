@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { brandVariables, cssVar, DEFAULT_SURFACE } from '@deckster/brand';
 import { getBrand } from '@deckster/brand/runtime';
-import { useDeck, useLayouts, useStatic, type BleedSide } from '@deckster/engine';
+import { useDeck, useLayouts, useSlide, useStatic, type BleedSide } from '@deckster/engine';
 import { useEffect, useState } from 'react';
 
 import {
@@ -114,9 +114,6 @@ export function Chrome(): ReactNode {
           data-leaving={layer.leaving}
           data-entering={layer.entering}
           style={TRANSPARENT}>
-          {CHROME_BANDS.map((band) => (
-            <ChromeBandBar key={band} band={band} paint={layer.plan.bands[band]} />
-          ))}
           {CHROME_POSITIONS.map((position) => (
             <ChromePositionItems
               key={position}
@@ -133,6 +130,8 @@ export function Chrome(): ReactNode {
       {look.plan.progressShown ? (
         <div
           className="kit-chrome-progress"
+          data-chrome-item="progress"
+          data-chrome-kind="progress"
           data-edge={progress.edge}
           style={{ height: progress.thickness, width: `${look.plan.progress * PERCENT}%` }}
         />
@@ -142,13 +141,46 @@ export function Chrome(): ReactNode {
 }
 
 /**
+ * Draws decorative bands inside the slide so they move with its layout below placed content.
+ */
+export function ChromeBands(): ReactNode {
+  const { index } = useSlide();
+  const { plan } = useChromePlan(index);
+  if (plan.bands.top === undefined && plan.bands.bottom === undefined) {
+    return null;
+  }
+
+  return (
+    <div className="kit-chrome-bands" aria-hidden="true">
+      {CHROME_BANDS.map((band) => (
+        <ChromeBandBar key={band} band={band} paint={plan.bands[band]} />
+      ))}
+    </div>
+  );
+}
+
+/**
  * The chrome's look for the slide on screen, with the positions its layout's media covers.
  */
 function useChromeLook(): ChromeLook {
+  const { plan, bleed, surface } = useChromePlan();
+  return {
+    surface,
+    plan,
+    bleed,
+    key: chromeLookKey(surface, plan),
+    detail: plan.pageText,
+  };
+}
+
+/**
+ * Resolves the bands and anchored items from the same slide metadata.
+ */
+function useChromePlan(slideIndex?: number): Pick<ChromeLook, 'plan' | 'surface' | 'bleed'> {
   const deck = useDeck();
   const layouts = useLayouts();
   const { brand } = getBrand();
-  const index = deck.position.slide;
+  const index = slideIndex ?? deck.position.slide;
   const entry = deck.manifest.slides[index]?.module.slideMeta;
   const frontmatter = entry?.frontmatter ?? { layout: 'default' };
   const slots = entry?.slots ?? [];
@@ -180,13 +212,7 @@ function useChromeLook(): ChromeLook {
     placedBoxes,
     logoAvailable: logo.shown,
   });
-  return {
-    surface,
-    plan,
-    bleed,
-    key: chromeLookKey(surface, plan),
-    detail: plan.pageText,
-  };
+  return { surface, plan, bleed };
 }
 
 /**
@@ -202,7 +228,7 @@ function chromeLookKey(surface: string, plan: ChromePlan): string {
   ];
   const positions = CHROME_POSITIONS.map((position) => plan.positions[position].map(itemKey));
   const boxed = plan.boxedPage === undefined ? null : itemKey(plan.boxedPage);
-  return JSON.stringify([surface, plan.bands, positions, plan.pageBox, boxed]);
+  return JSON.stringify([surface, positions, plan.pageBox, boxed]);
 }
 
 /**

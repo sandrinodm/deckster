@@ -4,6 +4,11 @@ import type { DeckConfig } from '@deckster/engine/config';
 import type { DocumentMetadata } from '@deckster/engine/document-metadata';
 
 /**
+ * The chrome placeholders with deck-wide values.
+ */
+const DECK_PLACEHOLDERS = /\{(?:title|date)\}/g;
+
+/**
  * Resolves the document-wide classification and Purview label for both export formats.
  */
 export function resolveDocumentMetadata(
@@ -14,7 +19,13 @@ export function resolveDocumentMetadata(
   const definition = chrome.items['classification'];
   const brandText = definition?.kind === 'text' ? defaultText(definition.text) : undefined;
   const deckText = classificationOverride(config.chrome?.['classification']);
-  const classification = (explicit ?? deckText ?? brandText)?.trim();
+  const chromeText = deckText ?? brandText;
+  const classification = (
+    explicit ??
+    chromeText?.replace(DECK_PLACEHOLDERS, (token) =>
+      token === '{title}' ? config.title : (config.date ?? ''),
+    )
+  )?.trim();
   const labels = chrome.sensitivityLabels ?? {};
   const match = matchingLabel(labels, classification);
   const label = sensitivityLabel ?? (match === undefined ? undefined : labels[match]);
@@ -71,6 +82,13 @@ function matchingLabel(
     return classification;
   }
 
-  const folded = classification.toLowerCase();
-  return Object.keys(labels).find((key) => key.toLowerCase() === folded);
+  const folded = foldCase(classification);
+  return Object.keys(labels).find((key) => foldCase(key) === folded);
+}
+
+/**
+ * Folds case across uppercase expansions, such as ß to SS.
+ */
+function foldCase(text: string): string {
+  return text.toUpperCase().toLowerCase();
 }

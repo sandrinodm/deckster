@@ -30,7 +30,7 @@ import { hasGrainOnly } from '#plan/plan-scene.ts';
 import { timingXml, type RevealTarget } from '#pptx/animation-xml.ts';
 import { writeChart } from '#pptx/chart-frame.ts';
 import { chromeXml, footerXml, slideNumberXml } from '#pptx/chrome-xml.ts';
-import { chromeShapes, sameChrome } from '#pptx/chrome.ts';
+import { chromeShapes, isChromeProgress, sameChrome } from '#pptx/chrome.ts';
 import { diagramXml } from '#pptx/diagram-xml.ts';
 import { offSlidePlaceholderXml, textFrameXml } from '#pptx/frame-xml.ts';
 import { isLayoutArtNode, showsLayoutArt } from '#pptx/layout-art.ts';
@@ -78,6 +78,11 @@ const QUERY_OR_FRAGMENT_PATTERN = /[?#]/;
  * The PowerPoint action of a link that jumps to a slide.
  */
 const SLIDE_JUMP_ACTION = 'ppaction://hlinksldjump';
+
+/**
+ * Identifies nodes under the deck-wide chrome root in a captured selector.
+ */
+const CHROME_ROOT_SELECTOR = /\.kit-chrome(?=\s*>)/;
 
 /**
  * Counts of what a slide holds, for the export report.
@@ -458,36 +463,46 @@ function contentShapes(writer: Writer): SlideShapes {
   const grouped = isAnimated(options) ? planned : withoutReplaced(planned);
   const chrome = chromeShapes(slide, grouped);
   const layoutChrome = options.chrome ?? [];
-  // Background layers are the slide's first shapes, so they would cover the chrome its layout
-  // draws; a slide that has them draws its own chrome over them instead.
   const source = options.layoutSource;
   const hasLayoutArt = source !== undefined;
   const shown = source !== undefined && showsLayoutArt(slide, source);
-  /**
-   * Whether the item is art the slide's layout part draws for it.
-   */
-  const inLayout = (item: PlanItem): boolean => shown && isLayoutArtNode(item.node);
-  const backdrop = slide.plan.items.some((item) => item.node.backdrop === true && !inLayout(item));
-  const placedCoversChrome = slide.plan.items.some(
-    (item) =>
-      item.node.placed === true &&
-      layoutChrome.some((shape) => rectsOverlap(item.node.rect, shape.node.rect)),
+  const chromeNodes = new Set<SceneNode>(chrome.map((shape) => shape.node));
+  const items = grouped.filter(
+    ({ node }) => !chromeNodes.has(node) && !(shown && isLayoutArtNode(node)),
   );
+  const backdrop = items.some(({ node }) => node.backdrop === true);
   const hidesLayout = hasLayoutArt && !shown;
   const inherits =
-    !backdrop && !placedCoversChrome && !hidesLayout && sameChrome(chrome, layoutChrome);
-  const showMaster =
+    !backdrop &&
     !hidesLayout &&
-    (inherits ||
-      (!backdrop && !placedCoversChrome && chrome.length === 0 && layoutChrome.length === 0));
-  const chromeNodes = new Set<SceneNode>(chrome.map((shape) => shape.node));
-  const items = grouped.filter((item) => !chromeNodes.has(item.node) && !inLayout(item));
+    sameChrome(chrome, layoutChrome) &&
+    !coversInheritedChrome(items, layoutChrome);
   const assigned = assignPlaceholders(items, options);
+  const placed: PlanItem[] = [];
+  const progress: PlanItem[] = [];
   for (const item of items) {
-    shapes.push(itemXml(writer, item, assigned));
+    if (isChromeProgress(item.node)) {
+      progress.push(item);
+    } else if (isPlacedContent(item.node)) {
+      placed.push(item);
+    } else {
+      shapes.push(itemXml(writer, item, assigned));
+    }
   }
 
-  shapes.push(slideChromeXml(writer, chrome, inherits));
+  if (!inherits) {
+    shapes.push(
+      ownChromeXml(
+        writer,
+        chrome.filter((shape) => shape.kind === 'band'),
+      ),
+    );
+  }
+
+  shapes.push(...placed.map((item) => itemXml(writer, item, assigned)));
+  const anchored = chrome.filter((shape) => shape.kind !== 'band');
+  shapes.push(slideChromeXml(writer, anchored, inherits));
+  shapes.push(...progress.map((item) => itemXml(writer, item, assigned)));
 
   for (const [kind, text] of fieldPlaceholders(slide, options)) {
     shapes.push(offSlidePlaceholderXml(text.text, writer.nextId(), text.ref, CANVAS_WIDTH_PX));
@@ -495,7 +510,35 @@ function contentShapes(writer: Writer): SlideShapes {
   }
 
   filled.push(...[...assigned.values()].map((entry) => entry.kind));
-  return { shapes, showMaster, filled };
+  return { shapes, showMaster: inherits, filled };
+}
+
+/**
+ * Local shapes paint over inherited artwork. Redraw it when that would reverse the scene's
+ * layering, or when placed content intersects the inherited chrome.
+ */
+function coversInheritedChrome(
+  items: readonly PlanItem[],
+  chrome: readonly ChromeShape[],
+): boolean {
+  return items.some(({ node }) => {
+    if (isChromeProgress(node)) {
+      return false;
+    }
+
+    return chrome.some(
+      (shape) =>
+        (shape.kind === 'band' || node.placed === true) && rectsOverlap(node.rect, shape.node.rect),
+    );
+  });
+}
+
+/**
+ * A placed node belongs to slide content. A node under the deck-wide chrome root cannot belong to
+ * the slide's placed layer, even if a scene producer sets the flag on it.
+ */
+function isPlacedContent(node: SceneNode): boolean {
+  return node.placed === true && !CHROME_ROOT_SELECTOR.test(node.selector);
 }
 
 /**
@@ -1256,16 +1299,7 @@ function slideChromeXml(writer: Writer, chrome: readonly ChromeShape[], inherits
     totals: writer.options.totals ?? null,
   };
   const footer = chrome.find((shape) => shape.kind === 'footer');
-  const own = inherits
-    ? inheritedFooter(writer, footer)
-    : chromeXml(
-        writer.pkg,
-        writer.path,
-        chrome,
-        writer.nextId,
-        writer.context,
-        writer.options.brand.label,
-      );
+  const own = inherits ? inheritedFooter(writer, footer) : ownChromeXml(writer, chrome);
   const page = chrome.find((shape) => shape.kind === 'page');
   if (page === undefined) {
     return own;
@@ -1273,6 +1307,20 @@ function slideChromeXml(writer: Writer, chrome: readonly ChromeShape[], inherits
 
   const spec = inherits ? (writer.options.slideNumberSpec ?? null) : null;
   return own + slideNumberXml(page, spec, writer.nextId(), context);
+}
+
+/**
+ * Writes chrome shapes directly into the slide at their respective positions in the paint order.
+ */
+function ownChromeXml(writer: Writer, chrome: readonly ChromeShape[]): string {
+  return chromeXml(
+    writer.pkg,
+    writer.path,
+    chrome,
+    writer.nextId,
+    writer.context,
+    writer.options.brand.label,
+  );
 }
 
 /**

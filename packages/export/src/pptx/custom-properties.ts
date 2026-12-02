@@ -32,7 +32,7 @@ export function writeCustomProperties(
   const label = metadata.sensitivityLabel;
   if (label !== undefined) {
     // ContentBits records the policy markings applied, which is zero for this export.
-    properties.push([`MSIP_Label_${label.id}_ContentBits`, '0']);
+    properties.push([`MSIP_Label_${label.id}_ContentBits`, '0'], ['Sensitivity', label.id]);
   }
 
   if (properties.length === 0) {

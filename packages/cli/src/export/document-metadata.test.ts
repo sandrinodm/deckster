@@ -50,6 +50,55 @@ describe('resolveDocumentMetadata', () => {
     });
   });
 
+  it('expands deck-wide placeholders once before looking up a label', () => {
+    const chrome: ChromeTokens = {
+      ...CHROME,
+      items: {
+        classification: { kind: 'text', position: 'bottom', text: ' {title} · {date} ' },
+      },
+      sensitivityLabels: { 'Board {date} · Q4': LABEL },
+    };
+    const config = { ...DECK, title: 'Board {date}', date: 'Q4' };
+    expect(resolveDocumentMetadata(config, chrome)).toEqual({
+      classification: 'Board {date} · Q4',
+      sensitivityLabel: { ...LABEL, name: 'Board {date} · Q4', method: 'Standard' },
+    });
+    expect(
+      resolveDocumentMetadata(
+        { ...DECK, title: 'Internal', chrome: { classification: '{title} {date}' } },
+        CHROME,
+      ),
+    ).toEqual({
+      classification: 'Internal',
+      sensitivityLabel: { ...LABEL, name: 'Internal', method: 'Standard' },
+    });
+  });
+
+  it('keeps explicit metadata classification placeholders literal', () => {
+    const config = { ...DECK, title: 'Internal', metadata: { classification: '{title}' } };
+    expect(resolveDocumentMetadata(config, CHROME)).toEqual({ classification: '{title}' });
+  });
+
+  it('matches Unicode case expansions while preferring the exact label key', () => {
+    const chrome: ChromeTokens = {
+      ...CHROME,
+      sensitivityLabels: {
+        'Vertraulich – Großkunden': LABEL,
+        'Vertraulich – Grosskunden': { ...LABEL, name: 'Exact spelling' },
+      },
+    };
+    const folded = resolveDocumentMetadata(
+      { ...DECK, metadata: { classification: 'VERTRAULICH – GROSSKUNDEN' } },
+      chrome,
+    );
+    const exact = resolveDocumentMetadata(
+      { ...DECK, metadata: { classification: 'Vertraulich – Grosskunden' } },
+      chrome,
+    );
+    expect(folded.sensitivityLabel?.name).toBe('Vertraulich – Großkunden');
+    expect(exact.sensitivityLabel?.name).toBe('Exact spelling');
+  });
+
   it('prefers explicit classification and exact label keys', () => {
     const config = {
       ...DECK,

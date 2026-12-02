@@ -275,6 +275,66 @@ layer(NodeServices.layer)('buildPptx', (it) => {
     }),
   );
 
+  it.effect('paints local pictures, bands, placed content, labels and progress in order', () =>
+    Effect.gen(function* () {
+      const { tokens } = yield* loadBrand(WORKSPACE_ROOT, 'nocturne');
+      const band = boxNode(4, {
+        chromeItem: 'band-top',
+        chromeKind: 'band',
+        rect: { x: 0, y: 0, width: 1920, height: 72 },
+      });
+      const classification = chromeTextNode(5, 'classification', 'Confidential');
+      const progress = boxNode(3, {
+        chromeItem: 'progress',
+        chromeKind: 'progress',
+        exportName: 'Progress',
+        rect: { x: 0, y: 0, width: 480, height: 3 },
+      });
+      const photo = imageOf(1, '/brand/logo.png', {
+        alt: 'Bleed photo',
+        rect: { x: 1056, y: 0, width: 864, height: 1080 },
+      });
+      const badge = boxNode(2, {
+        placed: true,
+        exportName: 'Audit badge',
+        rect: { x: 96, y: 25, width: 130, height: 32 },
+      });
+      const placedPhoto = imageOf(6, '/brand/logo.png', {
+        placed: true,
+        alt: 'Placed photo',
+        rect: { x: 300, y: 10, width: 150, height: 60 },
+      });
+      const base = [band, classification, progress];
+      const slides = [
+        slideInput(0, base),
+        slideInput(1, [photo, ...base]),
+        slideInput(2, [badge, ...base, placedPhoto]),
+        slideInput(3, [
+          band,
+          { ...progress, rect: { ...progress.rect, width: 960 } },
+          chromeTextNode(5, 'classification', 'Draft'),
+        ]),
+      ];
+      const parts = partsOf((yield* buildPptx(deckInput(tokens, slides))).bytes);
+      const inherited = parts['ppt/slides/slide1.xml'] ?? '';
+      expect(inherited).not.toContain('showMasterSp="0"');
+      expect(inherited).not.toContain('name="band-top"');
+      expect(inherited).toContain('name="Progress"');
+
+      const names = /<p:cNvPr\b[^>]* name="([^"]+)"/g;
+      const paintOrder = slides.slice(1).map((_, index) => {
+        const xml = parts[`ppt/slides/slide${index + 2}.xml`] ?? '';
+        expect(xml).toContain('showMasterSp="0"');
+        return [...xml.matchAll(names)].map((match) => match[1]);
+      });
+      expect(paintOrder).toEqual([
+        ['Picture: Bleed photo', 'band-top', 'classification', 'Progress'],
+        ['band-top', 'Audit badge', 'Picture: Placed photo', 'classification', 'Progress'],
+        ['band-top', 'classification', 'Progress'],
+      ]);
+    }),
+  );
+
   it.effect('writes escaped core and custom document properties with a package relationship', () =>
     Effect.gen(function* () {
       const brand = yield* loadBrand(WORKSPACE_ROOT, 'default');
@@ -313,6 +373,7 @@ layer(NodeServices.layer)('buildPptx', (it) => {
         [`${prefix}_Name`, 'Board &amp; legal'],
         [`${prefix}_SiteId`, label.siteId],
         [`${prefix}_ContentBits`, '0'],
+        ['Sensitivity', label.id],
       ];
       for (const [index, [name, value]] of expected.entries()) {
         expect(custom).toContain(
@@ -496,6 +557,35 @@ layer(NodeServices.layer)('buildPptx', (it) => {
       const xml = partsOf((yield* buildPptx(input)).bytes)['ppt/slides/slide1.xml'] ?? '';
       expect(slideNumberField(xml)).toBe('1');
       expect(slideText(xml)).toBe('Q4 2026 · 1 / 1');
+    }),
+  );
+
+  it.effect('renumbers a subset while preserving a section title with the same numeral', () =>
+    Effect.gen(function* () {
+      const { tokens } = yield* loadBrand(WORKSPACE_ROOT, 'default');
+      const text = 'Phase 2 / 2 of 16';
+      const flat = pageNode(1, text);
+      const tagged = {
+        ...flat,
+        paragraphs: [
+          paragraph([
+            line(text, 1010, {
+              runs: [
+                run('Phase 2 / ', { chromeToken: 'literal' }),
+                run('2', { chromeToken: 'page-number' }),
+                run(' of ', { chromeToken: 'literal' }),
+                run('16', { chromeToken: 'page-total' }),
+              ],
+            }),
+          ]),
+        ],
+      };
+      for (const page of [flat, tagged]) {
+        const input = deckInput(tokens, [slideInput(1, [page])]);
+        const xml = partsOf((yield* buildPptx(input)).bytes)['ppt/slides/slide1.xml'] ?? '';
+        expect(slideNumberField(xml)).toBe('1');
+        expect(slideText(xml)).toBe('Phase 2 / 1 of 1');
+      }
     }),
   );
 

@@ -10,7 +10,7 @@ import {
 } from 'pdf-lib';
 
 import { classificationProperties } from '#document-metadata.ts';
-import { el, escapeXml } from '#ooxml/xml.ts';
+import { el, escapeXml, stripInvalidXmlCharacters } from '#ooxml/xml.ts';
 
 /**
  * Matches the milliseconds of an ISO 8601 timestamp, which XMP dates leave out.
@@ -59,9 +59,10 @@ export type PdfInfo = Omit<DocumentMetadata, 'author'> & {
  * same values (ISO 32000-1 §14.3.2), which PDF/A and PDF/UA checkers read.
  *
  * @param document - The document; changed in place.
- * @param info - The values.
+ * @param input - The values.
  */
-export function writeMetadata(document: PDFDocument, info: PdfInfo): void {
+export function writeMetadata(document: PDFDocument, input: PdfInfo): void {
+  const info = sanitizeMetadata(input);
   document.setTitle(info.title, { showInWindowTitleBar: true });
   if (typeof info.author === 'string') {
     document.setAuthor(info.author);
@@ -90,6 +91,41 @@ export function writeMetadata(document: PDFDocument, info: PdfInfo): void {
     Subtype: 'XML',
   });
   document.catalog.set(PDFName.of('Metadata'), document.context.register(stream));
+}
+
+/**
+ * Gives the Info dictionary and XMP the same XML-compatible text.
+ */
+function sanitizeMetadata(input: PdfInfo): PdfInfo {
+  const info = {
+    ...input,
+    title: stripInvalidXmlCharacters(input.title),
+    language: stripInvalidXmlCharacters(input.language),
+  };
+  if (typeof input.author === 'string') {
+    info.author = stripInvalidXmlCharacters(input.author);
+  }
+
+  if (input.subject !== undefined) {
+    info.subject = stripInvalidXmlCharacters(input.subject);
+  }
+
+  if (input.keywords !== undefined) {
+    info.keywords = input.keywords.map(stripInvalidXmlCharacters);
+  }
+
+  if (input.classification !== undefined) {
+    info.classification = stripInvalidXmlCharacters(input.classification);
+  }
+
+  if (input.sensitivityLabel !== undefined) {
+    info.sensitivityLabel = {
+      ...input.sensitivityLabel,
+      name: stripInvalidXmlCharacters(input.sensitivityLabel.name),
+    };
+  }
+
+  return info;
 }
 
 /**

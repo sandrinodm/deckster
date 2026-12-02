@@ -14,8 +14,7 @@ export function embedPlugins(plugins: readonly DeckPlugin[]): readonly DeckPlugi
 }
 
 /**
- * A plugin with only its name, layouts, components and chrome. The parts are copied by name, so a
- * member added to `DeckPlugin` later stays out of embedded decks until it is listed here.
+ * Copies only the plugin parts that draw inside the canvas.
  *
  * @param plugin - The plugin to reduce.
  */
@@ -31,6 +30,10 @@ function slideParts(plugin: DeckPlugin): DeckPlugin {
 
   if (plugin.chrome !== undefined) {
     parts.chrome = plugin.chrome;
+  }
+
+  if (plugin.slideChrome !== undefined) {
+    parts.slideChrome = plugin.slideChrome;
   }
 
   return parts;

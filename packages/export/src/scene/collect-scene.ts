@@ -2429,7 +2429,8 @@ export function collectScene(options: CollectOptions): CollectedScene {
       ...(chromeKind === 'logo' ||
       chromeKind === 'page' ||
       chromeKind === 'text' ||
-      chromeKind === 'band'
+      chromeKind === 'band' ||
+      chromeKind === 'progress'
         ? { chromeKind }
         : {}),
     };
@@ -2586,6 +2587,7 @@ export function collectScene(options: CollectOptions): CollectedScene {
       !inBackdrop &&
       !inPlaced &&
       chromeKind !== 'band' &&
+      chromeKind !== 'progress' &&
       shapePreset === undefined &&
       rect.x <= FULL_BLEED_TOLERANCE_PX &&
       rect.y <= FULL_BLEED_TOLERANCE_PX &&

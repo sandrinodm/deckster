@@ -26,7 +26,7 @@ vi.mock('@deckster/engine', async (original) => ({
       date: 'Q4 2026',
       slides: view.entries.map((slideMeta) => ({ module: { slideMeta } })),
     },
-    slides: view.entries.map(() => ({ hidden: false })),
+    slides: view.entries.map(({ role, title }) => ({ role, title, hidden: false })),
     position: { slide: view.index },
   }),
   useLayouts: () => new Map(),
@@ -141,5 +141,25 @@ describe('Chrome', () => {
     expect(container.querySelector('[data-entering="true"]')?.textContent).toBe(
       'Appendix Q4 2026 · 3 / 3',
     );
+  });
+
+  it('cross-fades a page item when its section changes', () => {
+    view.entries = [
+      { role: 'section', title: 'Phase 1' },
+      { role: 'content', title: 'Review' },
+      { role: 'section', title: 'Phase 2' },
+    ];
+    view.chrome = {
+      items: { page: { kind: 'page', position: 'bottom', format: '{section} / {n}' } },
+      progress: { show: false, edge: 'bottom', thickness: 3 },
+    };
+    show(0);
+    show(1);
+    expect(container.querySelectorAll('.kit-chrome-layer')).toHaveLength(1);
+    expect(container.querySelector('.kit-chrome-layer')?.textContent).toBe('Phase 1 / 2');
+
+    show(2);
+    expect(container.querySelector('[data-leaving="true"]')?.textContent).toBe('Phase 1 / 2');
+    expect(container.querySelector('[data-entering="true"]')?.textContent).toBe('Phase 2 / 3');
   });
 });

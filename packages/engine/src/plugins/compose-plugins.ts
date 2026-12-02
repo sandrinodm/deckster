@@ -35,6 +35,11 @@ export type DeckRuntime = {
   chrome: readonly ComponentType[];
 
   /**
+   * Chrome components rendered between a stage slide's layout and placed content, by plugin.
+   */
+  slideChrome: ReadonlyMap<string, ComponentType>;
+
+  /**
    * Stage wrappers around the canvas, outermost first, in plugin order.
    */
   stages: readonly ComponentType<{ children: ReactNode }>[];
@@ -93,6 +98,11 @@ export function composePlugins(plugins: readonly DeckPlugin[]): DeckRuntime {
     components,
     stepOverride: readStepOverride(components),
     chrome: plugins.flatMap((plugin) => (plugin.chrome === undefined ? [] : [plugin.chrome])),
+    slideChrome: new Map(
+      plugins.flatMap((plugin) =>
+        plugin.slideChrome === undefined ? [] : [[plugin.name, plugin.slideChrome]],
+      ),
+    ),
     stages: plugins.flatMap((plugin) => (plugin.stage === undefined ? [] : [plugin.stage])),
     overlays: plugins.flatMap((plugin) => (plugin.overlay === undefined ? [] : [plugin.overlay])),
     keyHandlers: plugins.flatMap((plugin) =>

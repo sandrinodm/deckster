@@ -19,6 +19,11 @@ const PAGE_POSITION_STEP_PX = 48;
 const DIGIT_RUN = /\d+/g;
 
 /**
+ * Identifies progress bars in scenes captured before they carried chrome attributes.
+ */
+const PROGRESS_SELECTOR = /\.kit-chrome-progress(?![\w-])/;
+
+/**
  * A band, logo, label or page number as drawn on a slide.
  */
 export type ChromeShape = {
@@ -81,6 +86,13 @@ export function chromeShapes(slide: PptxSlideInput, items: readonly PlanItem[]):
     const shown = kind === 'page' ? text.replace(DIGIT_RUN, '#') : text;
     return [{ kind, node, key: keyOf(kind, node, JSON.stringify([shown, style])), slide }];
   });
+}
+
+/**
+ * Whether the node is slide-local progress, whose width varies and cannot be inherited.
+ */
+export function isChromeProgress(node: SceneNode): boolean {
+  return node.chromeKind === 'progress' || PROGRESS_SELECTOR.test(node.selector);
 }
 
 /**

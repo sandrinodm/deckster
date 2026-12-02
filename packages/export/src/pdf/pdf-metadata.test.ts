@@ -46,6 +46,25 @@ function readXmp(document: PDFDocument): string {
 }
 
 describe('writeMetadata', () => {
+  it('strips XML-forbidden characters from both Info and XMP metadata', async () => {
+    const document = await PDFDocument.create();
+    writeMetadata(document, {
+      title: 'Quarter\u0000ly review',
+      language: 'en-US',
+      date: new Date(0),
+      classification: 'Internal\u000bOnly\ufffe',
+    });
+    const reopened = await PDFDocument.load(await document.save(), { updateMetadata: false });
+    const info = reopened.context.lookup(reopened.context.trailerInfo.Info, PDFDict);
+    expect(reopened.getTitle()).toBe('Quarterly review');
+    expect(info.lookup(PDFName.of('Classification'), PDFHexString).decodeText()).toBe(
+      'InternalOnly',
+    );
+    const xmp = readXmp(reopened);
+    expect(xmp).toContain('>Quarterly review</rdf:li>');
+    expect(xmp).toContain('<pdfx:Classification>InternalOnly</pdfx:Classification>');
+  });
+
   it('round-trips document properties and Purview metadata in Info and XMP', async () => {
     const document = await PDFDocument.create();
     const label = {

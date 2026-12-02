@@ -430,6 +430,21 @@ describe('GitHub-flavored markdown in MDX slides', () => {
 });
 
 describe('readSlideMeta', () => {
+  it.each([
+    ['# {"Research & Development"}', 'Research & Development'],
+    ["# {'Research \\u0026 Development'}", 'Research & Development'],
+    ['# Quarter {1 + 1}', 'Quarter 2'],
+    ['# Quarter {next()}\n\n## Later heading', 'divider'],
+  ])('uses the rendered static heading text of a section for %s', async (heading, title) => {
+    const code = `---\nrole: section\n---\n${heading}\n`;
+    const source = slide('divider', 'mdx', code);
+    const meta = await Effect.runPromise(readSlideMeta({ ...source, kind: 'mdx' }));
+    const transformed = await Effect.runPromise(transformMdxSlide(source, false));
+    expect(meta).toMatchObject({ role: 'section', title });
+    expect(metaOf(transformed)).toMatchObject({ role: 'section', title });
+    expect(meta.titleFromId).toBe(title === 'divider' ? true : undefined);
+  });
+
   it('gives each slide the slideMeta its transform writes', async () => {
     const cases = [
       { id: 'framed', kind: 'mdx', code: '---\ntitle: From the frontmatter\n---\n# Not this' },
