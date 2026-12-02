@@ -40,6 +40,11 @@ const TITLE_ENTER_ORDER = 0;
 const REGION_ENTER_ORDER = 1;
 
 /**
+ * The data behind a brand renderer, keyed by its registration rather than its replaceable name.
+ */
+const BRAND_LAYOUT_DATA = new WeakMap<LayoutDefinition, BrandLayoutTokens>();
+
+/**
  * One region of a brand layout, as the tokens hold it.
  */
 type BrandRegion = BrandLayoutTokens['regions'][number];
@@ -188,11 +193,24 @@ export function BrandLayout({ layout, frontmatter, slots }: BrandLayoutProps): R
 export function brandLayoutDefinitions(
   layouts: readonly BrandLayoutTokens[],
 ): readonly LayoutDefinition[] {
-  return layouts.map((layout) => ({
-    name: layout.name,
-    component: (props: LayoutProps) => <BrandLayout {...props} layout={layout} />,
-    bleed: () => bleedSides(layout),
-  }));
+  return layouts.map((layout) => {
+    const definition: LayoutDefinition = {
+      name: layout.name,
+      component: (props) => <BrandLayout {...props} layout={layout} />,
+      bleed: () => bleedSides(layout),
+    };
+    BRAND_LAYOUT_DATA.set(definition, layout);
+    return definition;
+  });
+}
+
+/**
+ * Reads data for a winning brand renderer. A missing registration or code layout has no data.
+ */
+export function brandLayoutData(
+  definition: LayoutDefinition | undefined,
+): BrandLayoutTokens | undefined {
+  return definition === undefined ? undefined : BRAND_LAYOUT_DATA.get(definition);
 }
 
 /**

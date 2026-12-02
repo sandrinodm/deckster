@@ -14,6 +14,16 @@ import { VIRTUAL_LOCAL_LAYOUTS_ID } from '#virtual-modules.ts';
 const BRANDS = path.join('/workspace', 'brands');
 
 describe('affectsFallbacks', () => {
+  it('watches foreign contracts and their layouts folder without watching their components', () => {
+    const layouts = path.join(BRANDS, 'other', 'layouts');
+    for (const event of ['add', 'change', 'unlink']) {
+      expect(affectsFallbacks(BRANDS, event, path.join(layouts, 'hero/contract.ts'))).toBe(true);
+    }
+
+    expect(affectsFallbacks(BRANDS, 'addDir', layouts)).toBe(true);
+    expect(affectsFallbacks(BRANDS, 'unlinkDir', layouts)).toBe(true);
+    expect(affectsFallbacks(BRANDS, 'change', path.join(layouts, 'hero/layout.tsx'))).toBe(false);
+  });
   it('is true for any brand’s layouts.ts, added, changed or removed', () => {
     for (const event of ['add', 'change', 'unlink']) {
       expect(affectsFallbacks(BRANDS, event, path.join(BRANDS, 'other', 'layouts.ts'))).toBe(true);

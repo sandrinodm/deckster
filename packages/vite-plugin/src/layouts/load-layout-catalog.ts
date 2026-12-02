@@ -1,5 +1,6 @@
 import type { BrandTokens } from '@deckster/brand';
 import type { AnyLayoutContract } from '@deckster/engine/layout';
+import type { LimitCase } from '@deckster/kit/limit-cases';
 
 import engineCatalog from '@deckster/engine/catalog';
 import { deckCommand } from '@deckster/engine/command';
@@ -10,7 +11,8 @@ import {
   replacementRole,
   type ReplacementCheck,
 } from '@deckster/kit/catalog';
-import { Effect, Predicate } from 'effect';
+import { NodeFileSystem } from '@effect/platform-node';
+import { Effect, FileSystem, Option, Predicate } from 'effect';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -25,6 +27,7 @@ import {
   type Problem,
 } from '#errors.ts';
 import { checkContract } from '#layouts/check-contract.ts';
+import { loadLayoutLimits } from '#layouts/layout-limits.ts';
 import { adaptLegacyPersonRole, hasLegacyPersonRole } from '#layouts/legacy-person-role.ts';
 import { BRAND_CODE_SOURCE_PREFIX, type LocalCatalog } from '#layouts/local-layouts.ts';
 
@@ -278,7 +281,7 @@ export const mergeLayoutCatalog = Effect.fn('mergeLayoutCatalog')(function* (
 
       return modules.has(taken)
         ? joinsUnlessProblem(layout, otherCatalogClash(layout, entry, taken))
-        : deckBrandReplacement(layout, entry, taken);
+        : deckBrandReplacement(layout, entry, taken, brandCode);
     },
   );
   return {
@@ -349,7 +352,7 @@ type JoinCheck = (
   layout: CatalogLayout,
   entry: LocalCatalog,
   taken: CatalogLayout | undefined,
-) => JoinDecision;
+) => JoinDecision | Effect.Effect<JoinDecision>;
 
 /**
  * What code layouts did when they joined the catalog.
@@ -410,7 +413,8 @@ const joinCodeLayouts = Effect.fn('joinCodeLayouts')(function* (
       continue;
     }
 
-    const decision = decide(layout, entry, layouts.get(name));
+    const outcome = decide(layout, entry, layouts.get(name));
+    const decision = Effect.isEffect(outcome) ? yield* outcome : outcome;
     problems.push(...decision.problems);
     if (decision.joins !== undefined) {
       layouts.set(name, decision.joins);
@@ -564,11 +568,13 @@ function codeCatalog(entry: LocalCatalog): unknown {
  * @param layout - The code layout.
  * @param entry - Its contract file.
  * @param taken - The catalog module's layout that has the name.
+ * @param cases - The displaced brand code layout's declared limit cases.
  */
 function replacementOf(
   layout: CatalogLayout,
   entry: LocalCatalog,
   taken: CatalogLayout,
+  cases: readonly LimitCase[] = [],
 ): JoinDecision {
   if (layout.contract.replaces !== true) {
     return joinsUnlessProblem(layout, moduleLayoutClash(layout, entry, taken));
@@ -579,7 +585,7 @@ function replacementOf(
   const lead =
     `The code layout "${name}" (${entry.ref.displayPath}) replaces the ${name} layout of ` +
     taken.source;
-  const check = replacementCheck(taken, layout);
+  const check = replacementCheck(taken, layout, cases);
   if (typeof check === 'string') {
     const problem: LayoutProblem = {
       ...at,
@@ -631,11 +637,16 @@ function replacementOf(
  *
  * @param taken - The catalog module's layout being replaced.
  * @param layout - The code layout that replaces it.
+ * @param cases - Additional limit cases declared by the displaced layout.
  * @returns The check, or the message of what it threw.
  */
-function replacementCheck(taken: CatalogLayout, layout: CatalogLayout): ReplacementCheck | string {
+function replacementCheck(
+  taken: CatalogLayout,
+  layout: CatalogLayout,
+  cases: readonly LimitCase[],
+): ReplacementCheck | string {
   try {
-    return checkReplacement(taken.contract, layout.contract);
+    return checkReplacement(taken.contract, layout.contract, cases);
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
@@ -754,16 +765,45 @@ function dataLayoutClash(
 /**
  * A deck can take a name from its brand only with an explicit, compatible replacement.
  */
-function deckBrandReplacement(
+const deckBrandReplacement = Effect.fn('deckBrandReplacement')(function* (
   layout: CatalogLayout,
   entry: LocalCatalog,
   taken: CatalogLayout,
-): JoinDecision {
+  brandCode: readonly LocalCatalog[],
+): Effect.fn.Return<JoinDecision> {
+  const name = layout.contract.name;
   if (layout.contract.replaces === true) {
-    return replacementOf(layout, entry, taken);
+    const original = brandCode.find(
+      (candidate) =>
+        candidate.source === taken.source &&
+        path.basename(path.dirname(candidate.ref.file)) === name,
+    );
+    if (original === undefined) {
+      return replacementOf(layout, entry, taken);
+    }
+
+    const dir = path.dirname(original.ref.file);
+    const root = path.resolve(dir, '../../../..');
+    const loadLimits = loadLayoutLimits([{ name, contract: taken.contract, dir }], root);
+    const fs = yield* Effect.serviceOption(FileSystem.FileSystem);
+    const [limits] = yield* Option.isSome(fs)
+      ? loadLimits.pipe(Effect.provideService(FileSystem.FileSystem, fs.value))
+      : loadLimits.pipe(Effect.provide(NodeFileSystem.layer));
+    if (limits?.kind === 'problem') {
+      return joinsUnlessProblem(layout, {
+        code: 'layout-replace-breaks',
+        file: entry.ref.file,
+        layout: name,
+        message:
+          `Cannot check the replacement for "${name}" against ` +
+          `${path.relative(root, limits.problem.file)}. ${limits.problem.message}`,
+        fix: limits.problem.fix,
+      });
+    }
+
+    return replacementOf(layout, entry, taken, limits?.cases);
   }
 
-  const name = layout.contract.name;
   return joinsUnlessProblem(layout, {
     code: 'layout-name-clash',
     file: entry.ref.file,
@@ -775,7 +815,7 @@ function deckBrandReplacement(
       'Write `replaces: true` in the deck contract to replace the brand layout, ' +
       'or rename the layout folder, contract and component.',
   });
-}
+});
 
 /**
  * The problem for a deck's code layout named like a layout of the deck's brand that is not in the

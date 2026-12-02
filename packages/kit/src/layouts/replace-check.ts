@@ -13,6 +13,8 @@ import { checkLayoutFields } from '@deckster/engine/layout';
 import { BODY_SLOT } from '@deckster/engine/slots';
 import { Cause, Exit, Option, Result, Schema, SchemaIssue } from 'effect';
 
+import type { LimitCase } from '#layouts/limit-cases.ts';
+
 import { isRequiredField, ownField, ownSlot } from '#layouts/contract-lookup.ts';
 import { LIMIT_CASES } from '#layouts/limit-cases.ts';
 
@@ -81,31 +83,33 @@ type SampleFrontmatter = {
 };
 
 /**
- * Checks that a code layout can replace a kit or engine layout of the same name without breaking a
- * deck written for the original: every field the original requires stays required, every field it
- * accepts is accepted, and no field it leaves optional or lacks becomes required; every slot it has
- * stays, required where it was, accepting at least what it accepted, and no slot becomes required
- * that was not; its example and every limit case of the kit's stress test (`LIMIT_CASES`) decode
- * against the replacement and pass its `checks` (a schema or `checks` that throws is an error, not
- * a crash); and the title is required exactly when the original requires it. A dropped PowerPoint
- * mapping is a warning, and every changed budget, variant or title limit a note.
+ * Checks that a code layout can replace a layout of the same name without breaking a deck written
+ * for the original: every field the original requires stays required, every field it accepts is
+ * accepted, and no field it leaves optional or lacks becomes required; every slot it has stays,
+ * required where it was, accepting at least what it accepted, and no slot becomes required that was
+ * not; its example and declared limit cases, including kit stress-test cases, decode against the
+ * replacement and pass its `checks` (a schema or `checks` that throws is an error, not a crash);
+ * and the title is required exactly when the original requires it. A dropped PowerPoint mapping is
+ * a warning, and every changed budget, variant or title limit a note.
  *
  * A limit case the original itself does not accept alone (the stress test adds fields to some) is
  * skipped. Real slides are checked by the build and by `checkReplacedSlides` in the deck plugin.
  *
  * @param original - The contract of the layout being replaced.
  * @param replacement - The code layout's contract, which says `replaces: true`.
+ * @param extraCases - Limit cases declared by the original code layout.
  * @returns The errors, warnings and notes; all empty when the replacement fits.
  */
 export function checkReplacement(
   original: AnyLayoutContract,
   replacement: AnyLayoutContract,
+  extraCases: readonly LimitCase[] = [],
 ): ReplacementCheck {
   return {
     errors: [
       ...fieldProblems(original, replacement),
       ...slotProblems(original, replacement),
-      ...sampleProblems(original, replacement),
+      ...sampleProblems(original, replacement, extraCases),
       ...titleProblems(original, replacement),
       ...roleProblems(original, replacement),
     ],
@@ -155,13 +159,17 @@ function roleProblems(
  * layout's example and its limit cases, each only when the layout itself accepts it.
  *
  * @param original - The contract of the layout being replaced.
+ * @param extraCases - The original code layout's additional limit cases.
  * @returns The samples, the example first.
  */
-export function replacementSamples(original: AnyLayoutContract): readonly SampleFrontmatter[] {
+export function replacementSamples(
+  original: AnyLayoutContract,
+  extraCases: readonly LimitCase[] = [],
+): readonly SampleFrontmatter[] {
   const cases = Object.hasOwn(LIMIT_CASES, original.name) ? (LIMIT_CASES[original.name] ?? []) : [];
   const samples: SampleFrontmatter[] = [
     { label: 'its example', frontmatter: exampleFrontmatter(original.example) },
-    ...cases.map((limitCase) => ({
+    ...[...cases, ...extraCases].map((limitCase) => ({
       label: `the limit case "${limitCase.name}"`,
       frontmatter: limitCase.frontmatter,
     })),
@@ -397,10 +405,12 @@ function acceptsProblems(
  *
  * @param original - The replaced layout's contract.
  * @param replacement - The replacement's contract.
+ * @param extraCases - Limit cases from the original code layout.
  */
 function sampleProblems(
   original: AnyLayoutContract,
   replacement: AnyLayoutContract,
+  extraCases: readonly LimitCase[],
 ): ReplacementProblem[] {
   const reported = new Set([
     ...Object.keys(original.schema.fields).filter(
@@ -409,7 +419,7 @@ function sampleProblems(
     ...newlyRequiredFields(original, replacement),
   ]);
   const failures = new Map<string, { problem: ReplacementProblem; labels: string[] }>();
-  for (const sample of replacementSamples(original)) {
+  for (const sample of replacementSamples(original, extraCases)) {
     for (const failure of sampleFailures(original, replacement, sample)) {
       if (reported.has(failure.field)) {
         continue;

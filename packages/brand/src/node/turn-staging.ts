@@ -14,6 +14,7 @@ import {
   realpath,
   rename,
   rm,
+  rmdir,
   unlink,
 } from 'node:fs/promises';
 import path from 'node:path';
@@ -945,6 +946,7 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
   const applied: AppliedChange[] = [];
   const conflicts: string[] = [];
   const byPath = new Map(walk.entries.map((entry) => [entry.path, entry]));
+  const layoutDeletions = new Set<string>();
   for (const file of plan.deletions) {
     const target = path.join(staging.deckReal, file);
     if (file.startsWith('layouts/')) {
@@ -966,6 +968,10 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
     const now = yield* realState(target, limits);
     if (now === null) {
       staging.current.set(file, null);
+      if (file.startsWith('layouts/')) {
+        layoutDeletions.add(path.posix.dirname(file));
+      }
+
       continue;
     }
 
@@ -981,6 +987,13 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
     staging.current.set(file, null);
     staging.cache.delete(file);
     applied.push(change);
+    if (file.startsWith('layouts/')) {
+      layoutDeletions.add(path.posix.dirname(file));
+    }
+  }
+
+  for (const folder of layoutDeletions) {
+    yield* pruneDeletedLayoutFolders(staging, folder, byPath);
   }
 
   for (const file of plan.candidates) {
@@ -1070,6 +1083,63 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
     conflicts: [...new Set(conflicts)].toSorted(),
   });
 });
+
+/**
+ * Removes empty layout folders deleted from staging. The recorded file images can recreate their
+ * parents on undo, and rmdir preserves directories with untracked or concurrently added files.
+ */
+const pruneDeletedLayoutFolders = Effect.fn('pruneDeletedLayoutFolders')(function* (
+  staging: Staging,
+  folder: string,
+  byPath: ReadonlyMap<string, PlanEntry>,
+): Effect.fn.Return<void, PlatformError> {
+  for (
+    let relative = folder;
+    relative.startsWith('layouts/');
+    relative = path.posix.dirname(relative)
+  ) {
+    if (
+      byPath.has(relative) ||
+      (yield* lstatOptional(path.join(staging.absolute, relative))) !== undefined
+    ) {
+      return;
+    }
+
+    const target = path.join(staging.deckReal, relative);
+    const resolved = yield* attempt(target, 'realpath', () => realpath(target)).pipe(Effect.option);
+    if (Option.isNone(resolved)) {
+      continue;
+    }
+
+    if (resolved.value !== target) {
+      return;
+    }
+
+    const removed = yield* removeEmptyFolder(target);
+    if (!removed) {
+      return;
+    }
+  }
+});
+
+/**
+ * Removes a plain directory only while it is empty, without following a replacement symlink.
+ */
+function removeEmptyFolder(target: string): Effect.Effect<boolean, PlatformError> {
+  return attempt(target, 'rmdir', async () => {
+    try {
+      await rmdir(target);
+      return true;
+    } catch (error) {
+      const code = (error as { readonly code?: string }).code;
+      if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'ENOTEMPTY' || code === 'EEXIST') {
+        return false;
+      }
+
+      throw error;
+    }
+  });
+}
 
 /**
  * Mirrors a change the framework itself made to a real content file during a turn (a slide the deck

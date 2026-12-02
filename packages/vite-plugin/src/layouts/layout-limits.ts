@@ -4,11 +4,15 @@ import type { LimitCase } from '@deckster/kit/limit-cases';
 import { deckCommand } from '@deckster/engine/command';
 import { KEBAB_CASE_PATTERN } from '@deckster/engine/names';
 import { BODY_SLOT } from '@deckster/engine/slots';
-import { importContracts } from '@deckster/vite-plugin';
 import { Effect, FileSystem, Predicate, Result, Schema, SchemaIssue } from 'effect';
 import path from 'node:path';
 
-import { EXAMPLE_CASE } from '#layouts/limit-deck.ts';
+import { importContracts } from '#layouts/import-contracts.ts';
+
+/**
+ * The reserved name of the slide rendered from the contract's example.
+ */
+export const EXAMPLE_CASE = 'example';
 
 /**
  * The optional file in a code layout's folder whose default export lists its limit cases.

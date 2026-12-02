@@ -45,6 +45,49 @@ const workspaceWith = Effect.fn('workspaceWith')(function* (layouts: readonly ob
 });
 
 describe('brand layouts in the CLI', () => {
+  it.effect('reports a foreign code fallback only when it names a built-in layout', () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const root = yield* workspaceWith([]);
+        const deckDir = path.join(root, 'decks', 'demo');
+        const files = ['slides/private.mdx', 'slides/cover.mdx'];
+        const cases = [
+          ['private', 'private-wall'],
+          ['cover', 'title'],
+        ] as const;
+        for (const [name, fallback] of cases) {
+          const layout = `foreign-${name}`;
+          const dir = path.join(root, 'brands', 'weak-accent', 'layouts', layout);
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(
+            path.join(dir, 'contract.ts'),
+            `export default defineLayoutContract({ name: '${layout}', fallback: '${fallback}' });\n`,
+          );
+          fs.writeFileSync(
+            path.join(deckDir, 'slides', `${name}.mdx`),
+            `---\nlayout: ${layout}\n---\n`,
+          );
+        }
+
+        const found = yield* findBrandFallbacks({
+          workspaceRoot: root,
+          deckDir,
+          files,
+          brand: 'hidden-logo',
+          hasLayout: (name) => name === 'title' || name === 'private-wall',
+        });
+        expect([...found]).toEqual([
+          [
+            'slides/cover.mdx',
+            {
+              sourceLayout: 'foreign-cover',
+              brands: [{ brand: 'weak-accent', fallback: 'title' }],
+            },
+          ],
+        ]);
+      }),
+    ).pipe(Effect.provide(NodeServices.layer)),
+  );
   it.effect('lists the brand layouts first, with source, fallback and label', () =>
     Effect.scoped(
       Effect.gen(function* () {

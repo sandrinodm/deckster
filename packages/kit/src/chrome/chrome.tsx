@@ -17,6 +17,7 @@ import {
   type PlannedChromeItem,
   type ChromePlan,
 } from '#chrome/chrome-plan.ts';
+import { brandLayoutData } from '#layouts/brand-layout.tsx';
 import { resolvePlace } from '#place/resolve-place.ts';
 
 /**
@@ -184,12 +185,11 @@ function useChromePlan(slideIndex?: number): Pick<ChromeLook, 'plan' | 'surface'
   const entry = deck.manifest.slides[index]?.module.slideMeta;
   const frontmatter = entry?.frontmatter ?? { layout: 'default' };
   const slots = entry?.slots ?? [];
-  const own = brand.layouts.find((layout) => layout.name === frontmatter.layout);
+  const definition = layouts.get(frontmatter.layout);
+  const own = brandLayoutData(definition);
   // Brand layouts supply canvas rectangles. Code layouts declare which band positions they cover.
   const bleed: readonly BleedSide[] =
-    own === undefined
-      ? (layouts.get(frontmatter.layout)?.bleed?.({ frontmatter, slots }) ?? [])
-      : [];
+    own === undefined ? (definition?.bleed?.({ frontmatter, slots }) ?? []) : [];
   const mediaBoxes = filledMediaBoxes(own?.regions ?? [], slots);
   const placedBoxes = entry?.placed?.map((item) => resolvePlace(item, brand.spacing).rect);
   const surface = frontmatter.surface ?? DEFAULT_SURFACE;

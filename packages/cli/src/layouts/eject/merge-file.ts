@@ -32,8 +32,8 @@ type SideEdit = LineEdit & {
 
 /**
  * Merges the workspace and kit changes since eject. Edits to disjoint base lines commute. An
- * insertion at an edited range's boundary is independent of that range, but competing insertions at
- * the same point conflict. A deletion and a modification of the file also conflict.
+ * insertion at an edited range's boundary can duplicate lines included in the replacement.
+ * Competing insertions or ambiguous boundary edits conflict, as do file deletion and modification.
  */
 export function mergeFile(
   base: string | undefined,
@@ -86,8 +86,9 @@ function mergeEdits(base: readonly string[], ours: string, kit: string): FileMer
     } else {
       const current = applyEdits(base, ourEdits, from, to);
       const incoming = applyEdits(base, kitEdits, from, to);
-      if (current === incoming) {
-        fragments.push(current);
+      const merged = current === incoming ? current : mergeBoundaryEdits(base, group, from, to);
+      if (merged !== undefined) {
+        fragments.push(merged);
       } else {
         fragments.push(markConflict(current, incoming));
         conflict = true;
@@ -107,11 +108,10 @@ function mergeEdits(base: readonly string[], ours: string, kit: string): FileMer
 function overlapGroups(edits: readonly SideEdit[]): SideEdit[][] {
   const groups: SideEdit[][] = [];
   let group: SideEdit[] = [];
-  let start = 0;
   let end = 0;
   for (const edit of edits) {
-    const bothInsert = start === end && edit.from === start && edit.to === start;
-    if (group.length > 0 && (edit.from < end || bothInsert)) {
+    const adjacent = edit.from === end && (edit.to === end || group.at(-1)?.from === end);
+    if (group.length > 0 && (edit.from < end || adjacent)) {
       group.push(edit);
       end = Math.max(end, edit.to);
       continue;
@@ -119,11 +119,83 @@ function overlapGroups(edits: readonly SideEdit[]): SideEdit[][] {
 
     group = [edit];
     groups.push(group);
-    start = edit.from;
     end = edit.to;
   }
 
   return groups;
+}
+
+/**
+ * Resolves insertions touching otherwise disjoint replacements. An insertion already present at
+ * exactly one neighboring edge is redundant. Interleaved or competing edits need a decision.
+ */
+function mergeBoundaryEdits(
+  base: readonly string[],
+  group: readonly SideEdit[],
+  from: number,
+  to: number,
+): string | undefined {
+  const replacements = group.filter((edit) => edit.from < edit.to);
+  const insertions = group.filter((edit) => edit.from === edit.to);
+  if (replacements.length === 0 || insertions.length === 0) {
+    return undefined;
+  }
+
+  for (const [index, edit] of replacements.entries()) {
+    const previous = replacements[index - 1];
+    if (previous !== undefined && edit.from < previous.to) {
+      return undefined;
+    }
+  }
+
+  const redundant = new Set<SideEdit>();
+  const positions = new Set<number>();
+  for (const insertion of insertions) {
+    if (positions.has(insertion.from)) {
+      return undefined;
+    }
+
+    positions.add(insertion.from);
+    const neighbors = replacements.filter(
+      (edit) => edit.from <= insertion.from && insertion.from <= edit.to,
+    );
+    const relations = neighbors.map((edit) => boundaryRelation(insertion, edit));
+    const matches = relations.filter((relation) => relation === 'matched').length;
+    if (matches > 1 || relations.includes('ambiguous')) {
+      return undefined;
+    }
+
+    if (matches === 1) {
+      redundant.add(insertion);
+    }
+  }
+
+  const merged = group.filter((edit) => !redundant.has(edit));
+  return applyEdits(base, merged, from, to);
+}
+
+/**
+ * An insertion can be part of a replacement's edge, or independent when the replacement adds no
+ * lines and shares no lines with the insertion. An insertion inside a replacement is ambiguous.
+ */
+function boundaryRelation(
+  insertion: SideEdit,
+  replacement: SideEdit,
+): 'matched' | 'independent' | 'ambiguous' {
+  const atStart = insertion.from === replacement.from;
+  if (!atStart && insertion.from !== replacement.to) {
+    return 'ambiguous';
+  }
+
+  const count = insertion.lines.length;
+  const edge = atStart ? replacement.lines.slice(0, count) : replacement.lines.slice(-count);
+  if (edge.length === count && edge.every((line, index) => line === insertion.lines[index])) {
+    return 'matched';
+  }
+
+  const hasExtraLines = replacement.lines.length > replacement.to - replacement.from;
+  const sharesLines = insertion.lines.some((line) => replacement.lines.includes(line));
+  return hasExtraLines || sharesLines ? 'ambiguous' : 'independent';
 }
 
 /**

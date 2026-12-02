@@ -1,11 +1,12 @@
 import type { PlatformError } from 'effect/PlatformError';
 
-import { Effect, FileSystem, type Scope } from 'effect';
+import { Effect, FileSystem } from 'effect';
 import path from 'node:path';
 
 import type { EjectedLayout } from '#layouts/eject/eject-transform.ts';
 
 import { cliError, fileSystemError, type CliError, type FileSystemError } from '#cli-error.ts';
+import { withLayoutApplyLock } from '#layouts/eject/apply-lock.ts';
 import { checkWriteTargets, displayPath, type OwnerFolder } from '#layouts/eject/eject-owner.ts';
 import { SHARED_DIR } from '#layouts/eject/eject-transform.ts';
 import { mergeFile } from '#layouts/eject/merge-file.ts';
@@ -15,6 +16,7 @@ import {
   PROVENANCE_FILE,
   provenanceFiles,
   provenancePaths,
+  readProvenance,
   type StoredProvenance,
 } from '#layouts/eject/provenance.ts';
 
@@ -24,7 +26,7 @@ import {
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.css']);
 
 /**
- * Existing files keep their normal permissions when atomically replaced.
+ * The ordinary permissions preserved when a replacement is installed.
  */
 const PERMISSION_BITS = 0o777;
 
@@ -48,7 +50,7 @@ type ApplyFile = {
   readonly path: string;
 
   /**
-   * The effect of the merge on this file. Retained helpers are still used by a sibling layout.
+   * The effect of the merge on this file. Retained helpers are still referenced by layout source.
    */
   readonly status: 'unchanged' | 'updated' | 'added' | 'removed' | 'retained' | 'conflict';
 };
@@ -145,11 +147,31 @@ type ApplyOptions = {
 };
 
 /**
- * Plans a three-way merge and applies it with the provenance record written last. If any file
- * conflicts, only the conflict markers are published. Corrupt baselines and unsafe paths fail
- * before writing. A failed write rolls back files published earlier in this invocation.
+ * Applies an ejected layout using a baseline read under the owner lock. Read-only previews can
+ * reuse the caller's verified baseline.
  */
 export const applyLayout = Effect.fn('applyLayout')(function* (
+  options: ApplyOptions,
+): Effect.fn.Return<LayoutApply, CliError | FileSystemError, FileSystem.FileSystem> {
+  if (options.dryRun) {
+    return yield* applyLayoutLocked(options);
+  }
+
+  const { root, owner, dir } = options;
+  const transaction = Effect.gen(function* () {
+    yield* checkWriteTargets(root, owner, [path.join(dir, PROVENANCE_DIR)], 'read');
+    const stored = yield* readProvenance(dir, displayPath(root, dir));
+    return yield* applyLayoutLocked({ ...options, stored });
+  });
+  return yield* withLayoutApplyLock(root, owner, transaction);
+});
+
+/**
+ * Merges against a verified baseline, writing provenance last. The caller must hold the owner lock
+ * for a write, including the read that produced the baseline. A failed write rolls back files
+ * published earlier in the transaction.
+ */
+export const applyLayoutLocked = Effect.fn('applyLayoutLocked')(function* (
   options: ApplyOptions,
 ): Effect.fn.Return<LayoutApply, CliError | FileSystemError, FileSystem.FileSystem> {
   const { stored, today, root, owner, dryRun } = options;
@@ -175,9 +197,21 @@ export const applyLayout = Effect.fn('applyLayout')(function* (
     );
   }
 
-  const files = yield* Effect.forEach(paths, (file) =>
-    planFile(options, file, base[file], kit[file]),
+  const ownPaths = paths.filter((file) => !isSharedPath(file));
+  const ownFiles = new Map(
+    yield* Effect.forEach(ownPaths, (file) =>
+      Effect.map(planFile(options, file, base[file], kit[file]), (plan) => [file, plan] as const),
+    ),
   );
+  const projected = new Map(
+    [...ownFiles.values()].flatMap(itemMutation).map(({ target, after }) => [target, after]),
+  );
+  const files = yield* Effect.forEach(paths, (file) => {
+    const own = ownFiles.get(file);
+    return own === undefined
+      ? planSharedFile(options, file, base, kit, projected)
+      : Effect.succeed(own);
+  });
   const conflicts = files
     .filter(({ report }) => report.status === 'conflict')
     .map(({ report }) => report.path);
@@ -194,6 +228,13 @@ export const applyLayout = Effect.fn('applyLayout')(function* (
 
   return { dryRun, applied: clean && !dryRun, files: files.map(({ report }) => report), conflicts };
 });
+
+/**
+ * Whether the provenance path is shared across the owner's layouts.
+ */
+function isSharedPath(file: string): boolean {
+  return file.startsWith(`${SHARED_DIR}/`);
+}
 
 /**
  * Whether a snapshot path is one the eject transform could have written.
@@ -231,17 +272,9 @@ const planFile = Effect.fn('planWorkspaceMerge')(function* (
   kit: string | undefined,
 ): Effect.fn.Return<PlannedFile, CliError | FileSystemError, FileSystem.FileSystem> {
   const { root, owner, dir } = options;
-  const shared = file.startsWith(`${SHARED_DIR}/`);
-  const target = path.join(shared ? owner.layoutsDir : dir, file);
+  const target = path.join(isSharedPath(file) ? owner.layoutsDir : dir, file);
   yield* checkWriteTargets(root, owner, [target]);
   const current = yield* readRegular(root, target);
-  if (shared && kit === undefined && current.text !== undefined) {
-    const used = yield* sharedFileInUse(owner.layoutsDir, dir, file);
-    if (used) {
-      return { report: { path: file, status: 'retained' } };
-    }
-  }
-
   const ours = current.text?.replace(CRLF, '\n');
   const merge = mergeFile(base, ours, kit);
   const status = merge.conflict ? 'conflict' : updateStatus(ours, merge.text);
@@ -253,6 +286,25 @@ const planFile = Effect.fn('planWorkspaceMerge')(function* (
   }
 
   return { report, mutation: { target, before: current.text, after, mode: current.mode } };
+});
+
+/**
+ * Keeps a helper with live references, including references in the layout after its merge.
+ */
+const planSharedFile = Effect.fn('planSharedFile')(function* (
+  options: ApplyOptions,
+  file: string,
+  base: Readonly<Record<string, string>>,
+  kit: Readonly<Record<string, string>>,
+  projected: ReadonlyMap<string, string | undefined>,
+): Effect.fn.Return<PlannedFile, CliError | FileSystemError, FileSystem.FileSystem> {
+  const plan = yield* planFile(options, file, base[file], kit[file]);
+  if (kit[file] !== undefined || plan.mutation?.before === undefined) {
+    return plan;
+  }
+
+  const used = yield* sharedFileInUse(options.owner.layoutsDir, options.dir, file, projected);
+  return used ? { report: { path: file, status: 'retained' } } : plan;
 });
 
 /**
@@ -309,23 +361,37 @@ const planSnapshots = Effect.fn('planEjectSnapshots')(function* (
 });
 
 /**
- * Checks other layout and shared sources for references before deleting a shared helper. Treats a
- * matching name in source or another baseline as use, including extensionless imports.
+ * Checks the merged layout, its local files, and sibling layouts and baselines before deleting a
+ * helper. Treats a matching name in source as use, including extensionless imports.
  */
 const sharedFileInUse = Effect.fn('sharedFileInUse')(function* (
   layouts: string,
   own: string,
   file: string,
+  projected: ReadonlyMap<string, string | undefined>,
 ): Effect.fn.Return<boolean, FileSystemError, FileSystem.FileSystem> {
   const fs = yield* FileSystem.FileSystem;
-  const basename = path.posix.basename(file);
+  const helper = path.join(layouts, file);
+  const basename = path.basename(helper);
   const stem = path.basename(basename, path.extname(basename));
+  /**
+   * Checks for the helper's file name or an extensionless import.
+   */
+  const refers = (text: string) =>
+    text.includes(basename) || text.includes(`/${stem}'`) || text.includes(`/${stem}"`);
+  if ([...projected.values()].some((text) => text !== undefined && refers(text))) {
+    return true;
+  }
+
   const names = yield* fs
     .readDirectory(layouts)
     .pipe(Effect.mapError((error) => fileSystemError('list', layouts, error, WRITE_FIX)));
   for (const name of names) {
     const dir = path.join(layouts, name);
-    if (dir !== own && !name.startsWith('.') && (yield* refersToHelper(dir, stem, basename))) {
+    if (
+      !name.startsWith('.') &&
+      (yield* refersToHelper(dir, helper, refers, dir === own ? projected : undefined))
+    ) {
       return true;
     }
   }
@@ -338,8 +404,9 @@ const sharedFileInUse = Effect.fn('sharedFileInUse')(function* (
  */
 const refersToHelper = Effect.fn('refersToHelper')(function* (
   dir: string,
-  stem: string,
-  basename: string,
+  helper: string,
+  refers: (text: string) => boolean,
+  projected: ReadonlyMap<string, string | undefined> | undefined,
 ): Effect.fn.Return<boolean, FileSystemError, FileSystem.FileSystem> {
   const fs = yield* FileSystem.FileSystem;
   const pending = [dir];
@@ -356,20 +423,27 @@ const refersToHelper = Effect.fn('refersToHelper')(function* (
         .pipe(Effect.mapError((error) => fileSystemError('list', target, error, WRITE_FIX)));
       pending.push(
         ...entries
-          .filter((entry) => entry === PROVENANCE_DIR || !entry.startsWith('.'))
+          .filter((entry) =>
+            projected === undefined
+              ? entry === PROVENANCE_DIR || !entry.startsWith('.')
+              : entry !== PROVENANCE_DIR,
+          )
           .map((entry) => path.join(target, entry)),
       );
       continue;
     }
 
     const name = path.basename(target);
-    const candidate = name === PROVENANCE_FILE || SOURCE_EXTENSIONS.has(path.extname(name));
-    if (info?.type !== 'File' || !candidate || name === basename) {
+    const candidate =
+      projected !== undefined ||
+      name === PROVENANCE_FILE ||
+      SOURCE_EXTENSIONS.has(path.extname(name));
+    if (info?.type !== 'File' || !candidate || target === helper || projected?.has(target)) {
       continue;
     }
 
     const text = yield* readText(target);
-    if (text.includes(basename) || text.includes(`/${stem}'`) || text.includes(`/${stem}"`)) {
+    if (refers(text)) {
       return true;
     }
   }
@@ -431,7 +505,7 @@ const readText = Effect.fn('readMergeText')(function* (
 });
 
 /**
- * Publishes planned mutations with atomic file replacement and best-effort rollback on error.
+ * Publishes planned mutations and rolls back earlier writes if a later one fails.
  */
 const publish = Effect.fn('publishEjectApply')(function* (
   root: string,
@@ -461,50 +535,116 @@ const publish = Effect.fn('publishEjectApply')(function* (
         { discard: true },
       ),
     ),
+    Effect.uninterruptible,
   );
 });
 
 /**
  * Refuses a stale plan and stages new text beside its target before renaming it.
  */
-const writeMutation = Effect.fn('writeEjectMerge')(function* (
-  root: string,
-  owner: OwnerFolder,
-  mutation: Mutation,
-): Effect.fn.Return<void, CliError | FileSystemError, FileSystem.FileSystem> {
-  const { target, before, after, mode } = mutation;
-  const fs = yield* FileSystem.FileSystem;
-  yield* checkWriteTargets(root, owner, [target]);
-  const current = yield* readRegular(root, target);
-  if (current.text !== before) {
-    return yield* changedDuringApply(root, target);
-  }
+const writeMutation = Effect.fn('writeEjectMerge')(
+  function* (
+    root: string,
+    owner: OwnerFolder,
+    mutation: Mutation,
+  ): Effect.fn.Return<void, CliError | FileSystemError | PlatformError, FileSystem.FileSystem> {
+    const { target, before, after, mode } = mutation;
+    const fs = yield* FileSystem.FileSystem;
+    yield* checkWriteTargets(root, owner, [target]);
+    const directory = path.dirname(target);
+    yield* fs.makeDirectory(directory, { recursive: true });
+    const stage = yield* fs.makeTempDirectory({ directory, prefix: '.eject-apply-' });
+    const incoming = path.join(stage, 'incoming');
+    const displaced = path.join(stage, 'displaced');
+    let keepStage = false;
+    const commit = Effect.gen(function* () {
+      if (after !== undefined) {
+        yield* fs.writeFileString(incoming, after);
+        if (mode !== undefined) {
+          yield* fs.chmod(incoming, mode);
+        }
+      }
 
-  const write =
-    after === undefined ? fs.remove(target) : Effect.scoped(replaceText(target, after, mode));
-  yield* write.pipe(
-    Effect.mapError((error) => fileSystemError('update', target, error, WRITE_FIX)),
-  );
-});
+      yield* checkWriteTargets(root, owner, [target]);
+      const current = yield* readRegular(root, target);
+      if (current.text !== before) {
+        return yield* changedDuringApply(root, target);
+      }
+
+      const install = after === undefined ? Effect.void : linkForApply(root, incoming, target);
+      if (before === undefined) {
+        return yield* install;
+      }
+
+      // Moving the old entry aside lets us check the bytes we actually displaced, even if an
+      // editor saved by renaming its own temporary file after our last read.
+      yield* fs.rename(target, displaced).pipe(
+        Effect.catchIf(
+          (error) => error.reason._tag === 'NotFound',
+          () => Effect.fail(changedDuringApply(root, target)),
+        ),
+      );
+      const checkedInstall = Effect.gen(function* () {
+        const moved = yield* readRegular(root, displaced);
+        if (moved.text !== before || moved.mode !== current.mode) {
+          return yield* changedDuringApply(root, target);
+        }
+
+        yield* install;
+      });
+      yield* checkedInstall.pipe(
+        Effect.onError(() =>
+          fs.link(displaced, target).pipe(
+            Effect.catchIf(
+              (error) => error.reason._tag === 'AlreadyExists',
+              () => Effect.void,
+            ),
+            Effect.tapError((error) => {
+              keepStage = true;
+              return Effect.logError(
+                `Could not restore ${target}. Its previous contents are in ${displaced}. ` +
+                  error.message,
+              );
+            }),
+            Effect.ignore,
+          ),
+        ),
+      );
+    });
+    yield* commit.pipe(
+      Effect.ensuring(
+        Effect.suspend(() =>
+          keepStage
+            ? Effect.void
+            : fs.remove(stage, { recursive: true, force: true }).pipe(
+                Effect.tapError((error) => Effect.logError(error.message)),
+                Effect.ignore,
+              ),
+        ),
+      ),
+    );
+  },
+  (effect, _root, _owner, { target }) =>
+    Effect.mapError(effect, (error) =>
+      error._tag === 'PlatformError' ? fileSystemError('update', target, error, WRITE_FIX) : error,
+    ),
+);
 
 /**
- * Stages a regular file on the same filesystem and atomically renames it over the destination.
+ * Installs staged bytes only into a vacant path, preserving an editor's save if one arrived first.
  */
-const replaceText = Effect.fn('replaceMergeText')(function* (
+const linkForApply = Effect.fn('linkForApply')(function* (
+  root: string,
+  incoming: string,
   target: string,
-  text: string,
-  mode: number | undefined,
-): Effect.fn.Return<void, PlatformError, FileSystem.FileSystem | Scope.Scope> {
+): Effect.fn.Return<void, CliError | PlatformError, FileSystem.FileSystem> {
   const fs = yield* FileSystem.FileSystem;
-  const directory = path.dirname(target);
-  yield* fs.makeDirectory(directory, { recursive: true });
-  const temporary = yield* fs.makeTempFileScoped({ directory, prefix: '.eject-apply-' });
-  yield* fs.writeFileString(temporary, text);
-  if (mode !== undefined) {
-    yield* fs.chmod(temporary, mode);
-  }
-
-  yield* fs.rename(temporary, target);
+  yield* fs.link(incoming, target).pipe(
+    Effect.catchIf(
+      (error) => error.reason._tag === 'AlreadyExists',
+      () => Effect.fail(changedDuringApply(root, target)),
+    ),
+  );
 });
 
 /**

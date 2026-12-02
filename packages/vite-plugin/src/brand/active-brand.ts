@@ -14,7 +14,7 @@ import { deckBrandName } from '#brand/deck-brand-name.ts';
 import { loadDeckBrand } from '#brand/load-deck-brand.ts';
 import { loadDeck } from '#decks/load-deck.ts';
 import { trackHeldLoads } from '#held-loads.ts';
-import { LAYOUTS_DIR } from '#layouts/local-layouts.ts';
+import { CONTRACT_FILE, LAYOUTS_DIR } from '#layouts/local-layouts.ts';
 import { isHotLayoutEdit } from '#layouts/watch-layouts.ts';
 import { isVirtualPlugin } from '#virtual-modules.ts';
 
@@ -219,7 +219,7 @@ export function watchBrand(
 
 /**
  * Whether a change can alter which layouts other brands define, and so how slides fall back: a
- * brand's `layouts.ts` changing, or a brand folder appearing or disappearing.
+ * brand's `layouts.ts` or code contract changing, or folders appearing or disappearing.
  *
  * @param brandsDir - The absolute `brands/` folder.
  * @param event - The watcher's event name, such as `change` or `unlinkDir`.
@@ -232,9 +232,12 @@ export function affectsFallbacks(brandsDir: string, event: string, file: string)
   }
 
   const [, ...rest] = relative.split(path.sep);
-  const isBrandFolder = rest.length === 0 && (event === 'addDir' || event === 'unlinkDir');
+  const directoryEvent = event === 'addDir' || event === 'unlinkDir';
+  const isBrandFolder = rest.length === 0 && directoryEvent;
   const isLayoutsFile = rest.length === 1 && rest[0] === LAYOUTS_FILE;
-  return isBrandFolder || isLayoutsFile;
+  const isLayoutsDir = rest.length === 1 && rest[0] === LAYOUTS_DIR && directoryEvent;
+  const isContract = rest.length === 3 && rest[0] === LAYOUTS_DIR && rest[2] === CONTRACT_FILE;
+  return isBrandFolder || isLayoutsFile || isLayoutsDir || isContract;
 }
 
 /**

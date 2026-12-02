@@ -10,8 +10,14 @@ import path from 'node:path';
 import type { LayoutsOwner } from '#layouts/layouts-owner.ts';
 
 import { cliError, type CliError, type FileSystemError } from '#cli-error.ts';
-import { applyLayout, type LayoutApply } from '#layouts/eject/apply-layout.ts';
-import { checkWriteTargets, displayPath, findOwnerFolder } from '#layouts/eject/eject-owner.ts';
+import { applyLayout, applyLayoutLocked, type LayoutApply } from '#layouts/eject/apply-layout.ts';
+import { withLayoutApplyLock } from '#layouts/eject/apply-lock.ts';
+import {
+  checkWriteTargets,
+  displayPath,
+  findOwnerFolder,
+  type OwnerFolder,
+} from '#layouts/eject/eject-owner.ts';
 import { readEjectSource, transformLayout } from '#layouts/eject/eject-transform.ts';
 import {
   PROVENANCE_DIR,
@@ -144,6 +150,22 @@ export const diffLayout = Effect.fn('diffLayout')(function* (
   }
 
   const folder = yield* findOwnerFolder(root, owner);
+  const transaction = diffOwnerLayout(root, folder, name, options);
+  return yield* options.apply === 'write'
+    ? withLayoutApplyLock(root, folder, transaction)
+    : transaction;
+});
+
+/**
+ * Reads a layout's baseline and compares it with the current kit. A write caller holds the lock
+ * across this baseline read and publication.
+ */
+const diffOwnerLayout = Effect.fn('diffOwnerLayout')(function* (
+  root: string,
+  folder: OwnerFolder,
+  name: string,
+  options: DiffOptions,
+): Effect.fn.Return<LayoutDiff, CliError | FileSystemError, FileSystem.FileSystem> {
   const dir = path.join(folder.layoutsDir, name);
   const shown = displayPath(root, dir);
   yield* checkWriteTargets(root, folder, [path.join(dir, PROVENANCE_DIR)], 'read');
@@ -167,7 +189,7 @@ export const diffLayout = Effect.fn('diffLayout')(function* (
       source,
       sourceLayout,
       ownValue(LIMIT_CASES, sourceLayout) ?? [],
-      owner.kind,
+      folder.owner.kind,
       name,
     );
   });
@@ -177,10 +199,11 @@ export const diffLayout = Effect.fn('diffLayout')(function* (
     fileChange(file, shown, ownValue(stored.files, file), ownValue(now, file)),
   );
   const current = yield* cliVersion();
+  const merge = options.apply === 'dry-run' ? applyLayout : applyLayoutLocked;
   const apply =
     options.apply === undefined
       ? undefined
-      : yield* applyLayout({
+      : yield* merge({
           root,
           owner: folder,
           dir,

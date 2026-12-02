@@ -7,6 +7,7 @@ import {
   BRAND_CODE_SOURCE_PREFIX,
   CONTRACT_FILE,
   deckCatalog,
+  readSkippedCodeLayouts,
   type DeckBuildError,
 } from '@deckster/vite-plugin';
 import { Effect, FileSystem } from 'effect';
@@ -294,7 +295,7 @@ function checkKitLayout(source: EjectSource, name: string): Effect.Effect<void, 
 /**
  * Fails when a name already means something else for the owner: a data layout of the brand (also
  * one the catalog leaves out because its fallback is a code layout that is not loaded), or, for a
- * deck, a code layout of its brand.
+ * deck, a code layout of its brand, including a variant name reserved by skipped code.
  */
 const checkNamesFree = Effect.fn('checkNamesFree')(function* (
   root: string,
@@ -305,8 +306,15 @@ const checkNamesFree = Effect.fn('checkNamesFree')(function* (
   const { brand, deck } = folder;
   const { index, local } = yield* deckCatalog({ root, brand, deck, code: 'skip' });
   const brandCode = `${BRAND_CODE_SOURCE_PREFIX}${brand.tokens.name}`;
+  const skipped =
+    variant && deck !== undefined ? yield* readSkippedCodeLayouts(brand.location.dir) : undefined;
+  const occupied = new Set([
+    ...index.keys(),
+    ...local.layouts.map((layout) => layout.name),
+    ...(skipped?.names ?? []),
+  ]);
   for (const name of names) {
-    if (variant && (index.has(name) || local.layouts.some((layout) => layout.name === name))) {
+    if (variant && occupied.has(name)) {
       return yield* cliError(`"${name}" is already a layout name. Choose a free name for --as.`);
     }
 

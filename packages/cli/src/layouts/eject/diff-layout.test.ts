@@ -1,18 +1,265 @@
 import { LIMIT_CASES } from '@deckster/kit/limit-cases';
 import { NodeServices } from '@effect/platform-node';
 import { describe, expect, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Deferred, Effect, Fiber, FileSystem, Option, PlatformError } from 'effect';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import type { LayoutsOwner } from '#layouts/layouts-owner.ts';
 
 import { runCaptured } from '#cli.fixture.ts';
+import { applyLayout } from '#layouts/eject/apply-layout.ts';
+import { withLayoutApplyLock } from '#layouts/eject/apply-lock.ts';
 import { diffLayout } from '#layouts/eject/diff-layout.ts';
 import { ejectLayouts } from '#layouts/eject/eject-layouts.ts';
+import { findOwnerFolder } from '#layouts/eject/eject-owner.ts';
 import { readEjectSource, transformLayout } from '#layouts/eject/eject-transform.ts';
 import { EJECT_BRAND, ejectWorkspace } from '#layouts/eject/eject-workspace.fixture.ts';
 import { provenanceFiles, readProvenance, sha256 } from '#layouts/eject/provenance.ts';
+
+/**
+ * An ejected layout with one workspace file and its original baseline.
+ */
+const applyFixture = Effect.fn('applyFixture')(function* (root: string) {
+  const owner = yield* findOwnerFolder(root, BRAND);
+  const dir = path.join(owner.layoutsDir, 'title');
+  const css = path.join(dir, 'layout.css');
+  const base = { name: 'title', files: { 'layout.css': 'old\n' }, shared: {}, problems: [] };
+  writeProvenance(dir, provenanceFiles(base, '0.10.0'));
+  fs.writeFileSync(css, base.files['layout.css']);
+  const stored = yield* readProvenance(dir, dir);
+  return {
+    css,
+    snapshot: path.join(dir, '.eject/layout.css'),
+    lock: path.join(owner.layoutsDir, '.apply.lock'),
+    options: {
+      root,
+      owner,
+      dir,
+      stored,
+      today: { ...base, files: { 'layout.css': 'upstream\n' } },
+      version: '0.11.0',
+      dryRun: false,
+    },
+  };
+});
+
+describe('layout apply publication', () => {
+  it.live(
+    'keeps a second apply out of provenance while the first apply rolls back',
+    () =>
+      inWorkspace((root) =>
+        Effect.gen(function* () {
+          const real = yield* FileSystem.FileSystem;
+          const { css, snapshot, lock, options } = yield* applyFixture(root);
+          const published = yield* Deferred.make<void>();
+          const resume = yield* Deferred.make<void>();
+          const readBaseline = yield* Deferred.make<void>();
+          const firstFs: FileSystem.FileSystem = {
+            ...real,
+            link: (source, target) => {
+              if (target === snapshot && path.basename(source) === 'incoming') {
+                return Effect.fail(
+                  PlatformError.systemError({
+                    _tag: 'PermissionDenied',
+                    module: 'FileSystem',
+                    method: 'link',
+                    pathOrDescriptor: target,
+                  }),
+                );
+              }
+
+              return real
+                .link(source, target)
+                .pipe(
+                  Effect.tap(() =>
+                    target === css
+                      ? Deferred.succeed(published, undefined).pipe(
+                          Effect.andThen(Deferred.await(resume)),
+                        )
+                      : Effect.void,
+                  ),
+                );
+            },
+          };
+          const secondFs: FileSystem.FileSystem = {
+            ...real,
+            readFileString: (file, encoding) =>
+              real
+                .readFileString(file, encoding)
+                .pipe(
+                  Effect.tap(() =>
+                    file === snapshot ? Deferred.succeed(readBaseline, undefined) : Effect.void,
+                  ),
+                ),
+          };
+          const first = yield* failureMessage(applyLayout(options)).pipe(
+            Effect.provideService(FileSystem.FileSystem, firstFs),
+            Effect.forkChild,
+          );
+          yield* Deferred.await(published);
+          const second = yield* applyLayout(options).pipe(
+            Effect.provideService(FileSystem.FileSystem, secondFs),
+            Effect.forkChild,
+          );
+          const premature = yield* Deferred.await(readBaseline).pipe(
+            Effect.timeoutOption('50 millis'),
+            Effect.ensuring(Deferred.succeed(resume, undefined)),
+          );
+          expect(Option.isNone(premature)).toBe(true);
+          expect(yield* Fiber.join(first)).toContain('.eject/layout.css');
+          expect((yield* Fiber.join(second)).applied).toBe(true);
+          expect(fs.readFileSync(css, 'utf8')).toBe('upstream\n');
+          expect(fs.readFileSync(snapshot, 'utf8')).toBe('upstream\n');
+          expect(fs.existsSync(lock)).toBe(false);
+        }),
+      ),
+    TEST_TIMEOUT_MS,
+  );
+
+  it.live(
+    'queues by owner even when an in-memory filesystem does not enforce the exclusive flag',
+    () =>
+      inWorkspace((root) =>
+        Effect.gen(function* () {
+          const { lock, options } = yield* applyFixture(root);
+          const files = new Map<string, string>();
+          const memory = FileSystem.makeNoop({
+            realPath: (file) => Effect.succeed(file),
+            writeFileString: (file, text) =>
+              Effect.sync(() => {
+                files.set(file, text);
+              }),
+            remove: (file) =>
+              Effect.sync(() => {
+                files.delete(file);
+              }),
+          });
+          const enter = yield* Deferred.make<void>();
+          const release = yield* Deferred.make<void>();
+          const secondEntered = yield* Deferred.make<void>();
+          const first = withLayoutApplyLock(
+            root,
+            options.owner,
+            Deferred.succeed(enter, undefined).pipe(Effect.andThen(Deferred.await(release))),
+          );
+          const second = withLayoutApplyLock(
+            root,
+            options.owner,
+            Deferred.succeed(secondEntered, undefined),
+          );
+          yield* first.pipe(Effect.provideService(FileSystem.FileSystem, memory), Effect.forkChild);
+          yield* Deferred.await(enter);
+          const heldInMemory = files.has(lock);
+          const waiter = yield* second.pipe(
+            Effect.provideService(FileSystem.FileSystem, memory),
+            Effect.forkChild,
+          );
+          const premature = yield* Deferred.await(secondEntered).pipe(
+            Effect.timeoutOption('50 millis'),
+            Effect.ensuring(Deferred.succeed(release, undefined)),
+          );
+          yield* Fiber.join(waiter);
+          expect(heldInMemory).toBe(true);
+          expect(Option.isNone(premature)).toBe(true);
+          expect(files.has(lock)).toBe(false);
+        }),
+      ),
+    TEST_TIMEOUT_MS,
+  );
+
+  for (const timing of ['before-move', 'before-link', 'in-place']) {
+    it.effect(
+      `keeps an editor save at the publication boundary (${timing})`,
+      () =>
+        inWorkspace((root) =>
+          Effect.gen(function* () {
+            const real = yield* FileSystem.FileSystem;
+            const { css, snapshot, lock, options } = yield* applyFixture(root);
+            const editor = `${css}.editor`;
+            fs.writeFileSync(editor, 'editor-saved\n');
+            const racing: FileSystem.FileSystem = {
+              ...real,
+              rename: (source, target) =>
+                Effect.gen(function* () {
+                  if (timing === 'before-move' && source === css) {
+                    yield* real.rename(editor, css);
+                  }
+
+                  if (timing === 'in-place' && source === css) {
+                    yield* real.writeFileString(css, 'editor-saved\n');
+                  }
+
+                  yield* real.rename(source, target);
+                }),
+              link: (source, target) =>
+                Effect.gen(function* () {
+                  if (timing === 'before-link' && target === css) {
+                    yield* real.rename(editor, css);
+                  }
+
+                  yield* real.link(source, target);
+                }),
+            };
+            const error = yield* failureMessage(
+              applyLayout(options).pipe(Effect.provideService(FileSystem.FileSystem, racing)),
+            );
+            expect(error).toContain('layout.css changed during apply');
+            expect(fs.readFileSync(css, 'utf8')).toBe('editor-saved\n');
+            expect(fs.readFileSync(snapshot, 'utf8')).toBe('old\n');
+            expect(fs.existsSync(lock)).toBe(false);
+          }),
+        ),
+      TEST_TIMEOUT_MS,
+    );
+  }
+
+  it.effect(
+    'retains a retired kit helper while a local layout module imports it',
+    () =>
+      inWorkspace((root) =>
+        Effect.gen(function* () {
+          const { options } = yield* applyFixture(root);
+          const sourceFile = path.join(options.dir, 'layout.tsx');
+          const base = {
+            name: 'title',
+            files: { 'layout.tsx': 'export default "before";\n' },
+            shared: {
+              'portrait.ts': 'export const portrait = 1;\n',
+              'retired.ts': 'export const retired = 1;\n',
+            },
+            problems: [],
+          };
+          const shared = path.join(options.owner.layoutsDir, '_shared');
+          fs.mkdirSync(shared);
+          for (const [file, text] of Object.entries(base.shared)) {
+            fs.writeFileSync(path.join(shared, file), text);
+          }
+
+          fs.writeFileSync(sourceFile, base.files['layout.tsx']);
+          fs.writeFileSync(
+            path.join(options.dir, 'badge.ts'),
+            'export { portrait } from "../_shared/portrait.ts";\n',
+          );
+          writeProvenance(options.dir, provenanceFiles(base, '0.10.0'));
+          const stored = yield* readProvenance(options.dir, options.dir);
+          const today = {
+            ...base,
+            shared: {},
+            files: { 'layout.tsx': 'export default "after";\n' },
+          };
+          const result = yield* applyLayout({ ...options, stored, today });
+          expect(result.applied).toBe(true);
+          expect(result.files).toContainEqual({ path: '_shared/portrait.ts', status: 'retained' });
+          expect(fs.readFileSync(path.join(shared, 'portrait.ts'), 'utf8')).toBe(
+            base.shared['portrait.ts'],
+          );
+          expect(fs.existsSync(path.join(shared, 'retired.ts'))).toBe(false);
+        }),
+      ),
+    TEST_TIMEOUT_MS,
+  );
+});
 
 /**
  * Room for the brand and the deck configs to load on a busy machine; no test here opens a browser.

@@ -451,6 +451,13 @@ export function transformLayout(
     for (const [file, text] of Object.entries(files)) {
       files[file] = renameLayoutReferences(file, text, name, as);
     }
+
+    const stylesheet = files[STYLESHEET_FILE];
+    if (stylesheet !== undefined) {
+      const scoped = scopeStylesheet(stylesheet, as);
+      files[STYLESHEET_FILE] = scoped.css;
+      job.problems.push(...scoped.problems.map((problem) => `${STYLESHEET_FILE}: ${problem}`));
+    }
   }
 
   const cases = limits.map((item) => {

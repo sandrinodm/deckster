@@ -1,11 +1,27 @@
 import { findCodeLayoutInBrands, findLayoutInBrands } from '@deckster/brand/node';
+import engineCatalog from '@deckster/engine/catalog';
 import { deckCommand } from '@deckster/engine/command';
 import { KEBAB_CASE_PATTERN } from '@deckster/engine/names';
+import kitCatalog from '@deckster/kit/catalog';
 import { Effect, Predicate } from 'effect';
 
 import type { LayoutCatalogIndex } from '#layouts/load-layout-catalog.ts';
 
 import { invalidFields, type DeckBuildError, type FileRef } from '#errors.ts';
+
+/**
+ * Fallback names remain portable even when a deck replaces their built-in renderer.
+ */
+const BUILT_IN_LAYOUT_NAMES = new Set(
+  [...engineCatalog.layouts, ...kitCatalog.layouts].map((contract) => contract.name),
+);
+
+/**
+ * Tests whether a fallback names an engine or kit layout, regardless of who renders it.
+ */
+export function isBuiltInLayoutName(name: string): boolean {
+  return BUILT_IN_LAYOUT_NAMES.has(name);
+}
 
 /**
  * Where a slide looks for the layouts of brands other than its own.
@@ -62,7 +78,9 @@ export const withBrandLayoutFallback = Effect.fn('withBrandLayoutFallback')(func
   const matches = [
     ...dataMatches,
     ...codeMatches.flatMap((match) =>
-      match.fallback !== undefined && catalog.has(match.fallback)
+      match.fallback !== undefined &&
+      isBuiltInLayoutName(match.fallback) &&
+      catalog.has(match.fallback)
         ? [{ brand: match.brand, fallback: match.fallback }]
         : [],
     ),
@@ -87,13 +105,14 @@ export const withBrandLayoutFallback = Effect.fn('withBrandLayoutFallback')(func
     ]);
   }
 
-  if (!catalog.has(first)) {
+  if (!catalog.has(first) || !isBuiltInLayoutName(first)) {
     const owners = matches.map((match) => match.brand).join(', ');
     return yield* invalidFields(ref, 'frontmatter', [
       {
         message:
           `layout: There is no "${name}" layout in the ${fallback.brand} brand. The ${owners} ` +
-          `brand defines it with the fallback "${first}", which is not a layout either.`,
+          `brand defines it with the fallback "${first}", which is not an available ` +
+          'engine or kit layout.',
         fix:
           `Set the fallback of "${name}" in brands/${matches[0]?.brand}/layouts.ts to a layout ` +
           `from \`${deckCommand()} layouts\`, or switch the deck back to that brand.`,

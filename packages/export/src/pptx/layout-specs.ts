@@ -407,13 +407,14 @@ function layoutSpec(
   group: Pick<LayoutGroup, 'role' | 'slides'> & { roleChrome: ChromeShape[] },
 ): LayoutSpec {
   const { role, slides } = group;
-  const { art, chrome: capturedChrome } = layoutSource(slides, input.brand, input.mode);
+  const brand = contract.replaces === true ? { ...input.brand, layouts: [] } : input.brand;
+  const { art, chrome: capturedChrome } = layoutSource(slides, brand, input.mode);
   const chrome = capturedChrome ?? group.roleChrome;
   // The master's shapes sit under a layout's art, so a layout with art draws its chrome itself.
   const drawsChrome = art !== null || !sameChrome(chrome, masterChrome);
   const ownChrome = drawsChrome ? chrome : null;
   const slideNumber = ownChrome === null ? null : slideNumberSpec(ownChrome, theme, context);
-  const brandLayout = brandLayoutOf(input.brand, contract.name);
+  const brandLayout = brandLayoutOf(brand, contract.name);
   const baseLabel = brandLayout?.label ?? null;
   const label =
     role === (contract.role ?? 'content') ? baseLabel : `${baseLabel ?? contract.name} (${role})`;

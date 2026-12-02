@@ -1,13 +1,13 @@
 import type { AnyLayoutContract } from '@deckster/engine/layout';
 
 import { holdCode, resetCodeGate } from '@deckster/brand/node';
+import { loadLayoutLimits, LIMITS_FILE, LIMITS_INVALID } from '@deckster/vite-plugin';
 import { NodeServices } from '@effect/platform-node';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { loadLayoutLimits, LIMITS_FILE, LIMITS_INVALID } from '#layouts/layout-limits.ts';
 import { layoutFiles } from '#layouts/new-layout.ts';
 import { scratchWorkspace } from '#lint/scratch-workspace.fixture.ts';
 

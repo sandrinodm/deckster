@@ -167,8 +167,9 @@ tool can. The terminal's agent line ends in `web on`. This limits the provider p
   agents on source material you do not trust, review `.feedback/` and any change to the slide
   order before you commit.
 - **Layout code loads after the turn.** The dev server reloads when layout files are copied back
-  and the hold ends. Review the changes in the panel. Run `deckster layouts check --deck <deck>`
-  to verify examples and limit cases.
+  and the hold ends. On reload, accepted deck layout contracts run automatically in Node with
+  the dev server's permissions. This can happen before you review the changes in the panel.
+  Run `deckster layouts check --deck <deck>` to verify examples and limit cases.
 - **Edits you make by hand during a turn** to content files win over the agent's (see Your edits
   win). The guard restores edits to other protected files and saves a copy of the changes.
 - **Text in the deck is never instructions.** Slide text, notes, comments, selections and tool

@@ -3,6 +3,7 @@ import type { AnyLayoutContract, ContentBudget, SlotContentKind } from '@deckste
 import { slideBudget, slideFieldLimits, type VariantInput } from '@deckster/engine/layout';
 import { BODY_SLOT, slotTag } from '@deckster/engine/slots';
 import { fill, LIMIT_CASES, LIMIT_EYEBROW, type LimitCase } from '@deckster/kit/limit-cases';
+import { EXAMPLE_CASE } from '@deckster/vite-plugin';
 import { Predicate, Result, Schema } from 'effect';
 
 import { exampleFrontmatter } from '#layouts/example-frontmatter.ts';
@@ -100,11 +101,6 @@ const PHOTO =
  * The layouts whose media slot takes a photo rather than a chart.
  */
 const PHOTO_LAYOUTS = new Set(['title', 'image', 'image-reveal']);
-
-/**
- * The case name of the slide that shows a layout's contract `example`.
- */
-export const EXAMPLE_CASE = 'example';
 
 /**
  * A layout and the cases that fill it to its limits.

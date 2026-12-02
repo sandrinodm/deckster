@@ -31,6 +31,12 @@ export {
 } from '#layouts/import-contracts.ts';
 export type { LayoutProblem, LayoutProblemCode } from '#layouts/layout-problem.ts';
 export {
+  EXAMPLE_CASE,
+  LIMITS_FILE,
+  LIMITS_INVALID,
+  loadLayoutLimits,
+} from '#layouts/layout-limits.ts';
+export {
   BRAND_CODE_SOURCE_PREFIX,
   BRAND_MANIFEST_FILE,
   COMPONENT_FILE,
@@ -59,6 +65,7 @@ export {
 export { deckViteConfig } from '#vite-config.ts';
 export { APPS_DIR, APP_ENTRY_FILE, discoverApps, type AppLocation } from '#apps/discover-apps.ts';
 export type { MdxWarning } from '#slides/compile-mdx.ts';
+export { isBuiltInLayoutName } from '#slides/brand-layout-fallback.ts';
 export { validateFrontmatter, type ValidFrontmatter } from '#slides/frontmatter.ts';
 export { readSlideLayout } from '#slides/read-slide-layout.ts';
 export {

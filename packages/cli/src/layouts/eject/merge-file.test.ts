@@ -40,4 +40,27 @@ describe('mergeFile', () => {
     });
     expect(mergeFile('base\n', 'ours\nbase\n', 'kit\nbase\n').conflict).toBe(true);
   });
+
+  it('coalesces identical lines at the start and end of an adjacent replacement', () => {
+    const base = 'export const limit = 10;\n';
+    const changed = 'export const limit = 12;\n';
+    const line = 'import { helper } from "./helper.ts";\n';
+    expect(mergeFile(base, line + changed, line + base)).toEqual({
+      text: line + changed,
+      conflict: false,
+    });
+    expect(mergeFile(base, base + line, changed + line)).toEqual({
+      text: changed + line,
+      conflict: false,
+    });
+    const end = 'export { helper };\n';
+    expect(mergeFile(base, line + changed + end, line + base + end)).toEqual({
+      text: line + changed + end,
+      conflict: false,
+    });
+  });
+
+  it('reports an ambiguous boundary where the replacement and insertion add different lines', () => {
+    expect(mergeFile('base\n', 'ours\nchanged\n', 'kit\nbase\n').conflict).toBe(true);
+  });
 });

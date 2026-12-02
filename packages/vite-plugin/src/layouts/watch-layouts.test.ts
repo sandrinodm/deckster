@@ -1,9 +1,60 @@
+import type { ViteDevServer } from 'vite';
+
+import { holdCode, isCodeHeld } from '@deckster/brand/node';
+import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { isHotLayoutEdit } from '#layouts/watch-layouts.ts';
+import { deckLocation } from '#decks/deck-paths.ts';
+import { trackHeldLoads } from '#held-loads.ts';
+import { isHotLayoutEdit, watchDeckLayouts } from '#layouts/watch-layouts.ts';
 
 const LAYOUTS = path.join('/workspace', 'brands', 'acme', 'layouts');
+
+describe('accepted deck layout contracts', () => {
+  it('reloads with contract execution enabled as soon as the agent hold ends', () => {
+    const dir = '/workspace/decks/talk';
+    const contract = path.join(dir, 'layouts/story/contract.ts');
+    const seen: boolean[] = [];
+    const httpServer = new EventEmitter();
+    const server = {
+      httpServer,
+      watcher: Object.assign(new EventEmitter(), { add: () => undefined }),
+      environments: {
+        client: {
+          moduleGraph: { invalidateAll: () => undefined },
+          hot: { send: () => seen.push(isCodeHeld(contract)) },
+        },
+      },
+    } as unknown as ViteDevServer;
+    watchDeckLayouts(server, {
+      deck: deckLocation('/workspace', 'talk'),
+      heldLoads: trackHeldLoads(),
+      isUnregistered: () => false,
+      onChange: () => undefined,
+    });
+    const hold = holdCode([dir]);
+    try {
+      expect(isCodeHeld(contract)).toBe(true);
+      expect(seen).toEqual([]);
+      hold.release([contract]);
+      expect(seen).toEqual([false]);
+    } finally {
+      hold.release();
+      httpServer.emit('close');
+    }
+  });
+
+  it('discloses automatic Node execution with dev server permissions in the trust guide', () => {
+    const guide = readFileSync(new URL('../../../../docs/agent.md', import.meta.url), 'utf8');
+    const trust = guide.split('## Trust model')[1]?.split('\n## ')[0];
+    expect(trust).toMatch(
+      /accepted deck layout contracts run automatically in Node\s+with\s+the dev server's permissions/u,
+    );
+    expect(trust).toContain('before you review the changes in the panel');
+  });
+});
 
 describe('isHotLayoutEdit', () => {
   it('is true for an edited component or stylesheet inside a layout folder or _shared', () => {
