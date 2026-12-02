@@ -3,6 +3,7 @@ import type { ChromeTokens } from '@deckster/brand';
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
+  currentSectionTitle,
   formatPageNumber,
   planChrome,
   positionsCoveredByBox,
@@ -45,6 +46,38 @@ function plan(overrides: Partial<ChromeInput> = {}): ReturnType<typeof planChrom
     ...overrides,
   });
 }
+
+describe('currentSectionTitle', () => {
+  it('uses the most recent shown section on the divider itself and through later slides', () => {
+    const slides = [
+      { hidden: false, role: 'cover', title: 'Cover' },
+      { hidden: false, role: 'section', title: 'First' },
+      { hidden: true, role: 'section', title: 'Skipped' },
+      { hidden: false, role: 'content', title: 'Details' },
+      { hidden: false, role: 'content', frontmatter: { role: 'section' }, title: 'Second' },
+      { hidden: false, role: 'closing', title: 'Close' },
+    ] as const;
+    expect(slides.map((_, index) => currentSectionTitle(slides, index))).toEqual([
+      '',
+      'First',
+      'First',
+      'First',
+      'Second',
+      'Second',
+    ]);
+  });
+
+  it('skips untitled sections, file-name fallbacks and slides that override a section role', () => {
+    const slides = [
+      { hidden: false, role: 'section', title: 'First' },
+      { hidden: false, role: 'section', title: '  ' },
+      { hidden: false, role: 'section' },
+      { hidden: false, role: 'section', title: 'file-name', titleFromId: true },
+      { hidden: false, role: 'section', frontmatter: { role: 'content' }, title: 'Details' },
+    ] as const;
+    expect(currentSectionTitle(slides, 4)).toBe('First');
+  });
+});
 
 describe('planChrome', () => {
   it('resolves brand items and style in declaration order, counting only shown slides', () => {
@@ -218,6 +251,41 @@ describe('planChrome', () => {
       '$& {date} · Q4 2026',
     );
     expect(formatPageNumber('No. {n} of {total}', 7, 16)).toBe('No. 7 of 16');
+  });
+
+  it('substitutes section titles once and keeps literal separators before the first section', () => {
+    const deckChrome = { footer: '{section} / {title} / {date}' };
+    expect(plan({ deckChrome }).positions['bottom-right'][0]?.text).toBe(
+      ' / Board review / Q4 2026',
+    );
+    expect(plan({ deckChrome, section: '$& {title}' }).positions['bottom-right'][0]?.text).toBe(
+      '$& {title} / Board review / Q4 2026',
+    );
+  });
+
+  it('decorates occupied bands and applies the divider defaults', () => {
+    const chrome = {
+      ...CHROME,
+      bands: { top: { background: 'surface', rule: true }, bottom: { rule: { width: 3 } } },
+    } as const;
+    expect(plan({ chrome }).bands).toEqual({
+      top: { background: 'surface', rule: { color: 'border', width: 1 } },
+      bottom: { rule: { color: 'border', width: 3 } },
+    });
+    expect(plan({ chrome, role: 'cover' }).bands.top).toBeUndefined();
+    expect(plan({ chrome, logoAvailable: false }).bands.top).toBeUndefined();
+    expect(plan({ chrome, bleed: ['bottom'] }).bands.bottom).toBeUndefined();
+    expect(plan({ chrome: CHROME }).bands).toEqual({ top: undefined, bottom: undefined });
+  });
+
+  it('uses the final occupied position after a required item relocates', () => {
+    const chrome = {
+      ...CHROME,
+      bands: { top: { background: 'bg', rule: false }, bottom: { rule: true } },
+    } as const;
+    const result = plan({ chrome, bleed: ['bottom'], defaultChrome: false });
+    expect(result.bands.top).toEqual({ background: 'bg', rule: undefined });
+    expect(result.bands.bottom).toBeUndefined();
   });
 
   it('honors explicit named slide overrides even on roles excluded by on', () => {

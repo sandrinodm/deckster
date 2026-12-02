@@ -776,7 +776,7 @@ export type ImageryTokens = {
 };
 
 /**
- * What chrome shows and where.
+ * What chrome shows and where, and the brand’s classification-to-label mapping.
  */
 export type ChromeTokens = BrandChrome & {
   /**

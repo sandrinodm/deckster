@@ -124,6 +124,18 @@ describe('transformTsxSlide', () => {
     });
   });
 
+  it('marks a titleless section so chrome can skip its file-name fallback', () => {
+    const source =
+      "export const frontmatter = { role: 'section' };\n" +
+      'export default () => <p>Body without a title</p>;';
+    const compiled = Effect.runSync(transformTsxSlide(slide('backup', 'tsx', source)));
+    expect(metaOf(compiled)).toMatchObject({
+      role: 'section',
+      title: 'backup',
+      titleFromId: true,
+    });
+  });
+
   it('rejects frontmatter the build cannot read without running the slide', () => {
     const source = "const name = 'x';\nexport const frontmatter = { title: name };";
     expect(() => Effect.runSync(transformTsxSlide(slide('live', 'tsx', source)))).toThrow(
@@ -418,6 +430,21 @@ describe('GitHub-flavored markdown in MDX slides', () => {
 });
 
 describe('readSlideMeta', () => {
+  it.each([
+    ['# {"Research & Development"}', 'Research & Development'],
+    ["# {'Research \\u0026 Development'}", 'Research & Development'],
+    ['# Quarter {1 + 1}', 'Quarter 2'],
+    ['# Quarter {next()}\n\n## Later heading', 'divider'],
+  ])('uses the rendered static heading text of a section for %s', async (heading, title) => {
+    const code = `---\nrole: section\n---\n${heading}\n`;
+    const source = slide('divider', 'mdx', code);
+    const meta = await Effect.runPromise(readSlideMeta({ ...source, kind: 'mdx' }));
+    const transformed = await Effect.runPromise(transformMdxSlide(source, false));
+    expect(meta).toMatchObject({ role: 'section', title });
+    expect(metaOf(transformed)).toMatchObject({ role: 'section', title });
+    expect(meta.titleFromId).toBe(title === 'divider' ? true : undefined);
+  });
+
   it('gives each slide the slideMeta its transform writes', async () => {
     const cases = [
       { id: 'framed', kind: 'mdx', code: '---\ntitle: From the frontmatter\n---\n# Not this' },

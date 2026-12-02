@@ -4,7 +4,7 @@ import tokens from 'virtual:deck/brand';
 import { AppFrame } from '#apps/app-frame.tsx';
 import { Live } from '#apps/live.tsx';
 import { CHART_COMPONENTS } from '#charts/chart-components.ts';
-import { Chrome } from '#chrome/chrome.tsx';
+import { Chrome, ChromeBands } from '#chrome/chrome.tsx';
 import { CodeMove } from '#code/code-move.tsx';
 import { CodeStep } from '#code/code-step.tsx';
 import { Code } from '#code/code.tsx';
@@ -85,5 +85,6 @@ export function kitPlugin(layouts: readonly LayoutDefinition[]): DeckPlugin {
       ...DIAGRAM_COMPONENTS,
     },
     chrome: Chrome,
+    slideChrome: ChromeBands,
   });
 }

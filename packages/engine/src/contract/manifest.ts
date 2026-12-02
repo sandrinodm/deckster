@@ -135,6 +135,11 @@ export type SlideMeta = {
   title: string;
 
   /**
+   * Whether a section has only its slide id as a fallback display title.
+   */
+  titleFromId?: true;
+
+  /**
    * The text of every `<Notes>` block in the slide, joined by blank lines; empty if none. Each
    * block keeps its paragraphs (separated by one blank line) and line breaks, without the
    * indentation its lines share; runs of spaces collapse to one, and character references such as

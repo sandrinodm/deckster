@@ -235,6 +235,181 @@ layer(NodeServices.layer)('buildPptx', (it) => {
       }),
   );
 
+  it.effect('keeps band fills and rules on a shared layout and redraws a changed band', () =>
+    Effect.gen(function* () {
+      const brand = yield* loadBrand(WORKSPACE_ROOT, 'nocturne');
+      const band = boxNode(1, {
+        chromeItem: 'band-top',
+        chromeKind: 'band',
+        rect: { x: 0, y: 0, width: 1920, height: 72 },
+        borders: [null, null, { color: '#891234', width: 2, style: 'solid' }, null],
+      });
+      const classification = chromeTextNode(2, 'classification', 'Confidential');
+      const slides = [
+        slideInput(0, [band, classification]),
+        slideInput(1, [band, classification]),
+        slideInput(2, [{ ...band, fill: { kind: 'solid', color: '#aabbcc' } }, classification]),
+        slideInput(3, [classification]),
+        // More covers than matching content slides, so the band belongs to the layout.
+        ...[4, 5, 6].map((index) =>
+          slideInput(index, [chromeTextNode(2, 'classification', 'Board only')], {
+            role: 'cover',
+          }),
+        ),
+      ];
+      const built = yield* buildPptx(deckInput(brand.tokens, slides));
+      const parts = partsOf(built.bytes);
+      const layout = Object.entries(parts).find(
+        ([name, xml]) =>
+          name.startsWith('ppt/slideLayouts/slideLayout') && xml.includes('name="band-top"'),
+      )?.[1];
+      expect(layout).toContain('val="891234"');
+      expect(parts['ppt/slides/slide1.xml']).not.toContain('name="band-top"');
+      expect(parts['ppt/slides/slide1.xml']).not.toContain('showMasterSp="0"');
+      expect(parts['ppt/slides/slide2.xml']).not.toContain('name="band-top"');
+      expect(parts['ppt/slides/slide3.xml']).toContain('name="band-top"');
+      expect(parts['ppt/slides/slide3.xml']).toContain('val="AABBCC"');
+      expect(parts['ppt/slides/slide3.xml']).toContain('showMasterSp="0"');
+      expect(parts['ppt/slides/slide4.xml']).not.toContain('name="band-top"');
+      expect(parts['ppt/slides/slide4.xml']).toContain('showMasterSp="0"');
+    }),
+  );
+
+  it.effect('paints local pictures, bands, placed content, labels and progress in order', () =>
+    Effect.gen(function* () {
+      const { tokens } = yield* loadBrand(WORKSPACE_ROOT, 'nocturne');
+      const band = boxNode(4, {
+        chromeItem: 'band-top',
+        chromeKind: 'band',
+        rect: { x: 0, y: 0, width: 1920, height: 72 },
+      });
+      const classification = chromeTextNode(5, 'classification', 'Confidential');
+      const progress = boxNode(3, {
+        chromeItem: 'progress',
+        chromeKind: 'progress',
+        exportName: 'Progress',
+        rect: { x: 0, y: 0, width: 480, height: 3 },
+      });
+      const photo = imageOf(1, '/brand/logo.png', {
+        alt: 'Bleed photo',
+        rect: { x: 1056, y: 0, width: 864, height: 1080 },
+      });
+      const badge = boxNode(2, {
+        placed: true,
+        exportName: 'Audit badge',
+        rect: { x: 96, y: 25, width: 130, height: 32 },
+      });
+      const placedPhoto = imageOf(6, '/brand/logo.png', {
+        placed: true,
+        alt: 'Placed photo',
+        rect: { x: 300, y: 10, width: 150, height: 60 },
+      });
+      const base = [band, classification, progress];
+      const slides = [
+        slideInput(0, base),
+        slideInput(1, [photo, ...base]),
+        slideInput(2, [badge, ...base, placedPhoto]),
+        slideInput(3, [
+          band,
+          { ...progress, rect: { ...progress.rect, width: 960 } },
+          chromeTextNode(5, 'classification', 'Draft'),
+        ]),
+      ];
+      const parts = partsOf((yield* buildPptx(deckInput(tokens, slides))).bytes);
+      const inherited = parts['ppt/slides/slide1.xml'] ?? '';
+      expect(inherited).not.toContain('showMasterSp="0"');
+      expect(inherited).not.toContain('name="band-top"');
+      expect(inherited).toContain('name="Progress"');
+
+      const names = /<p:cNvPr\b[^>]* name="([^"]+)"/g;
+      const paintOrder = slides.slice(1).map((_, index) => {
+        const xml = parts[`ppt/slides/slide${index + 2}.xml`] ?? '';
+        expect(xml).toContain('showMasterSp="0"');
+        return [...xml.matchAll(names)].map((match) => match[1]);
+      });
+      expect(paintOrder).toEqual([
+        ['Picture: Bleed photo', 'band-top', 'classification', 'Progress'],
+        ['band-top', 'Audit badge', 'Picture: Placed photo', 'classification', 'Progress'],
+        ['band-top', 'classification', 'Progress'],
+      ]);
+    }),
+  );
+
+  it.effect('writes escaped core and custom document properties with a package relationship', () =>
+    Effect.gen(function* () {
+      const brand = yield* loadBrand(WORKSPACE_ROOT, 'default');
+      const date = new Date('2026-01-02T03:04:05.678Z');
+      const label = {
+        id: '12345678-1234-1234-1234-123456789abc',
+        siteId: '22345678-1234-1234-1234-123456789abc',
+        name: 'Board & legal',
+        method: 'Privileged',
+      } as const;
+      const built = yield* buildPptx({
+        ...deckInput(brand.tokens, [slideInput(0, [])]),
+        date,
+        metadata: {
+          author: 'Amélie & team',
+          subject: 'Launch <review>',
+          keywords: ['Board', 'Q4 "review"'],
+          classification: 'Confidential & restricted',
+          sensitivityLabel: label,
+        },
+      });
+      const parts = partsOf(built.bytes);
+      const core = parts['docProps/core.xml'];
+      expect(core).toContain('<dc:creator>Amélie &amp; team</dc:creator>');
+      expect(core).toContain('<dc:subject>Launch &lt;review&gt;</dc:subject>');
+      expect(core).toContain('<cp:keywords>Board, Q4 &quot;review&quot;</cp:keywords>');
+      expect(core).toContain('<cp:category>Confidential &amp; restricted</cp:category>');
+
+      const custom = parts['docProps/custom.xml'];
+      const prefix = `MSIP_Label_${label.id}`;
+      const expected = [
+        ['Classification', 'Confidential &amp; restricted'],
+        [`${prefix}_Enabled`, 'true'],
+        [`${prefix}_SetDate`, date.toISOString()],
+        [`${prefix}_Method`, 'Privileged'],
+        [`${prefix}_Name`, 'Board &amp; legal'],
+        [`${prefix}_SiteId`, label.siteId],
+        [`${prefix}_ContentBits`, '0'],
+        ['Sensitivity', label.id],
+      ];
+      for (const [index, [name, value]] of expected.entries()) {
+        expect(custom).toContain(
+          `fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="${index + 2}" name="${name}">` +
+            `<vt:lpwstr>${value}</vt:lpwstr></property>`,
+        );
+      }
+
+      expect(parts['[Content_Types].xml']).toContain(
+        'PartName="/docProps/custom.xml" ' +
+          'ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"',
+      );
+      expect(parts['_rels/.rels']).toContain(
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" ' +
+          'Target="docProps/custom.xml"',
+      );
+    }),
+  );
+
+  it.effect('omits the custom part and its registrations for standard metadata alone', () =>
+    Effect.gen(function* () {
+      const brand = yield* loadBrand(WORKSPACE_ROOT, 'default');
+      const built = yield* buildPptx({
+        ...deckInput(brand.tokens, [slideInput(0, [])]),
+        metadata: { subject: 'Review' },
+      });
+      const parts = partsOf(built.bytes);
+      expect(parts['docProps/core.xml']).toContain('<dc:creator>deck</dc:creator>');
+      expect(parts['docProps/core.xml']).toContain('<dc:subject>Review</dc:subject>');
+      expect(parts['docProps/core.xml']).not.toContain('cp:category');
+      expect(parts['docProps/custom.xml']).toBeUndefined();
+      expect(parts['[Content_Types].xml']).not.toContain('docProps/custom.xml');
+      expect(parts['_rels/.rels']).not.toContain('docProps/custom.xml');
+    }),
+  );
+
   it.effect('writes and fills both body placeholders of a brand two-content layout', () =>
     Effect.gen(function* () {
       const brand = yield* loadBrand(WORKSPACE_ROOT, 'fieldnote');
@@ -382,6 +557,35 @@ layer(NodeServices.layer)('buildPptx', (it) => {
       const xml = partsOf((yield* buildPptx(input)).bytes)['ppt/slides/slide1.xml'] ?? '';
       expect(slideNumberField(xml)).toBe('1');
       expect(slideText(xml)).toBe('Q4 2026 · 1 / 1');
+    }),
+  );
+
+  it.effect('renumbers a subset while preserving a section title with the same numeral', () =>
+    Effect.gen(function* () {
+      const { tokens } = yield* loadBrand(WORKSPACE_ROOT, 'default');
+      const text = 'Phase 2 / 2 of 16';
+      const flat = pageNode(1, text);
+      const tagged = {
+        ...flat,
+        paragraphs: [
+          paragraph([
+            line(text, 1010, {
+              runs: [
+                run('Phase 2 / ', { chromeToken: 'literal' }),
+                run('2', { chromeToken: 'page-number' }),
+                run(' of ', { chromeToken: 'literal' }),
+                run('16', { chromeToken: 'page-total' }),
+              ],
+            }),
+          ]),
+        ],
+      };
+      for (const page of [flat, tagged]) {
+        const input = deckInput(tokens, [slideInput(1, [page])]);
+        const xml = partsOf((yield* buildPptx(input)).bytes)['ppt/slides/slide1.xml'] ?? '';
+        expect(slideNumberField(xml)).toBe('1');
+        expect(slideText(xml)).toBe('Phase 2 / 1 of 1');
+      }
     }),
   );
 

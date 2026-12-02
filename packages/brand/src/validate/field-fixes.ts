@@ -441,6 +441,27 @@ const FIELD_FIXES: Readonly<Record<string, string>> = {
   chrome: 'Give chrome an items record and a progress bar, as in brands/default/brand.ts.',
 
   /**
+   * Band paint follows the slide surface's color roles.
+   */
+  'chrome.bands.*.background': 'Use a brand color role such as "surface", "bg" or "accent".',
+
+  /**
+   * A divider color follows the slide surface's color roles.
+   */
+  'chrome.bands.*.rule.color': 'Use a brand color role such as "border" or "accent".',
+
+  /**
+   * A divider fits inside the margin band.
+   */
+  'chrome.bands.*.rule.width': 'Use a width from 1 to 8 canvas pixels.',
+
+  /**
+   * A label mapping names the label and its tenant.
+   */
+  'chrome.sensitivityLabels':
+    'Map each classification to a label and tenant GUID in the id and siteId fields.',
+
+  /**
    * A named page item needs the current-page placeholder.
    */
   'chrome.items.*.format': 'Include `{n}` for the page number, and optionally `{total}`.',

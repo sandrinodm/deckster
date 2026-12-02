@@ -17,6 +17,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./chrome-config": "./src/contract/chrome-config.ts",
+    "./document-metadata": "./src/contract/document-metadata.ts",
     "./config": "./src/contract/deck-config.ts",
     "./shown-slides": "./src/navigation/shown-slides.ts",
     "./hash": "./src/navigation/hash.ts",

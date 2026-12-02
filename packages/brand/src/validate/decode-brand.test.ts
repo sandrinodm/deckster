@@ -18,6 +18,44 @@ describe('decodeBrand', () => {
     expect(Result.isSuccess(decodeBrand(testBrand()))).toBe(true);
   });
 
+  it('accepts band styles and named sensitivity labels', () => {
+    const bands = { top: { background: 'heading', rule: true }, bottom: { rule: { width: 8 } } };
+    const sensitivityLabels = {
+      'Board only': {
+        id: '00000000-0000-0000-0000-000000000001',
+        siteId: '00000000-0000-0000-0000-000000000002',
+      },
+    };
+    const decoded = decodeBrand(
+      testBrand({ 'chrome.bands': bands, 'chrome.sensitivityLabels': sensitivityLabels }),
+    );
+    expect(Result.isSuccess(decoded) && decoded.success.chrome).toMatchObject({
+      bands,
+      sensitivityLabels,
+    });
+  });
+
+  it('rejects invalid roles, divider widths and label GUIDs with field paths', () => {
+    const problems = problemsOf(
+      testBrand({
+        'chrome.bands': {
+          top: { background: 'missing' },
+          bottom: { rule: { color: '#ffffff', width: 9 } },
+        },
+        'chrome.sensitivityLabels': { Internal: { id: 'missing', siteId: 'invalid' } },
+      }),
+    );
+    expect(problems.map(({ path }) => path)).toEqual(
+      expect.arrayContaining([
+        'chrome.bands.top.background',
+        'chrome.bands.bottom.rule.color',
+        'chrome.bands.bottom.rule.width',
+        'chrome.sensitivityLabels.Internal.id',
+        'chrome.sensitivityLabels.Internal.siteId',
+      ]),
+    );
+  });
+
   it('normalizes legacy chrome using the logo corner and keeps the first-slide rule', () => {
     const input = testBrand({
       chrome: {

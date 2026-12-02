@@ -30,13 +30,20 @@ export type AttributeValue = string | number | boolean | null | undefined;
  * @param text - Any text.
  */
 export function escapeXml(text: string): string {
-  return Array.from(text)
-    .filter((character) => isXmlCharacter(character.codePointAt(0) ?? 0))
-    .join('')
+  return stripInvalidXmlCharacters(text)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
+}
+
+/**
+ * Removes characters XML 1.0 cannot hold from text shared with an XML part.
+ */
+export function stripInvalidXmlCharacters(text: string): string {
+  return Array.from(text)
+    .filter((character) => isXmlCharacter(character.codePointAt(0) ?? 0))
+    .join('');
 }
 
 /**

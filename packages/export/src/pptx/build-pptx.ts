@@ -15,6 +15,7 @@ import { exportError, type ExportError } from '#export-error.ts';
 import { createPackage } from '#ooxml/opc-package.ts';
 import { el, escapeXml, XML_DECLARATION } from '#ooxml/xml.ts';
 import { chromeXml, footerXml, slideNumberPlaceholderXml } from '#pptx/chrome-xml.ts';
+import { writeCustomProperties } from '#pptx/custom-properties.ts';
 import { FALLBACK_LAYOUT, layoutName, masterSpecs, slideRole } from '#pptx/layout-specs.ts';
 import {
   layoutXml,
@@ -1013,7 +1014,9 @@ export function appVersionOf(version: string): string {
  * @param input - The deck.
  */
 function writeDocumentProperties(pkg: OpcPackage, input: PptxDeckInput): void {
-  const now = new Date().toISOString().replace(FRACTIONAL_SECONDS, 'Z');
+  const date = input.date ?? new Date();
+  const now = date.toISOString().replace(FRACTIONAL_SECONDS, 'Z');
+  const metadata = input.metadata;
   const core =
     XML_DECLARATION +
     el(
@@ -1026,7 +1029,10 @@ function writeDocumentProperties(pkg: OpcPackage, input: PptxDeckInput): void {
         'xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
       },
       el('dc:title', {}, escapeXml(input.title)),
-      el('dc:creator', {}, 'deck'),
+      el('dc:creator', {}, escapeXml(metadata?.author ?? 'deck')),
+      optionalCoreProperty('dc:subject', metadata?.subject),
+      optionalCoreProperty('cp:keywords', metadata?.keywords?.join(', ')),
+      optionalCoreProperty('cp:category', metadata?.classification),
       el('cp:lastModifiedBy', {}, 'deck'),
       el('dc:language', {}, escapeXml(input.lang)),
       el('dcterms:created', { 'xsi:type': 'dcterms:W3CDTF' }, now),
@@ -1049,4 +1055,12 @@ function writeDocumentProperties(pkg: OpcPackage, input: PptxDeckInput): void {
   pkg.addPart('docProps/app.xml', app, CONTENT_TYPE.extendedProperties);
   pkg.relate('', REL.coreProperties, 'docProps/core.xml');
   pkg.relate('', REL.extendedProperties, 'docProps/app.xml');
+  writeCustomProperties(pkg, metadata, date);
+}
+
+/**
+ * Writes a core property only when the deck supplies its value.
+ */
+function optionalCoreProperty(name: string, value: string | undefined): string {
+  return value === undefined ? '' : el(name, {}, escapeXml(value));
 }

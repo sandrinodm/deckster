@@ -577,6 +577,16 @@ export type SlideContext = {
   title: string;
 
   /**
+   * Whether the title is only a slide id, which cannot start a section.
+   */
+  titleFromId?: true;
+
+  /**
+   * The role resolved from frontmatter or the layout contract.
+   */
+  role?: SlideRole;
+
+  /**
    * The layout the slide names.
    */
   layout: string;

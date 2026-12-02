@@ -2,14 +2,18 @@ import type { ReactNode } from 'react';
 
 import { brandVariables, cssVar, DEFAULT_SURFACE } from '@deckster/brand';
 import { getBrand } from '@deckster/brand/runtime';
-import { useDeck, useLayouts, useStatic, type BleedSide } from '@deckster/engine';
+import { useDeck, useLayouts, useSlide, useStatic, type BleedSide } from '@deckster/engine';
 import { useEffect, useState } from 'react';
 
 import {
+  CHROME_BANDS,
   CHROME_POSITIONS,
+  currentSectionTitle,
   filledMediaBoxes,
   planChrome,
+  type ChromeBand,
   type ChromePosition,
+  type PlannedChromeBand,
   type PlannedChromeItem,
   type ChromePlan,
 } from '#chrome/chrome-plan.ts';
@@ -126,6 +130,8 @@ export function Chrome(): ReactNode {
       {look.plan.progressShown ? (
         <div
           className="kit-chrome-progress"
+          data-chrome-item="progress"
+          data-chrome-kind="progress"
           data-edge={progress.edge}
           style={{ height: progress.thickness, width: `${look.plan.progress * PERCENT}%` }}
         />
@@ -135,13 +141,46 @@ export function Chrome(): ReactNode {
 }
 
 /**
+ * Draws decorative bands inside the slide so they move with its layout below placed content.
+ */
+export function ChromeBands(): ReactNode {
+  const { index } = useSlide();
+  const { plan } = useChromePlan(index);
+  if (plan.bands.top === undefined && plan.bands.bottom === undefined) {
+    return null;
+  }
+
+  return (
+    <div className="kit-chrome-bands" aria-hidden="true">
+      {CHROME_BANDS.map((band) => (
+        <ChromeBandBar key={band} band={band} paint={plan.bands[band]} />
+      ))}
+    </div>
+  );
+}
+
+/**
  * The chrome's look for the slide on screen, with the positions its layout's media covers.
  */
 function useChromeLook(): ChromeLook {
+  const { plan, bleed, surface } = useChromePlan();
+  return {
+    surface,
+    plan,
+    bleed,
+    key: chromeLookKey(surface, plan),
+    detail: plan.pageText,
+  };
+}
+
+/**
+ * Resolves the bands and anchored items from the same slide metadata.
+ */
+function useChromePlan(slideIndex?: number): Pick<ChromeLook, 'plan' | 'surface' | 'bleed'> {
   const deck = useDeck();
   const layouts = useLayouts();
   const { brand } = getBrand();
-  const index = deck.position.slide;
+  const index = slideIndex ?? deck.position.slide;
   const entry = deck.manifest.slides[index]?.module.slideMeta;
   const frontmatter = entry?.frontmatter ?? { layout: 'default' };
   const slots = entry?.slots ?? [];
@@ -160,6 +199,7 @@ function useChromeLook(): ChromeLook {
     deckChrome: deck.manifest.chrome,
     title: deck.manifest.title,
     date: deck.manifest.date,
+    section: currentSectionTitle(deck.slides, index),
     role: entry?.role ?? own?.role,
     defaultChrome: entry?.defaultChrome,
     index,
@@ -172,13 +212,7 @@ function useChromeLook(): ChromeLook {
     placedBoxes,
     logoAvailable: logo.shown,
   });
-  return {
-    surface,
-    plan,
-    bleed,
-    key: chromeLookKey(surface, plan),
-    detail: plan.pageText,
-  };
+  return { surface, plan, bleed };
 }
 
 /**
@@ -231,6 +265,41 @@ function useChromeLayers(look: ChromeLook, durationMs: number): readonly ChromeL
     return () => clearTimeout(timer);
   }, [hasLeaving, top?.id, durationMs]);
   return layers;
+}
+
+/**
+ * Draws the margin fill and its inner divider below the chrome items.
+ */
+function ChromeBandBar({
+  band,
+  paint,
+}: {
+  band: ChromeBand;
+  paint: PlannedChromeBand | undefined;
+}): ReactNode {
+  if (paint === undefined) {
+    return null;
+  }
+
+  const { background, rule } = paint;
+  const border =
+    rule === undefined
+      ? undefined
+      : `${rule.width}px solid ${cssVar(brandVariables.role(rule.color))}`;
+  return (
+    <div
+      className="kit-chrome-band"
+      data-band={band}
+      data-chrome-item={`band-${band}`}
+      data-chrome-kind="band"
+      style={{
+        backgroundColor:
+          background === undefined ? undefined : cssVar(brandVariables.role(background)),
+        borderBottom: band === 'top' ? border : undefined,
+        borderTop: band === 'bottom' ? border : undefined,
+      }}
+    />
+  );
 }
 
 /**

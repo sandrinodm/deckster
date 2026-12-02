@@ -2426,7 +2426,11 @@ export function collectScene(options: CollectOptions): CollectedScene {
       ...(inSlideImage ? { slideImage: true as const } : {}),
       ...(inPlaced ? { placed: true } : {}),
       ...(chromeItem === null ? {} : { chromeItem }),
-      ...(chromeKind === 'logo' || chromeKind === 'page' || chromeKind === 'text'
+      ...(chromeKind === 'logo' ||
+      chromeKind === 'page' ||
+      chromeKind === 'text' ||
+      chromeKind === 'band' ||
+      chromeKind === 'progress'
         ? { chromeKind }
         : {}),
     };
@@ -2582,6 +2586,8 @@ export function collectScene(options: CollectOptions): CollectedScene {
     const fullBleed =
       !inBackdrop &&
       !inPlaced &&
+      chromeKind !== 'band' &&
+      chromeKind !== 'progress' &&
       shapePreset === undefined &&
       rect.x <= FULL_BLEED_TOLERANCE_PX &&
       rect.y <= FULL_BLEED_TOLERANCE_PX &&

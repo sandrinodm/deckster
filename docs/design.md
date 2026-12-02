@@ -174,8 +174,12 @@ brand type step and color role.
 A layout supplies the slide's role. The kit uses `cover` for `title`, `section` for `section`,
 `closing` for `closing` and `content` everywhere else. A slide can override its role in
 frontmatter. The brand and deck use `on` lists to choose where an item appears and can set text per
-role. Deck chrome text can substitute `{title}` and `{date}` from `deck.config.ts`. Page
-items also substitute `{n}` and `{total}` using the shown slide list.
+role. Chrome text can substitute `{title}` and `{date}` from `deck.config.ts`, and `{section}`
+from the most recent shown slide with role `section` and a title. The title applies on the
+section slide itself and continues until the next shown section with a title. A hidden divider
+never changes it, even when opened directly. Before the first section it is empty. Interpolation
+keeps the surrounding punctuation and whitespace. Page items also substitute `{n}` and `{total}`
+using the shown slide list.
 
 A slide's `chrome: false` disables regular items. `chrome: true` enables regular items allowed
 for its role, including on layouts that turn chrome off by default. Named entries can hide items
@@ -187,6 +191,19 @@ The renderer, lint and PowerPoint export share the item's identity. A role's com
 live on its PowerPoint layout part. The page item uses a slide number placeholder, `footer` uses
 a footer placeholder and other text items export as editable text boxes. Changes to item text,
 placement and style cross-fade in the live deck.
+
+A brand can give `chrome.bands.top` and `chrome.bands.bottom` a background color role and an
+inner divider rule. A band spans the full width of its margin and only draws when at least one
+visible item occupies an anchored position there. Band changes cross-fade with the rest of the
+chrome. Editable PowerPoint exports use native shapes for the fill and rule, and shared bands can
+live on a layout part.
+
+PDF and PowerPoint carry one document classification. It comes from `metadata.classification`
+in `deck.config.ts` when supplied, then the deck's default `chrome.classification` text, then the
+brand item's default text. A slide's visible classification can vary independently. The same
+`metadata` object accepts `author`, `subject`, `keywords` and a direct Purview `sensitivityLabel`.
+Otherwise the brand's `chrome.sensitivityLabels` can map the classification to a label and tenant
+GUID. The export writes document properties and leaves policy enforcement to Purview.
 
 ## Layouts and budgets
 

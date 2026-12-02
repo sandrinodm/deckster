@@ -301,7 +301,6 @@ function wrapForLayout(
             children: [...placedNodes],
           },
         ];
-
   tree.children = [
     ...esm,
     { type: FLOW_ELEMENT_TYPE, name: SLOTS_ELEMENT, attributes: [], children: slotChildren },
@@ -490,19 +489,19 @@ function sliceChildren(node: MdastNode, source: string): string {
 }
 
 /**
- * The text of the first heading outside `<Notes>`, or `undefined` when there is none or it is
- * empty.
+ * The static text of the first heading outside `<Notes>`, if it can be resolved.
  *
  * @param tree - The mdast root.
  */
 function firstHeading(tree: MdastNode): string | undefined {
-  let heading: string | undefined;
+  let heading: MdastNode | undefined;
   visit(tree, (node) => {
     if (heading === undefined && node.type === 'heading') {
-      heading = textOf(node).trim();
+      heading = node;
     }
   });
-  return heading === '' ? undefined : heading;
+  const text = heading === undefined ? undefined : textOf(heading)?.trim();
+  return text === '' ? undefined : text;
 }
 
 /**
@@ -515,16 +514,74 @@ function isNotes(node: MdastNode): boolean {
 }
 
 /**
- * The text of a node and everything below it, without markup.
+ * The static text of a node and everything below it, without markup.
  *
  * @param node - Any mdast node.
  */
-function textOf(node: MdastNode): string {
+function textOf(node: MdastNode): string | undefined {
+  if (node.type === 'mdxTextExpression') {
+    const body = node.data?.estree?.body;
+    if (body?.length === 0) {
+      return '';
+    }
+
+    const value = staticHeadingValue(readObject(body?.[0], 'expression'));
+    return value === undefined ? undefined : String(value);
+  }
+
   if (typeof node.value === 'string') {
     return node.value;
   }
 
-  return (node.children ?? []).map(textOf).join('');
+  const parts: string[] = [];
+  for (const child of node.children ?? []) {
+    const part = textOf(child);
+    if (part === undefined) {
+      return undefined;
+    }
+
+    parts.push(part);
+  }
+
+  return parts.join('');
+}
+
+/**
+ * Reads heading literals and arithmetic over numeric literals from the parsed expression tree.
+ */
+function staticHeadingValue(node: object | undefined): string | number | undefined {
+  const type = readString(node, 'type');
+  if (type === 'Literal' && node !== undefined) {
+    const value: unknown = Reflect.get(node, 'value');
+    return typeof value === 'string' || typeof value === 'number' ? value : undefined;
+  }
+
+  if (type !== 'BinaryExpression') {
+    return undefined;
+  }
+
+  const left = staticHeadingValue(readObject(node, 'left'));
+  const right = staticHeadingValue(readObject(node, 'right'));
+  if (typeof left !== 'number' || typeof right !== 'number') {
+    return undefined;
+  }
+
+  switch (readString(node, 'operator') ?? '') {
+    case '+':
+      return left + right;
+    case '-':
+      return left - right;
+    case '*':
+      return left * right;
+    case '/':
+      return left / right;
+    case '%':
+      return left % right;
+    case '**':
+      return left ** right;
+    default:
+      return undefined;
+  }
 }
 
 /**

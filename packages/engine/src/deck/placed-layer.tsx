@@ -1,5 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
+import { useDeckRuntime } from '#deck/deck-runtime.ts';
+import { useSlide } from '#steps/slide-context.ts';
+
 /**
  * The enclosing slide's `.deck-placed` DOM element; provided by the engine so placed components
  * rendered inside a TSX slide can portal into it. `null` before the layer mounts or outside a
@@ -52,9 +55,15 @@ type PlacedLayerHostProps = {
  */
 export function PlacedLayerHost({ children, placed }: PlacedLayerHostProps): ReactNode {
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+  const { runtime } = useDeckRuntime('The placed layer');
+  const { state } = useSlide();
+  const chrome = state === undefined ? [] : [...runtime.slideChrome];
   return (
     <PlacedLayerContext value={layer}>
       {children}
+      {chrome.map(([name, Decoration]) => (
+        <Decoration key={name} />
+      ))}
       <div className="deck-placed" ref={setLayer}>
         {placed === undefined ? null : (
           <InsidePlacedLayerContext value={true}>{placed}</InsidePlacedLayerContext>

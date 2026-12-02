@@ -535,7 +535,7 @@ export type SceneNodeBase = {
   /**
    * The declared kind of that chrome item.
    */
-  chromeKind?: 'logo' | 'page' | 'text';
+  chromeKind?: 'logo' | 'page' | 'text' | 'band' | 'progress';
 };
 
 /**

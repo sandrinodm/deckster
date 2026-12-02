@@ -1,3 +1,4 @@
+import type { SlideRole } from '@deckster/engine/chrome-config';
 import type { Page } from 'playwright';
 
 import { deckCommand } from '@deckster/engine/command';
@@ -67,6 +68,16 @@ export type PageSlide = {
    * The frontmatter title, else the first heading, else the id.
    */
   title: string;
+
+  /**
+   * Whether the title is only a slide id, which cannot start a section.
+   */
+  titleFromId?: true;
+
+  /**
+   * The role resolved from frontmatter or the layout contract.
+   */
+  role?: SlideRole;
 
   /**
    * The layout the slide names.
@@ -342,6 +353,8 @@ async function readSlides(page: Page): Promise<PageSlide[]> {
       id: slide.id,
       file: slide.file,
       title: slide.title,
+      ...(slide.titleFromId === undefined ? {} : { titleFromId: slide.titleFromId }),
+      ...(slide.role === undefined ? {} : { role: slide.role }),
       layout: slide.layout,
       notes: slide.notes,
       budget: slide.budget ?? null,

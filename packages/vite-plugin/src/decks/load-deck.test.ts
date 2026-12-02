@@ -121,7 +121,8 @@ layer(NodeFileSystem.layer)('loadDeck', (it) => {
         [
           'DeckBuildError: Invalid deck config in decks/demo/deck.config.ts:',
           '  - "theme" is not a deck config field.',
-          '    Fix: Remove it. Known fields: title, slides, brand, mouseNavigation, duration, date, chrome, deckster.',
+          '    Fix: Remove it. Known fields: title, slides, brand, mouseNavigation, ' +
+            'duration, date, chrome, metadata, deckster.',
           '  - title: Expected a value with a length of at least 1, got "".',
           '    Fix: Give the deck a title, for example `title: "Q4 launch"`.',
           '  - slides[0]: Expected a slide id in kebab-case, such as "request-flow", ' +
@@ -148,6 +149,21 @@ layer(NodeFileSystem.layer)('loadDeck', (it) => {
       const error = yield* failureText(loadDeck(workspace, deckLocation(workspace, 'late')));
       expect(error).toContain('duration: Expected a duration such as "90s", "20m" or "1m30s"');
       expect(error).toContain('Fix: Write the talk length as minutes and seconds');
+    }),
+  );
+
+  it.effect('reports an invalid sensitivity label GUID in the deck config', () =>
+    Effect.gen(function* () {
+      const workspace = yield* makeWorkspace;
+      const config = [
+        "{ title: 'Demo', slides: ['a'], metadata: { sensitivityLabel: {",
+        "id: 'missing', siteId: '00000000-0000-0000-0000-000000000002',",
+        '} } }',
+      ].join(' ');
+      yield* writeDeck(workspace, 'demo', config, ['a.mdx']);
+      const error = yield* failureText(loadDeck(workspace, deckLocation(workspace, 'demo')));
+      expect(error).toContain('metadata.sensitivityLabel.id: Expected a GUID');
+      expect(error).toContain('Fix: Use text for author, subject and classification');
     }),
   );
 

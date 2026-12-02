@@ -1,4 +1,5 @@
 import { ChromeText, SlideRole } from '@deckster/engine/chrome-config';
+import { SensitivityLabelSpec } from '@deckster/engine/document-metadata';
 import { TRANSITION_KINDS } from '@deckster/engine/frontmatter';
 import { Schema } from 'effect';
 
@@ -210,7 +211,35 @@ const progressFields = {
 };
 
 /**
- * The brand's named chrome items and its progress bar.
+ * The maximum width of an inner band divider in canvas pixels.
+ */
+const MAX_BAND_RULE_PX = 8;
+
+/**
+ * A fill and inner divider for an occupied chrome margin.
+ */
+const ChromeBandStyle = Schema.Struct({
+  background: Schema.optionalKey(Schema.Literals(ROLE_NAMES)),
+  rule: Schema.optionalKey(
+    Schema.Union([
+      Schema.Boolean,
+      Schema.Struct({
+        color: Schema.optionalKey(Schema.Literals(ROLE_NAMES)),
+        width: Schema.optionalKey(
+          Pixels.check(Schema.isBetween({ minimum: 1, maximum: MAX_BAND_RULE_PX })),
+        ),
+      }),
+    ]),
+  ),
+});
+
+/**
+ * A band's authored background and divider styles.
+ */
+export type ChromeBandStyle = typeof ChromeBandStyle.Type;
+
+/**
+ * The brand's named chrome items, bands, progress bar and export labels.
  */
 export const BrandChrome = Schema.Struct({
   items: Schema.Record(KebabName('chrome item name', 'classification'), ChromeItem).check(
@@ -235,6 +264,13 @@ export const BrandChrome = Schema.Struct({
     }),
   ),
   progress: Schema.Struct({ ...progressFields, on: itemFields.on }),
+  bands: Schema.optionalKey(
+    Schema.Struct({
+      top: Schema.optionalKey(ChromeBandStyle),
+      bottom: Schema.optionalKey(ChromeBandStyle),
+    }),
+  ),
+  sensitivityLabels: Schema.optionalKey(Schema.Record(Schema.NonEmptyString, SensitivityLabelSpec)),
 });
 
 /**

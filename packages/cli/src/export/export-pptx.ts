@@ -33,6 +33,7 @@ import {
   type FileSystemError,
   type SlideNotReadyError,
 } from '#cli-error.ts';
+import { resolveDocumentMetadata } from '#export/document-metadata.ts';
 import { planFonts, pptxFonts } from '#export/export-fonts.ts';
 import { cliVersion } from '#version.ts';
 
@@ -389,6 +390,7 @@ export const buildDeckPptx = Effect.fn('buildDeckPptx')(function* (
   return yield* buildPptx({
     ...(appVersion === 'unknown' ? {} : { appVersion }),
     title: opened.deck.config.title ?? options.deck,
+    metadata: resolveDocumentMetadata(opened.deck.config, opened.brand.tokens.chrome),
     brand: opened.brand.tokens,
     mode: options.mode,
     layouts: contracts,

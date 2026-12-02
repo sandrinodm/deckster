@@ -18,13 +18,20 @@ describe('embedPlugins', () => {
       layouts: [engineDefaultLayout],
       components: { Part },
       chrome: Part,
+      slideChrome: Part,
       stage: Part,
       overlay: Part,
       onKeyDown: () => true,
       onPointer: () => true,
     });
     expect(embedPlugins([tools])).toEqual([
-      { name: 'tools', layouts: [engineDefaultLayout], components: { Part }, chrome: Part },
+      {
+        name: 'tools',
+        layouts: [engineDefaultLayout],
+        components: { Part },
+        chrome: Part,
+        slideChrome: Part,
+      },
     ]);
   });
 
