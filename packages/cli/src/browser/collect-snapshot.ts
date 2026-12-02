@@ -945,6 +945,7 @@ export function collectElements(): CollectedPage {
     const layer = chromeRoot.querySelector('.kit-chrome-layer[data-leaving="false"]') ?? chromeRoot;
     return Array.from(layer.querySelectorAll<HTMLElement>('[data-chrome-item]')).flatMap(
       (item): ChromeItemSnapshot[] => {
+        // Band paint is behind the items and has no collision bounds of its own.
         const { chromeItem: name, chromeKind: kind } = item.dataset;
         if (name === undefined || (kind !== 'logo' && kind !== 'page' && kind !== 'text')) {
           return [];

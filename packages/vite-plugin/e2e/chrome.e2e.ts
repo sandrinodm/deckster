@@ -32,6 +32,16 @@ function demoUrl(slide: number, staticMode: boolean): string {
 const CLASSIFICATION =
   '.kit-chrome-layer[data-leaving="false"] [data-chrome-item="classification"]';
 
+/**
+ * The footer text on the current chrome layer.
+ */
+const FOOTER = '.kit-chrome-layer[data-leaving="false"] [data-chrome-item="footer"]';
+
+/**
+ * The top margin decoration on the current chrome layer.
+ */
+const TOP_BAND = '.kit-chrome-layer[data-leaving="false"] .kit-chrome-band[data-band="top"]';
+
 let server: ViteDevServer | undefined;
 beforeAll(async () => {
   const config = deckViteConfig({ workspaceRoot: WORKSPACE_ROOT, deck: 'chrome-demo' });
@@ -51,6 +61,7 @@ test('centres the cover label in static mode and renders a numeric footer on con
   const { browser } = fixtures;
   await openDeck(fixtures, demoUrl(1, true));
   await expect(browser.locator(CLASSIFICATION)).toHaveText('CONFIDENTIAL · BOARD ONLY');
+  await expect(browser.locator(TOP_BAND)).toHaveCount(0);
   await expect(browser.locator('.kit-chrome [data-chrome-kind="page"]')).toHaveCount(0);
   const position = await browser.evaluate(() => {
     const label = document.querySelector('[data-chrome-item="classification"]');
@@ -69,6 +80,30 @@ test('centres the cover label in static mode and renders a numeric footer on con
   expect(position?.centreOffset).toBeLessThan(1);
 
   await openDeck(fixtures, demoUrl(2, true));
+  const band = browser.locator(TOP_BAND);
+  await expect(band).toHaveAttribute('data-chrome-item', 'band-top');
+  await expect(band).toHaveAttribute('data-chrome-kind', 'band');
+  const paint = await browser.evaluate((selector) => {
+    const element = document.querySelector(selector);
+    if (element === null) {
+      return null;
+    }
+
+    const style = getComputedStyle(element);
+    return {
+      width: style.width,
+      height: style.height,
+      margin: style.getPropertyValue('--brand-margin-y').trim(),
+      borderBottom: style.borderBottomWidth,
+      borderTop: style.borderTopWidth,
+    };
+  }, TOP_BAND);
+  expect(paint).toMatchObject({
+    width: '1920px',
+    height: paint?.margin,
+    borderBottom: '1px',
+    borderTop: '0px',
+  });
   await expect(browser.locator('[data-chrome-item="footer"][data-chrome-kind="text"]')).toHaveText(
     'Q4 2026',
   );
@@ -92,4 +127,17 @@ test('updates the live chrome when a slide replaces or removes a named item', as
     'data-chrome-removed-keep',
     'classification',
   );
+});
+
+test('shows the section title on its divider and skips a hidden divider', async (fixtures) => {
+  const { browser } = fixtures;
+  await openDeck(fixtures, demoUrl(5, false));
+  await expect(browser.locator(FOOTER)).toHaveText('Q4 2026 NEXT QUARTER');
+  await expect(browser.locator(TOP_BAND)).toHaveCount(1);
+  await browser.keyboard.press('ArrowRight');
+  await expect(browser.locator('section[data-slide-active="true"]')).toContainText('Delivery');
+  await expect(browser.locator(FOOTER)).toHaveText('Q4 2026 NEXT QUARTER');
+
+  await openDeck(fixtures, demoUrl(6, true));
+  await expect(browser.locator(FOOTER)).toHaveText('Q4 2026 NEXT QUARTER');
 });

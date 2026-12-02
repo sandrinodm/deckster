@@ -1,6 +1,7 @@
 import type {
   BrandLayoutChromeTokens,
   BrandLayoutTokens,
+  ChromeBandStyle,
   ChromeItem,
   ChromePosition,
   ChromeTokens,
@@ -131,9 +132,24 @@ const CANVAS = {
 const CORNER_WIDTH = 560;
 
 /**
- * The template placeholders supported by chrome text.
+ * The default divider color and width in canvas pixels.
  */
-const CHROME_PLACEHOLDER = /\{(title|date|n|total)\}/gu;
+const DEFAULT_BAND_DIVIDER = {
+  /**
+   * The divider follows the current surface's outline color.
+   */
+  color: 'border',
+
+  /**
+   * The width in canvas pixels.
+   */
+  width: 1,
+} as const;
+
+/**
+ * The placeholders recognized by chrome text, resolved in one pass.
+ */
+const CHROME_PLACEHOLDERS = /\{(title|date|section|n|total)\}/gu;
 
 /**
  * One resolved part of a page format. Only numeric substitutions carry a token marker.
@@ -148,6 +164,31 @@ export type PageTextPart = {
    * The numeric placeholder that supplied this part, when present.
    */
   token?: 'page-number' | 'page-total';
+};
+
+/**
+ * The margin bands decorated behind their visible chrome items.
+ */
+export const CHROME_BANDS = ['top', 'bottom'] as const;
+
+/**
+ * Which margin a band occupies.
+ */
+export type ChromeBand = (typeof CHROME_BANDS)[number];
+
+/**
+ * A band's paint with its divider defaults applied.
+ */
+export type PlannedChromeBand = {
+  /**
+   * The color role used to fill the band, when present.
+   */
+  background: Role | undefined;
+
+  /**
+   * The inner divider's color and width in canvas pixels, when enabled.
+   */
+  rule: { color: Role; width: number } | undefined;
 };
 
 /**
@@ -235,6 +276,11 @@ export type ChromeInput = {
   date?: string | undefined;
 
   /**
+   * The active section title, absent before the first shown section.
+   */
+  section?: string | undefined;
+
+  /**
    * The slide's resolved role, defaulting to content.
    */
   role?: SlideRole | undefined;
@@ -305,6 +351,11 @@ export type ChromePlan = {
   positions: Readonly<Record<ChromePosition, readonly PlannedChromeItem[]>>;
 
   /**
+   * The band decoration for each occupied margin, when configured.
+   */
+  bands: Readonly<Record<ChromeBand, PlannedChromeBand | undefined>>;
+
+  /**
    * An explicitly placed page number, with its own style and identity.
    */
   boxedPage: PlannedChromeItem | undefined;
@@ -339,6 +390,55 @@ export type ChromePlan = {
    */
   removedKeepItems: readonly string[];
 };
+
+/**
+ * The slide facts used to track sections, in full deck order.
+ */
+type SectionSlide = {
+  /**
+   * A custom role, when the slide overrides its layout.
+   */
+  frontmatter?: { role?: SlideRole };
+
+  /**
+   * The resolved role or the layout role when frontmatter overrides it.
+   */
+  role?: SlideRole;
+
+  /**
+   * The title that the section introduces.
+   */
+  title?: string;
+
+  /**
+   * Whether the display title was synthesized from the file name.
+   */
+  titleFromId?: true;
+
+  /**
+   * Hidden slides never introduce a section.
+   */
+  hidden: boolean;
+};
+
+/**
+ * Returns the nearest shown section title at or before a slide, or an empty string.
+ */
+export function currentSectionTitle(slides: readonly SectionSlide[], index: number): string {
+  for (let cursor = Math.min(index, slides.length - 1); cursor >= 0; cursor -= 1) {
+    const slide = slides[cursor];
+    if (slide === undefined || slide.hidden || slide.titleFromId) {
+      continue;
+    }
+
+    const role = slide.frontmatter?.role ?? slide.role;
+    if (role === 'section' && slide.title !== undefined && slide.title.trim() !== '') {
+      return slide.title;
+    }
+  }
+
+  return '';
+}
 
 /**
  * Resolve brand, deck, layout and slide chrome, then yield around media and placed elements.
@@ -446,6 +546,16 @@ export function planChrome(input: ChromeInput): ChromePlan {
       boxedPage !== undefined ||
       CHROME_POSITIONS.some((position) => positions[position].length > 0),
     positions,
+    bands: {
+      top: planBand(
+        input.chrome.bands?.top,
+        BLEED_POSITIONS.top.some((position) => positions[position].length > 0),
+      ),
+      bottom: planBand(
+        input.chrome.bands?.bottom,
+        BLEED_POSITIONS.bottom.some((position) => positions[position].length > 0),
+      ),
+    },
     pageBox,
     boxedPage,
     pageText,
@@ -454,6 +564,26 @@ export function planChrome(input: ChromeInput): ChromePlan {
     hiddenKeepItems,
     removedKeepItems,
   };
+}
+
+/**
+ * Resolves the painted parts of an occupied margin.
+ */
+function planBand(
+  style: ChromeBandStyle | undefined,
+  occupied: boolean,
+): PlannedChromeBand | undefined {
+  if (style === undefined || !occupied) {
+    return undefined;
+  }
+
+  const { background, rule } = style;
+  if (rule === undefined || rule === false) {
+    return background === undefined ? undefined : { background, rule: undefined };
+  }
+
+  const divider = rule === true ? {} : rule;
+  return { background, rule: { ...DEFAULT_BAND_DIVIDER, ...divider } };
 }
 
 /**
@@ -540,7 +670,7 @@ function resolveItem(context: ItemInput): PlannedChromeItem | undefined {
   const brandText = definition.kind === 'text' ? definition.text : definition.format;
   const text =
     typeof override === 'string' ? override : (deckText(deck, role) ?? roleText(brandText, role));
-  const values = { title: input.title ?? '', date: input.date ?? '' };
+  const values = { title: input.title ?? '', date: input.date ?? '', section: input.section ?? '' };
   const pageParts =
     definition.kind === 'page'
       ? formatPageParts(text ?? '', { ...values, n: String(page), total: String(total) })
@@ -597,7 +727,7 @@ function roleText(value: ChromeText | undefined, role: SlideRole): string | unde
  * Replaces supported placeholders without interpreting tokens inside substituted values.
  */
 function interpolate(text: string | undefined, values: Readonly<Record<string, string>>): string {
-  return (text ?? '').replace(CHROME_PLACEHOLDER, (token, key: string) => values[key] ?? token);
+  return (text ?? '').replace(CHROME_PLACEHOLDERS, (token, key: string) => values[key] ?? token);
 }
 
 /**
@@ -606,7 +736,7 @@ function interpolate(text: string | undefined, values: Readonly<Record<string, s
 function formatPageParts(format: string, values: Readonly<Record<string, string>>): PageTextPart[] {
   const parts: PageTextPart[] = [];
   let start = 0;
-  for (const match of format.matchAll(CHROME_PLACEHOLDER)) {
+  for (const match of format.matchAll(CHROME_PLACEHOLDERS)) {
     const key = match[1];
     if (key !== 'n' && key !== 'total') {
       continue;

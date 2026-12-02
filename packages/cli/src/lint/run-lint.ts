@@ -396,6 +396,8 @@ const measureSlide = Effect.fn('measureSlide')(function* (
     id: pageSlide.id,
     file: displayFile(place.workspaceRoot, path.join(place.location.dir, pageSlide.file)),
     title: pageSlide.title,
+    ...(pageSlide.titleFromId === undefined ? {} : { titleFromId: pageSlide.titleFromId }),
+    ...(pageSlide.role === undefined ? {} : { role: pageSlide.role }),
     layout: pageSlide.layout,
     surface: typeof surface === 'string' ? surface : DEFAULT_SURFACE,
     frontmatter: pageSlide.frontmatter,

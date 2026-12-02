@@ -8,7 +8,7 @@ import { el } from '#ooxml/xml.ts';
 import { textFrameXml } from '#pptx/frame-xml.ts';
 import { SLIDE_NUMBER_IDX } from '#pptx/layout-specs.ts';
 import { embedMedia } from '#pptx/media.ts';
-import { cNvPr, NO_CROP, pictureXml, xfrm } from '#pptx/shape-xml.ts';
+import { boxXml, cNvPr, NO_CROP, pictureXml, xfrm } from '#pptx/shape-xml.ts';
 import { listStyleXml } from '#pptx/text-xml.ts';
 
 /**
@@ -37,9 +37,9 @@ const FOOTER_PLACEHOLDER = {
 } as const;
 
 /**
- * The page chrome a master, layout or slide draws as shapes: the logo as a picture (its SVG with
- * the captured PNG as fallback) and the footer text as a text box. The page number is a slide
- * number placeholder, written separately.
+ * Draws the page chrome on a master, layout or slide. Bands use native boxes and rules, logos use
+ * pictures with a PNG fallback for SVG, and labels use text frames. The page number is written
+ * separately as a slide number placeholder.
  *
  * @param pkg - The package, for the logo's files.
  * @param partPath - The part the shapes go in.
@@ -59,6 +59,12 @@ export function chromeXml(
   return shapes
     .map((shape) => {
       const { node } = shape;
+      if (shape.kind === 'band' && node.kind === 'box') {
+        return boxXml(node, nextId, context.theme, null, {
+          name: node.chromeItem ?? 'Chrome band',
+        });
+      }
+
       if (shape.kind === 'logo' && node.kind === 'image') {
         const file = shape.slide.assets.images.get(node.src);
         const fallback = shape.slide.assets.pictures.get(node.id);

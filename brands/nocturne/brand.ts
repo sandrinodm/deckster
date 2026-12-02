@@ -268,6 +268,7 @@ export default defineBrand({
     default: 'duotone',
   },
   chrome: {
+    bands: { top: { background: 'surface', rule: true } },
     items: {
       logo: { kind: 'logo', position: 'top-right', on: ['section', 'content', 'closing'] },
       footer: {

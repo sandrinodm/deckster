@@ -1,6 +1,6 @@
 import type { PlanItem } from '#plan/plan-scene.ts';
 import type { PptxSlideInput } from '#pptx/deck-input.ts';
-import type { ImageNode, SceneNode, TextNode } from '#scene/scene.ts';
+import type { BoxNode, ImageNode, SceneNode, TextNode } from '#scene/scene.ts';
 
 /**
  * Positions closer than this many canvas pixels count as the same for chrome.
@@ -19,18 +19,18 @@ const PAGE_POSITION_STEP_PX = 48;
 const DIGIT_RUN = /\d+/g;
 
 /**
- * One item of the brand's page chrome on a slide: the logo, the footer text or the page number.
+ * A band, logo, label or page number as drawn on a slide.
  */
 export type ChromeShape = {
   /**
    * What it is.
    */
-  kind: 'logo' | 'footer' | 'page' | 'text';
+  kind: 'logo' | 'footer' | 'page' | 'text' | 'band';
 
   /**
-   * The scene node that draws it: an image for the logo, a text frame for the texts.
+   * The measured fill and rules, image, or text frame.
    */
-  node: ImageNode | TextNode;
+  node: BoxNode | ImageNode | TextNode;
 
   /**
    * What it looks like, as a string: kind, position, size and source or text without digits and
@@ -49,7 +49,7 @@ export type ChromeShape = {
  *
  * @param slide - The slide.
  * @param items - Its items after text grouping.
- * @returns The chrome items, logo first.
+ * @returns The chrome items in paint order.
  */
 export function chromeShapes(slide: PptxSlideInput, items: readonly PlanItem[]): ChromeShape[] {
   return items.flatMap((item): ChromeShape[] => {
@@ -60,6 +60,11 @@ export function chromeShapes(slide: PptxSlideInput, items: readonly PlanItem[]):
 
     if (node.kind === 'image' && node.chromeKind === 'logo') {
       return [{ kind: 'logo', node, key: keyOf('logo', node, node.src), slide }];
+    }
+
+    if (node.kind === 'box' && node.chromeKind === 'band') {
+      const look = JSON.stringify([node.fill, node.borders]);
+      return [{ kind: 'band', node, key: keyOf('band', node, look), slide }];
     }
 
     if (node.kind !== 'text') {

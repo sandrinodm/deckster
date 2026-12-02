@@ -78,6 +78,18 @@ Type: display 168px, headline 84px, title 56px, lead 38px, body 34px, small 26px
   spacing scale with slide margins and a 12-column grid, logo variants and their placement, an
   Iconify icon set, image treatments, chrome (page number, footer, progress, logo) and motion
   (easings, durations, slide transition).
+- **Page chrome.** Named items can interpolate the deck's `{title}`, `{date}` and the current
+  `{section}`. The most recent shown section's title applies on the section slide and after it,
+  with an empty value before the first titled section. `chrome.bands.top` and
+  `chrome.bands.bottom` can set a `background` role and an inner `rule` behind occupied bands.
+  Use `rule: true` for a 1 px divider in the `border` role, or set `rule: { color: 'accent', width: 2 }`.
+  Rule widths are 1 to 8 canvas pixels. Fills and rules follow the active surface's roles.
+- **Export labels.** `chrome.sensitivityLabels` maps document classifications to Purview labels.
+  Each entry takes a label `id` and tenant `siteId` as GUIDs, plus an optional `name` (defaults
+  to the map key) and `method` (`Standard` by default, or `Privileged`). PDF and PPTX use the
+  deck's `metadata.classification` or the default classification chrome text to look up this map.
+  A direct `metadata.sensitivityLabel` in `deck.config.ts` takes precedence. The same `metadata`
+  object accepts `author`, `subject` and a `keywords` array.
 - **Diagrams.** The optional `diagram` section overrides the diagram theme's colors, sets the
   look of edges (`stroke`, `corners`, `arrow`), groups (`stroke`, `dashed`, `radius`) and edge
   labels (`style: 'plain' | 'chip'`, and `type: 'caption' | 'label'`, the type step they are set

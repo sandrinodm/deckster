@@ -27,6 +27,7 @@ import {
   type FileSystemError,
   type SlideNotReadyError,
 } from '#cli-error.ts';
+import { resolveDocumentMetadata } from '#export/document-metadata.ts';
 import { playwrightPage } from '#export/export-pptx.ts';
 
 /**
@@ -85,7 +86,7 @@ export const exportPdf = Effect.fn('exportPdf')(function* (
         try: () =>
           assemblePdf({
             title: opened.deck.config.title ?? opened.deck.location.id,
-            author: null,
+            ...resolveDocumentMetadata(opened.deck.config, opened.brand.tokens.chrome),
             language,
             date: new Date(),
             encodeJpeg: (pixels) => encodeJpeg(encoder, pixels),

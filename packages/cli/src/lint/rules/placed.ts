@@ -1,7 +1,12 @@
 import type { SpacingTokens } from '@deckster/brand';
 import type { PlacedZone } from '@deckster/engine/manifest';
 
-import { filledMediaBoxes, planChrome, positionsCoveredByBox } from '@deckster/kit/chrome-plan';
+import {
+  currentSectionTitle,
+  filledMediaBoxes,
+  planChrome,
+  positionsCoveredByBox,
+} from '@deckster/kit/chrome-plan';
 import {
   nearestPlaceSuggestion,
   PLACED_MAX_COUNT,
@@ -764,6 +769,7 @@ function chromeBeforePlacement({
     deckChrome: deck.chrome,
     title: deck.title,
     date: deck.date,
+    section: currentSectionTitle(deck.slides, slide.index),
     role: layout?.role ?? own?.role,
     defaultChrome: layout === undefined ? undefined : layoutChromeDefault(layout),
     index: slide.index,

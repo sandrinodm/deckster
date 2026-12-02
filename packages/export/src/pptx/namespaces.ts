@@ -59,6 +59,12 @@ export const REL = {
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument',
 
   /**
+   * Package to custom properties.
+   */
+  customProperties:
+    'http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties',
+
+  /**
    * Package to core properties.
    */
   coreProperties:
@@ -207,7 +213,12 @@ export const CONTENT_TYPE = {
   tableStyles: 'application/vnd.openxmlformats-officedocument.presentationml.tableStyles+xml',
 
   /**
-   * Core properties.
+   * Custom properties.
+   */
+  customProperties: 'application/vnd.openxmlformats-officedocument.custom-properties+xml',
+
+  /**
+   * Core document properties.
    */
   coreProperties: 'application/vnd.openxmlformats-package.core-properties+xml',
 

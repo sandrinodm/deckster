@@ -124,6 +124,18 @@ describe('transformTsxSlide', () => {
     });
   });
 
+  it('marks a titleless section so chrome can skip its file-name fallback', () => {
+    const source =
+      "export const frontmatter = { role: 'section' };\n" +
+      'export default () => <p>Body without a title</p>;';
+    const compiled = Effect.runSync(transformTsxSlide(slide('backup', 'tsx', source)));
+    expect(metaOf(compiled)).toMatchObject({
+      role: 'section',
+      title: 'backup',
+      titleFromId: true,
+    });
+  });
+
   it('rejects frontmatter the build cannot read without running the slide', () => {
     const source = "const name = 'x';\nexport const frontmatter = { title: name };";
     expect(() => Effect.runSync(transformTsxSlide(slide('live', 'tsx', source)))).toThrow(

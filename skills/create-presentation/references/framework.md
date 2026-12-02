@@ -130,17 +130,30 @@ Set repeated labels and footers in `deck.config.ts`. Every shipped brand declare
 date: 'Q4 2026',
 chrome: {
   classification: { default: 'Confidential', cover: 'Board only' },
-  footer: '{title} · {date}',
+  footer: '{section}',
   page: { on: ['content', 'closing'] },
 },
 ```
 
 A layout supplies the role (`cover`, `section`, `content` or `closing`). Write `role: cover`
-in slide frontmatter when using a content layout for a cover. To change one slide, use
+in slide frontmatter when using a content layout for a cover. `{section}` uses the latest shown
+section's title, starting on the divider itself. It is empty before the first titled section.
+Hidden and untitled sections leave the previous title in place. `{title}` and `{date}` use the
+values in the deck config. To change one slide, use
 `chrome: { classification: 'Draft', page: false }`. The slide-wide `chrome: false` still leaves
 required labels visible. Use `chrome: { classification: false }` for a deliberate removal,
 which lint reports as info. A required label with no clear position fails lint with
 `chrome-label-hidden`.
+
+A brand's optional `chrome.bands.top` or `chrome.bands.bottom` decorates the margin behind its
+visible items. Set `background` to a color role, and use `rule: true` for a 1 px inner divider in
+the `border` role or give the rule its own `color` and `width`.
+
+PDF and PPTX export the classification from `metadata.classification` in `deck.config.ts` when
+set, otherwise from the deck or brand's default classification text. Per-role and per-slide text
+changes affect the slide labels. The deck's `metadata` also accepts `author`, `subject`,
+`keywords` and a direct `sensitivityLabel` with label `id` and tenant `siteId` GUIDs. Look up
+the selected brand's `chrome.sensitivityLabels` when exporting with a tenant label.
 
 ## Brand layouts
 

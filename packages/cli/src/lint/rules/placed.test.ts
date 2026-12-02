@@ -24,6 +24,7 @@ import { textTruncatedRule } from '#lint/rules/text-truncated.ts';
 import { lintDeck } from '#lint/run-lint.ts';
 import {
   collectedPage,
+  deckInput,
   element,
   slideContext,
   slideRuleInput,
@@ -370,6 +371,47 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
         ),
       );
       expect(suppressed).toEqual([]);
+    }),
+  );
+
+  it.effect('checks a yielded footer only after a shown section provides its text', () =>
+    Effect.gen(function* () {
+      const tokens = yield* testBrandTokens('default');
+      const chrome = tokens.chrome;
+      const branded = {
+        ...tokens,
+        chrome: {
+          ...chrome,
+          items: {
+            footer: { kind: 'text', position: 'bottom-right', text: '{section}' },
+          },
+          bands: { bottom: { background: 'surface', rule: true } },
+        },
+      } as const;
+      const placed = placedBox({
+        rect: { x: 1500, y: 1030, width: 292, height: 40 },
+        data: {
+          placed: 'text',
+          'placed-zone': 'footer',
+          'placed-mode': 'place',
+          'placed-spec': 'bottom-right',
+        },
+      });
+      const input = slideRuleInput(
+        branded,
+        { elements: [placed], chrome: [] },
+        { slide: { index: 1 } },
+      );
+      const deck = deckInput(branded, [
+        { title: 'Roadmap', role: 'section', hidden: true },
+        input.slide,
+      ]).deck;
+      expect(placedChromeRule.check({ ...input, deck })).toEqual([]);
+
+      const shown = deckInput(branded, [{ title: 'Roadmap', role: 'section' }, input.slide]).deck;
+      const findings = placedChromeRule.check({ ...input, deck: shown });
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.message).toContain('footer');
     }),
   );
 

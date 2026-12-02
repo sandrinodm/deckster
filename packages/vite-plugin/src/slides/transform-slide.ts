@@ -241,11 +241,13 @@ const compileMdxSlide = Effect.fn('compileMdxSlide')(function* (
     return yield* invalidSlots(slide, problems);
   }
 
-  const title = frontmatter.title ?? compiled.heading ?? slide.id;
+  const title = frontmatter.title ?? compiled.heading;
+  const chrome = layoutMeta(frontmatter, layout);
   const meta: SlideMeta = {
-    ...layoutMeta(frontmatter, layout),
+    ...chrome,
     frontmatter,
-    title,
+    title: title ?? slide.id,
+    ...(chrome.role === 'section' && title === undefined ? { titleFromId: true } : {}),
     notes: compiled.notes,
     slots,
     ...(compiled.placed.length === 0 ? {} : { placed: compiled.placed }),
@@ -285,7 +287,8 @@ const readTsxSlide = Effect.fn('readTsxSlide')(function* (
     return yield* invalidSlots(slide, problems);
   }
 
-  const title = frontmatter.title ?? meta.heading ?? slide.id;
+  const title = frontmatter.title ?? meta.heading;
+  const chrome = layoutMeta(frontmatter, layout);
   const layoutChanged = layout.contract.name !== namedLayout(meta.frontmatter);
   const swap =
     layoutChanged && meta.layoutSpan !== undefined
@@ -294,9 +297,10 @@ const readTsxSlide = Effect.fn('readTsxSlide')(function* (
   return {
     code: slide.code,
     meta: {
-      ...layoutMeta(frontmatter, layout),
+      ...chrome,
       frontmatter,
-      title,
+      title: title ?? slide.id,
+      ...(chrome.role === 'section' && title === undefined ? { titleFromId: true } : {}),
       notes: meta.notes,
       slots,
     },

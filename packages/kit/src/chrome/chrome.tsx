@@ -6,10 +6,14 @@ import { useDeck, useLayouts, useStatic, type BleedSide } from '@deckster/engine
 import { useEffect, useState } from 'react';
 
 import {
+  CHROME_BANDS,
   CHROME_POSITIONS,
+  currentSectionTitle,
   filledMediaBoxes,
   planChrome,
+  type ChromeBand,
   type ChromePosition,
+  type PlannedChromeBand,
   type PlannedChromeItem,
   type ChromePlan,
 } from '#chrome/chrome-plan.ts';
@@ -110,6 +114,9 @@ export function Chrome(): ReactNode {
           data-leaving={layer.leaving}
           data-entering={layer.entering}
           style={TRANSPARENT}>
+          {CHROME_BANDS.map((band) => (
+            <ChromeBandBar key={band} band={band} paint={layer.plan.bands[band]} />
+          ))}
           {CHROME_POSITIONS.map((position) => (
             <ChromePositionItems
               key={position}
@@ -160,6 +167,7 @@ function useChromeLook(): ChromeLook {
     deckChrome: deck.manifest.chrome,
     title: deck.manifest.title,
     date: deck.manifest.date,
+    section: currentSectionTitle(deck.slides, index),
     role: entry?.role ?? own?.role,
     defaultChrome: entry?.defaultChrome,
     index,
@@ -194,7 +202,7 @@ function chromeLookKey(surface: string, plan: ChromePlan): string {
   ];
   const positions = CHROME_POSITIONS.map((position) => plan.positions[position].map(itemKey));
   const boxed = plan.boxedPage === undefined ? null : itemKey(plan.boxedPage);
-  return JSON.stringify([surface, positions, plan.pageBox, boxed]);
+  return JSON.stringify([surface, plan.bands, positions, plan.pageBox, boxed]);
 }
 
 /**
@@ -231,6 +239,41 @@ function useChromeLayers(look: ChromeLook, durationMs: number): readonly ChromeL
     return () => clearTimeout(timer);
   }, [hasLeaving, top?.id, durationMs]);
   return layers;
+}
+
+/**
+ * Draws the margin fill and its inner divider below the chrome items.
+ */
+function ChromeBandBar({
+  band,
+  paint,
+}: {
+  band: ChromeBand;
+  paint: PlannedChromeBand | undefined;
+}): ReactNode {
+  if (paint === undefined) {
+    return null;
+  }
+
+  const { background, rule } = paint;
+  const border =
+    rule === undefined
+      ? undefined
+      : `${rule.width}px solid ${cssVar(brandVariables.role(rule.color))}`;
+  return (
+    <div
+      className="kit-chrome-band"
+      data-band={band}
+      data-chrome-item={`band-${band}`}
+      data-chrome-kind="band"
+      style={{
+        backgroundColor:
+          background === undefined ? undefined : cssVar(brandVariables.role(background)),
+        borderBottom: band === 'top' ? border : undefined,
+        borderTop: band === 'bottom' ? border : undefined,
+      }}
+    />
+  );
 }
 
 /**

@@ -69,12 +69,29 @@ export function checkReferences(brand: Brand): BrandProblem[] {
   return [
     ...checkSurfaces(brand),
     ...checkDefaults(brand),
+    ...checkChromeBands(brand),
     ...checkPaletteNames(brand),
     ...checkFamilies(brand),
     ...checkDataLengths(brand),
     ...checkWaivers(brand),
     ...checkDiagramNames(brand),
   ];
+}
+
+/**
+ * Each band fill and divider names a color defined by the brand's roles.
+ */
+function checkChromeBands(brand: Brand): BrandProblem[] {
+  // Like text items, a band can use heading even when it inherits fg.
+  const roles = [...Object.keys(brand.color.roles), 'heading'];
+  return Object.entries(brand.chrome.bands ?? {}).flatMap(([band, style]) => {
+    const path = `chrome.bands.${band}`;
+    const ruleColor = typeof style.rule === 'object' ? style.rule.color : undefined;
+    const colors = { background: style.background, 'rule.color': ruleColor };
+    return Object.entries(colors).flatMap(([field, color]) =>
+      checkName(color, roles, { path: `${path}.${field}`, what: 'color role' }),
+    );
+  });
 }
 
 /**

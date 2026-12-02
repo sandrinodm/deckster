@@ -1,3 +1,4 @@
+import type { SlideRole } from '#contract/chrome-config.ts';
 import type { DeckManifest, SlideMeta } from '#contract/manifest.ts';
 
 import { budgetSeconds } from '#contract/slide-defaults.ts';
@@ -25,6 +26,16 @@ export type SlideSummary = {
    * The frontmatter title, else the first heading (MDX), else the slide id.
    */
   title: string;
+
+  /**
+   * Whether the title is only a slide id, which cannot start a section.
+   */
+  titleFromId?: true;
+
+  /**
+   * The role resolved from frontmatter or the layout contract.
+   */
+  role?: SlideRole;
 
   /**
    * The layout the slide's frontmatter names, `default` when it names none.
@@ -70,18 +81,23 @@ export function summarizeSlides(
   manifest: DeckManifest,
   stepCounts: readonly (number | undefined)[],
 ): SlideSummary[] {
-  return manifest.slides.map((entry, index) => ({
-    index,
-    id: entry.id,
-    file: entry.file,
-    title: entry.module.slideMeta.title,
-    layout: entry.module.slideMeta.frontmatter.layout,
-    stepCount: stepCounts[index],
-    notes: entry.module.slideMeta.notes,
-    budget: budgetSeconds(entry.module.slideMeta.frontmatter.budget),
-    hidden: entry.module.slideMeta.frontmatter.hidden === true,
-    frontmatter: entry.module.slideMeta.frontmatter,
-  }));
+  return manifest.slides.map((entry, index) => {
+    const { role, titleFromId } = entry.module.slideMeta;
+    return {
+      index,
+      id: entry.id,
+      file: entry.file,
+      title: entry.module.slideMeta.title,
+      ...(titleFromId === undefined ? {} : { titleFromId }),
+      ...(role === undefined ? {} : { role }),
+      layout: entry.module.slideMeta.frontmatter.layout,
+      stepCount: stepCounts[index],
+      notes: entry.module.slideMeta.notes,
+      budget: budgetSeconds(entry.module.slideMeta.frontmatter.budget),
+      hidden: entry.module.slideMeta.frontmatter.hidden === true,
+      frontmatter: entry.module.slideMeta.frontmatter,
+    };
+  });
 }
 
 /**

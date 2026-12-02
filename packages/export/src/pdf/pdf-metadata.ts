@@ -1,6 +1,16 @@
-import { PDFHexString, PDFName, PDFNumber, type PDFDocument, type PDFObject } from 'pdf-lib';
+import type { DocumentMetadata } from '@deckster/engine/document-metadata';
 
-import { escapeXml } from '#ooxml/xml.ts';
+import {
+  PDFDict,
+  PDFHexString,
+  PDFName,
+  PDFNumber,
+  type PDFDocument,
+  type PDFObject,
+} from 'pdf-lib';
+
+import { classificationProperties } from '#document-metadata.ts';
+import { el, escapeXml } from '#ooxml/xml.ts';
 
 /**
  * Matches the milliseconds of an ISO 8601 timestamp, which XMP dates leave out.
@@ -21,16 +31,16 @@ export const PDF_PRODUCER = 'deckster export (Chromium, pdf-lib)';
  * The document information a PDF carries in its Info dictionary and, identically, in its XMP
  * metadata stream.
  */
-export type PdfInfo = {
+export type PdfInfo = Omit<DocumentMetadata, 'author'> & {
   /**
    * The document title: the deck title.
    */
   title: string;
 
   /**
-   * The author, or `null` when the deck names none.
+   * The author, if the deck names one.
    */
-  author: string | null;
+  author?: string | null;
 
   /**
    * The document language as a BCP 47 tag, such as `en-US`.
@@ -53,8 +63,21 @@ export type PdfInfo = {
  */
 export function writeMetadata(document: PDFDocument, info: PdfInfo): void {
   document.setTitle(info.title, { showInWindowTitleBar: true });
-  if (info.author !== null) {
+  if (typeof info.author === 'string') {
     document.setAuthor(info.author);
+  }
+
+  if (info.subject !== undefined) {
+    document.setSubject(info.subject);
+  }
+
+  if (info.keywords !== undefined) {
+    document.setKeywords([...info.keywords]);
+  }
+
+  const metadata = document.context.lookup(document.context.trailerInfo.Info, PDFDict);
+  for (const [name, value] of classificationProperties(info, info.date)) {
+    metadata.set(PDFName.of(name), PDFHexString.fromText(value));
   }
 
   document.setCreator(PDF_CREATOR);
@@ -78,9 +101,20 @@ export function writeMetadata(document: PDFDocument, info: PdfInfo): void {
 export function xmpPacket(info: PdfInfo): string {
   const date = info.date.toISOString().replace(FRACTIONAL_SECONDS_PATTERN, 'Z');
   const creator =
-    info.author === null
+    typeof info.author !== 'string'
       ? ''
       : `<dc:creator><rdf:Seq><rdf:li>${escapeXml(info.author)}</rdf:li></rdf:Seq></dc:creator>`;
+  const subject =
+    info.subject === undefined
+      ? ''
+      : el(
+          'dc:description',
+          {},
+          el('rdf:Alt', {}, el('rdf:li', { 'xml:lang': 'x-default' }, escapeXml(info.subject))),
+        );
+  const keywords =
+    info.keywords === undefined ? '' : el('pdf:Keywords', {}, escapeXml(info.keywords.join(' ')));
+  const properties = classificationProperties(info, info.date);
   return [
     '<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>',
     '<x:xmpmeta xmlns:x="adobe:ns:meta/">',
@@ -88,11 +122,15 @@ export function xmpPacket(info: PdfInfo): string {
     '<rdf:Description rdf:about=""',
     ' xmlns:dc="http://purl.org/dc/elements/1.1/"',
     ' xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
-    ' xmlns:pdf="http://ns.adobe.com/pdf/1.3/">',
+    ' xmlns:pdf="http://ns.adobe.com/pdf/1.3/"' +
+      (properties.length === 0 ? '>' : ' xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/">'),
     '<dc:format>application/pdf</dc:format>',
     `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(info.title)}</rdf:li></rdf:Alt>` +
       '</dc:title>',
     creator,
+    subject,
+    keywords,
+    ...properties.map(([name, value]) => el(`pdfx:${name}`, {}, escapeXml(value))),
     `<dc:language><rdf:Bag><rdf:li>${escapeXml(info.language)}</rdf:li></rdf:Bag></dc:language>`,
     `<xmp:CreateDate>${date}</xmp:CreateDate>`,
     `<xmp:ModifyDate>${date}</xmp:ModifyDate>`,

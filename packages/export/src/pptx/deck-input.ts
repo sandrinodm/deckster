@@ -1,4 +1,5 @@
 import type { BrandTokens } from '@deckster/brand';
+import type { DocumentMetadata } from '@deckster/engine/document-metadata';
 import type { AnyLayoutContract } from '@deckster/engine/layout';
 
 import type { ExportMode, ScenePlan } from '#plan/plan-scene.ts';
@@ -146,6 +147,16 @@ export type PptxDeckInput = {
    * The deck title, for the document properties.
    */
   title: string;
+
+  /**
+   * Document properties and the optional Purview label.
+   */
+  metadata?: DocumentMetadata;
+
+  /**
+   * When the export was created. Defaults to the current time.
+   */
+  date?: Date;
 
   /**
    * The version of the tool writing the file as `major.minor.patch`, for `AppVersion` in the

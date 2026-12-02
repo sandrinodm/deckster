@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
 import { DeckChromeConfig } from '#contract/chrome-config.ts';
+import { DeckMetadata } from '#contract/document-metadata.ts';
 import { KebabName } from '#contract/kebab-name.ts';
 import { BUDGET_PATTERN } from '#contract/slide-defaults.ts';
 
@@ -27,6 +28,7 @@ export const DeckConfig = Schema.Struct({
   ),
   date: Schema.optionalKey(Schema.NonEmptyString),
   chrome: Schema.optionalKey(DeckChromeConfig),
+  metadata: Schema.optionalKey(DeckMetadata),
   deckster: Schema.optionalKey(Schema.NonEmptyString),
 });
 
@@ -82,6 +84,13 @@ export const DECK_CONFIG_HINTS = {
    */
   chrome:
     'Use brand chrome item names with text, role rules or false, such as `{ footer: "{title}" }`.',
+
+  /**
+   * Fix for invalid document properties.
+   */
+  metadata:
+    'Use text for author, subject and classification, an array for keywords, and GUIDs for ' +
+    'sensitivityLabel.id and siteId.',
 
   /**
    * Fix for a deckster version range that is not a string.

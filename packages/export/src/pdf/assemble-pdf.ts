@@ -20,7 +20,7 @@ import {
 } from 'pdf-lib';
 
 import { dedupeResources } from '#pdf/dedupe-objects.ts';
-import { writeMetadata, writePageLabels } from '#pdf/pdf-metadata.ts';
+import { writeMetadata, writePageLabels, type PdfInfo } from '#pdf/pdf-metadata.ts';
 import { recompressImages, type JpegEncoder } from '#pdf/recompress-images.ts';
 import {
   copyPageWithStructure,
@@ -105,27 +105,7 @@ export type NotesPage = {
 /**
  * What goes into the document.
  */
-export type AssembleOptions = {
-  /**
-   * The deck title, set as the document title shown in the viewer's title bar.
-   */
-  title: string;
-
-  /**
-   * The author, or `null` when the deck names none.
-   */
-  author: string | null;
-
-  /**
-   * The document language as a BCP 47 tag, such as `en-US`: the brand's number locale.
-   */
-  language: string;
-
-  /**
-   * When the document was made.
-   */
-  date: Date;
-
+export type AssembleOptions = PdfInfo & {
   /**
    * Encodes large rasterised photos as JPEG, or `null` to keep them lossless.
    */
@@ -247,12 +227,7 @@ type CopiedPages = {
  */
 export async function assemblePdf(options: AssembleOptions): Promise<AssembledPdf> {
   const document = await PDFDocument.create({ updateMetadata: false });
-  writeMetadata(document, {
-    title: options.title,
-    author: options.author,
-    language: options.language,
-    date: options.date,
-  });
+  writeMetadata(document, options);
   const structure = structureState();
   const { pages, labels, firstPageOfSlide, notesStart } = await copyPages(
     document,

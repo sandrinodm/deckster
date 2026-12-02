@@ -130,6 +130,7 @@ export {
 } from '#validate/brand-error.ts';
 export {
   CHROME_POSITIONS,
+  type ChromeBandStyle,
   type ChromeItem,
   type ChromePosition,
 } from '#schema/presentation-schema.ts';
