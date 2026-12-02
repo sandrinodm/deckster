@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   currentProblems,
   EYEBROW_HINT,
@@ -77,6 +75,7 @@ export type ActionEntry = typeof Action.Type;
  */
 export const actionsLayoutContract = defineLayoutContract({
   name: 'actions',
+  role: 'content',
   description:
     'Three to six next actions from `actions:`, each with a one-line `title`, an `owner` and a ' +
     '`due` date or period. The action takes the wide first column; owners and dates align in ' +
@@ -121,7 +120,6 @@ export const actionsLayoutContract = defineLayoutContract({
       ),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -140,7 +138,6 @@ export const actionsLayoutContract = defineLayoutContract({
       `Write the number of the action in progress, from 1 to ${MAX_ACTIONS}, such as ` +
       '`current: 2`, or leave it out.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => currentProblems(frontmatter, frontmatter.actions, 'action'),
   title: { required: true, maxChars: ACTIONS_TITLE_MAX_CHARS },

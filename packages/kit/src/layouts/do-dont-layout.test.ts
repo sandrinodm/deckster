@@ -45,7 +45,6 @@ describe('the do-dont layout contract', () => {
   it("defaults the headings to Do and Don't, chrome on, and no reveal", () => {
     expect(decode(EXAMPLES)).toMatchObject({
       labels: { do: 'Do', dont: "Don't" },
-      chrome: true,
       reveal: false,
     });
     expect(

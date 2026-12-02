@@ -79,7 +79,7 @@ const RICH_BRAND = testBrand({
     mist: { type: 'mesh', base: 'gray.0', points: [{ color: 'blue.100', x: 20, y: 20 }] },
   },
   'shape.shadow.md': [{ x: 1, y: 8, blur: 24, spread: -8, color: 'gray.900/14' }],
-  'chrome.footer': { show: true, text: 'Acme confidential', corner: 'top-right' },
+  'chrome.items.footer': { kind: 'text', text: 'Acme confidential', position: 'top-right' },
   'color.waivers': [{ color: 'muted', on: 'bg', reason: 'brand grey' }],
   charts: { numbers: { locale: 'en-US', currency: 'USD' } },
 });

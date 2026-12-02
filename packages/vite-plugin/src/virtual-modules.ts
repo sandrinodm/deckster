@@ -115,6 +115,9 @@ export function deckModuleCode(deck: LoadedDeck, brand: string): string {
     `  brand: ${JSON.stringify(brand)},`,
     `  mouseNavigation: ${JSON.stringify(deck.config.mouseNavigation ?? true)},`,
     ...duration,
+    ...Object.entries({ date: deck.config.date, chrome: deck.config.chrome }).flatMap(
+      ([key, value]) => (value === undefined ? [] : [`  ${key}: ${JSON.stringify(value)},`]),
+    ),
     '  slides: [',
     ...entries,
     '  ],',

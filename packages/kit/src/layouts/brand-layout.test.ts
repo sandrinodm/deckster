@@ -362,6 +362,44 @@ describe('structured fields', () => {
 });
 
 describe('checkBrandLayouts', () => {
+  it.each(['bio', 'persona', 'proof', 'quote'])(
+    'accepts legacy role bindings on the %s fallback and exposes personRole',
+    (name) => {
+      const fallback = kitLayout(name);
+      const [body, field] = COVER_LAYOUT.regions;
+      if (body === undefined || field === undefined) {
+        throw new Error('The cover fixture needs a body and a field region.');
+      }
+
+      const fields: Readonly<Record<string, readonly string[]>> = {
+        persona: ['goals', 'frustrations'],
+        proof: ['metrics'],
+      };
+      const layout = variant(COVER_LAYOUT, {
+        fallback: name,
+        title: name === 'persona' || name === 'proof' ? COVER_LAYOUT.title : false,
+        fields: fields[name] ?? [],
+        regions: [
+          ...(['proof', 'quote'].includes(name) ? [body] : []),
+          { ...field, bind: { field: 'name' } },
+          { ...field, bind: { field: 'role' } },
+        ],
+      });
+      expect(checkBrandLayouts([layout], BASE).errors).toEqual([]);
+      const contract = brandLayoutContract(layout, fallback);
+      expect(contract.schema.fields).toHaveProperty('personRole');
+      expect(contract.schema.fields).not.toHaveProperty('role');
+    },
+  );
+
+  it('accepts a legacy chrome setting and keeps chrome in base frontmatter', () => {
+    const layout = variant(TWO_UP_LAYOUT, { fields: ['chrome'] });
+    expect(checkBrandLayouts([layout], BASE).errors).toEqual([]);
+    const contract = brandLayoutContract(layout, kitLayout('content'));
+    expect(contract.schema.fields).not.toHaveProperty('chrome');
+    expect(decodes(contract, { title: 'Title', chrome: { page: false } })).toBe(true);
+  });
+
   it('finds nothing wrong with the fixture layouts', () => {
     expect(checkBrandLayouts(FIXTURE_LAYOUTS, BASE)).toEqual({ errors: [], warnings: [] });
   });
@@ -498,56 +536,55 @@ describe('bleedSides', () => {
 
 describe('planChrome with media boxes', () => {
   const chrome = {
-    pageNumber: { show: true, format: '{n}', corner: 'bottom-right' },
-    footer: { show: false, text: '', corner: 'bottom-left' },
+    items: {
+      logo: { kind: 'logo', position: 'bottom-left' },
+      page: { kind: 'page', format: '{n}', position: 'bottom-right' },
+    },
     progress: { show: false, edge: 'top', thickness: 3 },
-    logo: { show: true },
-    skipFirst: false,
   } as const;
   const input = {
     chrome,
-    logoCorner: 'bottom-left',
     index: 1,
     hidden: [false, false, false],
-    frontmatter: { layout: 'fixture-photo' },
+    frontmatter: {},
     bleed: [],
   } as const;
 
   it('covers only the corners a half-slide photo reaches, so the logo on the free side stays', () => {
     const plan = planChrome({ ...input, mediaBoxes: [[1056, 0, 864, 1080]] });
-    expect(plan.corners['bottom-left']).toEqual(['logo', 'page']);
-    expect(plan.corners['bottom-right']).toEqual([]);
+    expect(plan.positions['bottom-left'].map(({ name }) => name)).toEqual(['logo', 'page']);
+    expect(plan.positions['bottom-right']).toEqual([]);
   });
 
   it('covers all four corners for a full-slide photo and leaves a framed one alone', () => {
     const full = planChrome({ ...input, mediaBoxes: [[0, 0, 1920, 1080]] });
-    expect(Object.values(full.corners).flat()).toEqual([]);
+    expect(Object.values(full.positions).flat()).toEqual([]);
     const framed = planChrome({ ...input, mediaBoxes: [[400, 200, 1000, 600]] });
-    expect(framed.corners['bottom-left']).toEqual(['logo']);
+    expect(framed.positions['bottom-left'].map(({ name }) => name)).toEqual(['logo']);
   });
 });
 
 describe('planChrome for a brand layout', () => {
   const chrome = {
-    pageNumber: { show: true, format: '{n}', corner: 'bottom-right' },
-    footer: { show: true, text: 'Confidential', corner: 'bottom-left' },
+    items: {
+      logo: { kind: 'logo', position: 'top-right' },
+      footer: { kind: 'text', text: 'Confidential', position: 'bottom-left' },
+      page: { kind: 'page', format: '{n}', position: 'bottom-right' },
+    },
     progress: { show: true, edge: 'top', thickness: 3 },
-    logo: { show: true },
-    skipFirst: false,
   } as const;
   const input = {
     chrome,
-    logoCorner: 'top-right',
     index: 1,
     hidden: [false, false, false],
-    frontmatter: { layout: 'fixture-cover' },
+    frontmatter: {},
     bleed: [],
   } as const;
 
   it('keeps the brand chrome when the layout changes nothing', () => {
     const plan = planChrome({ ...input, layoutChrome: {} });
-    expect(plan.corners['bottom-right']).toEqual(['page']);
-    expect(plan.corners['top-right']).toEqual(['logo']);
+    expect(plan.positions['bottom-right'].map(({ name }) => name)).toEqual(['page']);
+    expect(plan.positions['top-right'].map(({ name }) => name)).toEqual(['logo']);
     expect(plan.progressShown).toBe(true);
     expect(plan.pageBox).toBeUndefined();
   });
@@ -557,7 +594,7 @@ describe('planChrome for a brand layout', () => {
       ...input,
       layoutChrome: { pageNumber: false, logo: false, footer: false, progress: false },
     });
-    expect(Object.values(plan.corners).flat()).toEqual([]);
+    expect(Object.values(plan.positions).flat()).toEqual([]);
     expect(plan.progressShown).toBe(false);
     expect(plan.pageBox).toBeUndefined();
   });
@@ -565,7 +602,7 @@ describe('planChrome for a brand layout', () => {
   it('puts the page number in the layout box instead of a corner', () => {
     const plan = planChrome({ ...input, layoutChrome: { pageNumber: [1700, 1000, 120, 40] } });
     expect(plan.pageBox).toEqual([1700, 1000, 120, 40]);
-    expect(plan.corners['bottom-right']).toEqual([]);
+    expect(plan.positions['bottom-right']).toEqual([]);
     expect(plan.pageText).toBe('2');
   });
 });

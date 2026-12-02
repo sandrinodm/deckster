@@ -4,8 +4,6 @@ import { Schema } from 'effect';
 import {
   AlignField,
   alignHint,
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   TREATMENT_HINT,
@@ -69,6 +67,8 @@ export function sectionProblems(frontmatter: {
  */
 export const sectionLayoutContract = defineLayoutContract({
   name: 'section',
+  role: 'section',
+  defaultChrome: false,
   description:
     'A divider that opens a part of the talk: its number set large at the top, the part title ' +
     'on the bottom line and an optional one-sentence summary, whose two lines are kept free ' +
@@ -90,7 +90,6 @@ export const sectionLayoutContract = defineLayoutContract({
     numeral: Schema.optionalKey(Schema.Literals(SECTION_NUMERALS)),
     align: AlignField,
     treatment: TreatmentField,
-    chrome: chromeField(false),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -102,7 +101,6 @@ export const sectionLayoutContract = defineLayoutContract({
       'out for the number on the top line.',
     align: alignHint('the number, title and summary'),
     treatment: TREATMENT_HINT,
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => sectionProblems(frontmatter),
   title: { required: true, maxChars: SECTION_TITLE_MAX_CHARS },

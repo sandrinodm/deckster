@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -65,6 +63,7 @@ export type FaqQuestionEntry = typeof FaqQuestion.Type;
  */
 export const faqLayoutContract = defineLayoutContract({
   name: 'faq',
+  role: 'content',
   description:
     'Two to four question-and-answer pairs from `questions:`, under a title that states the ' +
     'point. Each `q` is the heading of its block, followed by its short `a`: one or two ' +
@@ -86,7 +85,6 @@ export const faqLayoutContract = defineLayoutContract({
       }),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -97,7 +95,6 @@ export const faqLayoutContract = defineLayoutContract({
       `characters, ${FAQ_ANSWER_MAX_CHARS_DENSE} with 3 or 4 pairs). Put them in reading ` +
       'order, left to right then down.',
     reveal: REVEAL_HINT + ' Each step shows a complete question and its answer together.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: FAQ_TITLE_MAX_CHARS },
   slots: {

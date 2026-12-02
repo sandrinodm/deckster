@@ -56,7 +56,6 @@ function renderMarket(sizes: readonly (typeof SIZE)[]): string {
         title: 'Our first market',
         sizes,
         reveal: true,
-        chrome: true,
         labels: DEFAULT_MARKET_LABELS,
       },
       slots: { footnote: 'Source line' },
@@ -121,7 +120,7 @@ describe('the market layout contract', () => {
   });
 
   it('shows chrome and the whole market by default, and can reveal outside in', () => {
-    expect(decode({ sizes: [SIZE, SIZE] })).toMatchObject({ reveal: false, chrome: true });
+    expect(decode({ sizes: [SIZE, SIZE] })).toMatchObject({ reveal: false });
     expect(decode({ sizes: [SIZE, SIZE], reveal: true, chrome: false })).toMatchObject({
       reveal: true,
       chrome: false,

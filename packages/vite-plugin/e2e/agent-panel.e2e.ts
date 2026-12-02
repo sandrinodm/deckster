@@ -33,6 +33,11 @@ const BOTTOM = panelUrl(PANEL_SERVERS.bottom);
  */
 const HEADING = '.deck-main .deck-slide[data-slide-active="true"] h1';
 
+/**
+ * Where the heading sits in the hello slide copied by the panel suite.
+ */
+const HEADING_LOCATION = 'title.mdx:8';
+
 useAgentPanelServers();
 
 /**
@@ -276,7 +281,7 @@ describe('the agent panel with the fake provider', () => {
     const chip = browser.locator('.da-ctx[data-kind="element"]');
     await expect(chip).toContainText('h1');
     await expect(chip).toContainText('Hello, deck');
-    await expect(chip).toContainText('title.mdx:7');
+    await expect(chip).toContainText(HEADING_LOCATION);
     await expect(browser.locator('.da-outline')).toBeVisible();
 
     await markDocument(browser);
@@ -300,7 +305,7 @@ describe('the agent panel with the fake provider', () => {
     expect(prompt).toMatchObject({
       type: 'prompt',
       slide: { id: 'title', step: 0 },
-      selection: { text: 'Hello, deck', source: 'slides/title.mdx:7:1' },
+      selection: { text: 'Hello, deck', source: `slides/${HEADING_LOCATION}:1` },
       screenshot: true,
     });
 

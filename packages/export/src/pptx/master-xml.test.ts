@@ -28,6 +28,7 @@ function brand(): BrandTokens {
 function layout(): LayoutSpec {
   return {
     name: 'content',
+    role: 'content',
     label: null,
     art: null,
     type: 'content',

@@ -4,8 +4,6 @@ import { Effect, Schema } from 'effect';
 import {
   AlignField,
   alignHint,
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   TREATMENT_HINT,
@@ -44,6 +42,8 @@ export type CoverPicture = (typeof COVER_PICTURES)[number];
  */
 export const titleLayoutContract = defineLayoutContract({
   name: 'title',
+  role: 'cover',
+  defaultChrome: false,
   description:
     'The cover of a deck: the deck title set large on the bottom line, a one-line subtitle, and ' +
     'who is presenting and when. Fill <Media> with a photo to give the cover an image that ' +
@@ -74,7 +74,6 @@ export const titleLayoutContract = defineLayoutContract({
       Schema.withDecodingDefaultKey(Effect.succeed<CoverPicture>('side')),
     ),
     align: AlignField,
-    chrome: chromeField(false),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -89,7 +88,6 @@ export const titleLayoutContract = defineLayoutContract({
       'Write `picture: full` to run the <Media> photo across the whole slide behind the text, or ' +
       'leave it out to set it in the right five columns.',
     align: alignHint('the logo, title and subtitle'),
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: COVER_TITLE_MAX_CHARS },
   slots: {

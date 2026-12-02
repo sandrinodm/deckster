@@ -98,7 +98,7 @@ export const SlideFrame = memo(function SlideFrame({
     readiness.subscribe,
     () => readiness.heldSlides([index]).length > 0,
   );
-  const { frontmatter, title } = entry.module.slideMeta;
+  const { frontmatter, role, title } = entry.module.slideMeta;
 
   // Runs after the children's layout effects, so the first read already counts every step. On
   // unmount it unsubscribes before the children unregister their steps, so a slide that leaves
@@ -149,7 +149,8 @@ export const SlideFrame = memo(function SlideFrame({
       {...placementAttributes(state, direction, isActive)}
       data-transition={state === undefined ? undefined : transition}
       data-surface={frontmatter.surface ?? DEFAULT_SURFACE}
-      data-deck-layout={frontmatter.layout}>
+      data-deck-layout={frontmatter.layout}
+      data-deck-role={frontmatter.role ?? role}>
       <SlideContext value={slide}>
         <SlideErrorBoundary
           file={entry.file}

@@ -1,5 +1,5 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField } from '@deckster/kit/layout-fields';
+import { EYEBROW_HINT, EyebrowField } from '@deckster/kit/layout-fields';
 import { Schema } from 'effect';
 
 /**
@@ -15,16 +15,15 @@ const TITLE_MAX_CHARS = 60;
  */
 export default defineLayoutContract({
   name: 'sample-layout',
+  role: 'content',
   description:
     'A title that states the point, then a short paragraph or up to five bullets. Say here ' +
     'when to pick this layout over the others.',
   schema: Schema.Struct({
     eyebrow: EyebrowField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: TITLE_MAX_CHARS },
   slots: {

@@ -261,11 +261,29 @@ export default defineBrand({
     default: 'raw',
   },
   chrome: {
-    pageNumber: { show: true, format: '{n}/{total}', corner: 'bottom-right' },
-    footer: { show: true, text: 'Kinetic', corner: 'bottom-left' },
-    progress: { show: true, edge: 'bottom', thickness: 6 },
-    logo: { show: true },
-    skipFirst: true,
+    items: {
+      logo: { kind: 'logo', position: 'top-right', on: ['section', 'content', 'closing'] },
+      footer: {
+        kind: 'text',
+        text: 'Kinetic',
+        position: 'bottom-left',
+        on: ['section', 'content', 'closing'],
+      },
+      page: {
+        kind: 'page',
+        format: '{n}/{total}',
+        position: 'bottom-right',
+        on: ['section', 'content', 'closing'],
+      },
+      classification: {
+        kind: 'text',
+        text: '',
+        position: 'bottom',
+        on: ['cover', 'section', 'content', 'closing'],
+        keep: true,
+      },
+    },
+    progress: { show: true, edge: 'bottom', thickness: 6, on: ['section', 'content', 'closing'] },
   },
   motion: {
     easings: {

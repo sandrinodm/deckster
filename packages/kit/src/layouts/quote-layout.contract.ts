@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   FOCAL_HINT,
@@ -34,9 +32,10 @@ export const QUOTE_MAX_WORDS = 36;
  */
 export const quoteLayoutContract = defineLayoutContract({
   name: 'quote',
+  role: 'content',
   description:
     'A person speaking for the point: a testimonial, a resident, a user, a partner. The words ' +
-    'are set large in the brand quote style with hanging marks; `name:` and `role:` say who ' +
+    'are set large in the brand quote style with hanging marks; `name:` and `personRole:` say who ' +
     'said it, and `photo:` sets their portrait beside the quote (cropped to it, the face kept ' +
     'in view with `focal`). Keep it to one to three sentences; a longer quote steps down in ' +
     "size and past 36 words is cut. Use statement for the talk's own claim, and team or bio " +
@@ -45,26 +44,24 @@ export const quoteLayoutContract = defineLayoutContract({
   schema: Schema.Struct({
     eyebrow: EyebrowField,
     name: textField(QUOTE_NAME_MAX_CHARS, 'a name'),
-    role: Schema.optionalKey(textField(QUOTE_ROLE_MAX_CHARS, 'a role')),
+    personRole: Schema.optionalKey(textField(QUOTE_ROLE_MAX_CHARS, 'a role')),
     photo: Schema.optionalKey(Schema.NonEmptyString),
     focal: FocalField,
     treatment: TreatmentField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
     name:
       `Name who said it, for example \`name: Mariam Haddad\` (up to ${QUOTE_NAME_MAX_CHARS} ` +
       'characters).',
-    role:
-      'Say who they are in a few words, for example `role: Charge nurse, Eastgate General` ' +
+    personRole:
+      'Say who they are in a few words, for example `personRole: Charge nurse, Eastgate General` ' +
       `(up to ${QUOTE_ROLE_MAX_CHARS} characters).`,
     photo:
       'Give their portrait as a file in the deck folder, for example ' +
       '`photo: assets/mariam.jpg`, or leave it out to set the quote across the slide.',
     focal: FOCAL_HINT,
     treatment: TREATMENT_HINT,
-    chrome: CHROME_HINT,
   },
   slots: {
     body: {
@@ -89,7 +86,7 @@ export const quoteLayoutContract = defineLayoutContract({
       title: 'What the night nurses told us',
       eyebrow: 'From the ward',
       name: 'Mariam Haddad',
-      role: 'Charge nurse, Eastgate General Hospital',
+      personRole: 'Charge nurse, Eastgate General Hospital',
     },
     body: [
       'The worst nights are the second and third of a heatwave, when the flats never cool down.',

@@ -272,6 +272,10 @@ Lint, export and comments read the rendered slide. A layout that follows these r
 | `frontmatterAsset`, `frontmatterIcon`, type `IconComponent`                    | The registry of pictures and icons that MDX slides fill: use it, never a copy           |
 | `TableLayoutContext`, type `TableLayoutSettings`, `useStillMotion`             | State the kit's tables and reveals share: use these exports, never a copy               |
 
+Set `role: 'content'` on a new code layout, or use the role it serves. Use `defaultChrome: false`
+when its slides should start with regular chrome off. Every slide already accepts `chrome`.
+`chromeField` and `CHROME_HINT` are deprecated exports for existing layouts.
+
 `@deckster/kit/layout-fields` (plain Node, so a contract may import it): `EyebrowField`, `EYEBROW_HINT`, `chromeField`, `CHROME_HINT`, `TreatmentField`, `TREATMENT_HINT`, `treatmentProps`, `textField`, `CONTEXT_MAX_WORDS`, `IconNameField`, `FocalField`, `FOCAL_HINT`, `RevealField`, `REVEAL_HINT`, `ContactItem`, type `ContactEntry`, `contactsHint`, `currentProblems`, `AlignField`, `alignHint`, `DataField` and `DATA_HINT`.
 
 Both lists are the public API, held by a test, so a change to a name or a signature is deliberate: adding is a minor change, removing or renaming is a breaking one. Everything else in the kit (`Portrait`, `Marks`, `Badge`, the helpers under `src/foundation`) is private and may change at any time.

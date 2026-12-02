@@ -31,25 +31,6 @@ export const EYEBROW_HINT =
   'for example `eyebrow: Budget committee`, or leave it out.';
 
 /**
- * The `chrome` field: whether the brand's page number, footer, logo and progress bar show on the
- * slide. Each layout sets its own default (title and section slides hide it), which the build
- * writes into the slide's frontmatter.
- *
- * @param shown - The layout's default.
- * @returns A boolean field that defaults to `shown`.
- */
-export function chromeField(shown: boolean): Schema.withDecodingDefaultKey<Schema.Boolean> {
-  return Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(shown)));
-}
-
-/**
- * The fix shown when `chrome` is not a boolean.
- */
-export const CHROME_HINT =
-  'Write `chrome: false` to hide the page number, logo and progress bar on this slide, or ' +
-  '`chrome: true` to show them.';
-
-/**
  * The `treatment` field of layouts with a photo: the name of one of the brand's image treatments
  * (`deckster brand --json` lists them under `imagery.treatments`), such as `plain`, which every
  * brand has, for a screenshot, map or chart whose own colors carry meaning. The brand's default

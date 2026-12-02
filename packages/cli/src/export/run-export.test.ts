@@ -191,9 +191,10 @@ layer(cliLayer(Workspace.at(DEMO_WORKSPACE)))('deckster export on the exemplars 
             'default',
           ]),
         );
-        const layoutNames = partsMatching(parts, /^ppt\/slideLayouts\/slideLayout\d+\.xml$/).map(
-          (name) => /<p:cSld name="([^"]+)"/.exec(parts[name] ?? '')?.[1],
+        const layoutParts = partsMatching(parts, /^ppt\/slideLayouts\/slideLayout\d+\.xml$/).map(
+          (name) => parts[name] ?? '',
         );
+        const layoutNames = layoutParts.map((xml) => /<p:cSld name="([^"]+)"/.exec(xml)?.[1]);
         expect(layoutNames).toContain('content');
         expect(parts['ppt/theme/theme1.xml']).toContain(
           '<a:latin typeface="Bricolage Deck Headline" panose="020B0605040402000204" pitchFamily="34" charset="0"/>',
@@ -208,7 +209,12 @@ layer(cliLayer(Workspace.at(DEMO_WORKSPACE)))('deckster export on the exemplars 
         expect(runText(cover)).toContain('Shade is infrastructure');
         expect(cover).toContain('wrap="square"');
         expect(cover).not.toContain('kern=');
-        expect(parts['ppt/slideMasters/slideMaster1.xml']).toContain('name="Logo"');
+        expect(parts['ppt/slideMasters/slideMaster1.xml']).not.toContain('name="Logo"');
+        expect(
+          layoutParts.some(
+            (xml) => xml.includes('<p:cSld name="content"') && xml.includes('name="Logo"'),
+          ),
+        ).toBe(true);
         expect(parts['ppt/slides/slide4.xml']).toContain('<p:ph type="sldNum" idx="12"/>');
         const media = partsMatching(parts, /^ppt\/media\//);
         expect(

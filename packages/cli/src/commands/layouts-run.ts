@@ -206,6 +206,9 @@ function formatLayout(layout: LayoutInfo): string {
     lines.push(`  Title: ${formatTitle(layout.title)}`);
   }
 
+  const chromeDefault = layout.defaultChrome ? '' : ' (regular chrome off by default)';
+  lines.push(`  Role: ${layout.role}${chromeDefault}`);
+
   if (layout.surface !== null) {
     lines.push(`  Surface: ${layout.surface} unless the slide names one`);
   }

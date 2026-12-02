@@ -6,8 +6,6 @@ import {
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -170,6 +168,7 @@ const TEAM_VARIANTS: readonly LayoutVariant[] = [
  */
 export const teamLayoutContract = defineLayoutContract({
   name: 'team',
+  role: 'content',
   description:
     'The people behind the work, two to eight of them, from `members:` in the frontmatter: a ' +
     'name, a role and a photo each. Three or four stand in one row of portraits; five or six ' +
@@ -187,7 +186,6 @@ export const teamLayoutContract = defineLayoutContract({
       Schema.isMaxLength(MAX_MEMBERS, { message: `Expected at most ${MAX_MEMBERS} members` }),
     ),
     treatment: TreatmentField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -206,7 +204,6 @@ export const teamLayoutContract = defineLayoutContract({
       `a name of up to ${PAST_ORGANISATION_MAX_CHARS} characters and its logo file); a team ` +
       'of five or more cannot show them.',
     treatment: TREATMENT_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: TEAM_TITLE_MAX_CHARS },
   slots: {

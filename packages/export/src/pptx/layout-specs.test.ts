@@ -3,7 +3,7 @@ import type { AnyLayoutContract } from '@deckster/engine/layout';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { slideInput } from '#pptx/deck.fixture.ts';
+import { chromeTextNode, slideInput } from '#pptx/deck.fixture.ts';
 import { layoutPlaceholders, masterSpecs, matchesSource } from '#pptx/layout-specs.ts';
 import { surfaceThemeFixture } from '#pptx/theme.fixture.ts';
 import { line, paragraph, run, runStyle, textNode } from '#scene/scene.fixture.ts';
@@ -50,6 +50,32 @@ const CONTRACTS = [
 ] as unknown as AnyLayoutContract[];
 
 describe('placeholder mapping', () => {
+  it('uses the role mode on unused layouts and shares only cross-role chrome on the master', () => {
+    const shared = chromeTextNode(1, 'footer', 'Company');
+    const cover = slideInput(0, [shared, chromeTextNode(2, 'classification', 'Board only')], {
+      layout: 'title',
+      role: 'cover',
+    });
+    const draft = slideInput(1, [shared, chromeTextNode(2, 'classification', 'Draft')], {
+      layout: 'demo',
+      role: 'content',
+    });
+    const internal = [2, 3].map((index) =>
+      slideInput(index, [shared, chromeTextNode(2, 'classification', 'Internal')], {
+        layout: 'demo',
+        role: 'content',
+      }),
+    );
+    const [master] = masterSpecs(
+      { layouts: CONTRACTS, slides: [cover, draft, ...internal], brand: brand() },
+      { themes: [surfaceThemeFixture()], font: undefined },
+    );
+    expect(master?.chrome.map(({ kind }) => kind)).toEqual(['footer']);
+    const unused = master?.layouts.find(({ name }) => name === 'statement');
+    expect(unused?.used).toBe(false);
+    expect(unused?.chrome?.map(({ key }) => key).join(' ')).toContain('Internal');
+  });
+
   it('names a title slide title ctrTitle and numbers the other placeholders', () => {
     const placeholders = layoutPlaceholders('title', [
       { kind: 'title', from: { selector: '.kit-title' } },

@@ -1,3 +1,4 @@
+import type { SlideRole } from '@deckster/engine/layout';
 import type { ChartSpec } from '@deckster/kit/chart-spec';
 import type { DiagramDescription } from '@deckster/kit/diagram-description';
 
@@ -285,6 +286,12 @@ export type SceneRun = {
   text: string;
 
   /**
+   * Which part of a captured page format this run came from. An absent marker permits legacy
+   * numeric matching for scenes built without template provenance.
+   */
+  chromeToken?: 'literal' | 'page-number' | 'page-total';
+
+  /**
    * The style.
    */
   style: RunStyle;
@@ -519,6 +526,16 @@ export type SceneNodeBase = {
    * Whether the node belongs to a placed element (`[data-placed]`).
    */
   placed?: boolean;
+
+  /**
+   * The name of a rendered chrome item, from its DOM marker.
+   */
+  chromeItem?: string;
+
+  /**
+   * The declared kind of that chrome item.
+   */
+  chromeKind?: 'logo' | 'page' | 'text';
 };
 
 /**
@@ -940,6 +957,11 @@ export type SlideScene = {
    * The layout the slide uses.
    */
   layout: string;
+
+  /**
+   * The role stamped on the captured slide, when available.
+   */
+  role?: SlideRole;
 
   /**
    * The slide background: the paint of the box that covers the canvas, or `null` when the surface's

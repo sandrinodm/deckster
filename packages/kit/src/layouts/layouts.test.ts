@@ -115,12 +115,12 @@ describe('the exemplar layout contracts', () => {
 });
 
 describe('layout defaults', () => {
-  it('hide the page chrome on covers and section dividers, and show it elsewhere', () => {
-    expect(decode(titleLayoutContract, {})).toMatchObject({ chrome: false });
-    expect(decode(sectionLayoutContract, {})).toMatchObject({ chrome: false });
-    expect(decode(statementLayoutContract, {})).toMatchObject({ chrome: true });
-    expect(decode(contentLayoutContract, {})).toMatchObject({ chrome: true });
-    expect(decode(statsLayoutContract, { stats: TWO_STATS })).toMatchObject({ chrome: true });
+  it('sets the chrome default on covers and section dividers, leaving regular layouts on', () => {
+    expect(titleLayoutContract.defaultChrome).toBe(false);
+    expect(sectionLayoutContract.defaultChrome).toBe(false);
+    expect(statementLayoutContract.defaultChrome).toBeUndefined();
+    expect(contentLayoutContract.defaultChrome).toBeUndefined();
+    expect(statsLayoutContract.defaultChrome).toBeUndefined();
   });
 
   it('let a slide switch the chrome either way', () => {

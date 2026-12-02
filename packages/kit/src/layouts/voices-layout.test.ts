@@ -50,7 +50,7 @@ describe('the voices layout contract', () => {
   });
 
   it('defaults to all speakers together, with optional portraits and treatment', () => {
-    expect(decode({ voices: [VOICE, VOICE] })).toMatchObject({ chrome: true, reveal: false });
+    expect(decode({ voices: [VOICE, VOICE] })).toMatchObject({ reveal: false });
     expect(
       decode({
         voices: [{ ...VOICE, photo: 'assets/sam.svg', focal: 'center 30%' }, VOICE],

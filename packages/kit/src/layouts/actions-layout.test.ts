@@ -36,7 +36,6 @@ describe('the actions layout contract', () => {
   it('takes three to six complete actions and defaults to a static list with chrome', () => {
     expect(decode({ actions: Array(MIN_ACTIONS).fill(ACTION) })).toMatchObject({
       reveal: false,
-      chrome: true,
       badge: 'In progress',
       labels: { action: 'Action', owner: 'Owner', due: 'Due' },
     });

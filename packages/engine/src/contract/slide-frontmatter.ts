@@ -1,5 +1,6 @@
 import { Effect, Schema } from 'effect';
 
+import { SlideChrome, SlideRole } from '#contract/chrome-config.ts';
 import { deckCommand } from '#contract/deck-command.ts';
 import { KebabName } from '#contract/kebab-name.ts';
 import { BUDGET_PATTERN, DEFAULT_LAYOUT } from '#contract/slide-defaults.ts';
@@ -89,6 +90,8 @@ export const SlideFrontmatter = Schema.Struct({
   ),
   transition: Schema.optionalKey(Schema.Literals(TRANSITION_KINDS)),
   hidden: Schema.optionalKey(Schema.Boolean),
+  role: Schema.optionalKey(SlideRole),
+  chrome: Schema.optionalKey(SlideChrome),
 });
 
 /**
@@ -148,4 +151,15 @@ export const SLIDE_FRONTMATTER_HINTS = {
    * Fix for a hidden flag that is not true or false.
    */
   hidden: 'Write `hidden: true` to skip the slide in a talk, or leave the key out.',
+
+  /**
+   * Fix for an unknown slide role.
+   */
+  role: 'Use cover, section, content or closing.',
+
+  /**
+   * Fix for invalid slide chrome overrides.
+   */
+  chrome:
+    'Use true, false or named items, for example `chrome: { classification: Draft, page: false }`.',
 } satisfies Record<keyof SlideFrontmatterInput, string>;

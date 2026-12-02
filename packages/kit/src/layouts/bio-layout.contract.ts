@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   ContactItem,
   contactsHint,
   EYEBROW_HINT,
@@ -36,9 +34,10 @@ export const MAX_BIO_CONTACTS = 2;
  */
 export const bioLayoutContract = defineLayoutContract({
   name: 'bio',
+  role: 'content',
   description:
     'Introduces one person, usually the speaker: a portrait filling the left five columns, their ' +
-    '`name:` and `role:` beside it, a few facts as a sentence or up to three bullets, and up to ' +
+    '`name:` and `personRole:` beside it, a few facts as a sentence or up to three bullets, and up to ' +
     'two `contacts:` (email, site or handle) stacked on the bottom line. Without `photo:` the ' +
     'portrait is a tile with their initials. Use it once, near the start; use team for three or ' +
     'more people and quote for someone speaking for the point. `title:` names the slide in the ' +
@@ -47,7 +46,7 @@ export const bioLayoutContract = defineLayoutContract({
   schema: Schema.Struct({
     eyebrow: EyebrowField,
     name: textField(BIO_NAME_MAX_CHARS, 'a name'),
-    role: Schema.optionalKey(textField(BIO_ROLE_MAX_CHARS, 'a role')),
+    personRole: Schema.optionalKey(textField(BIO_ROLE_MAX_CHARS, 'a role')),
     photo: Schema.optionalKey(Schema.NonEmptyString),
     focal: FocalField,
     treatment: TreatmentField,
@@ -58,13 +57,12 @@ export const bioLayoutContract = defineLayoutContract({
         }),
       ),
     ),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
     name: `Write the person's name, up to ${BIO_NAME_MAX_CHARS} characters.`,
-    role:
-      'Say what they do in a line, for example `role: Programme lead, Larkfield Urban Forestry` ' +
+    personRole:
+      'Say what they do in a line, for example `personRole: Programme lead, Larkfield Urban Forestry` ' +
       `(up to ${BIO_ROLE_MAX_CHARS} characters).`,
     photo:
       'Give the portrait as a file in the deck folder, for example `photo: assets/dana.jpg` ' +
@@ -73,7 +71,6 @@ export const bioLayoutContract = defineLayoutContract({
     focal: FOCAL_HINT,
     treatment: TREATMENT_HINT,
     contacts: contactsHint(MAX_BIO_CONTACTS),
-    chrome: CHROME_HINT,
   },
   slots: {
     body: {
@@ -99,7 +96,7 @@ export const bioLayoutContract = defineLayoutContract({
       title: 'Who is speaking',
       eyebrow: 'Your speaker',
       name: 'Dana Okafor',
-      role: 'Programme lead, Larkfield Urban Forestry',
+      personRole: 'Programme lead, Larkfield Urban Forestry',
       contacts: [
         {
           label: 'Email',

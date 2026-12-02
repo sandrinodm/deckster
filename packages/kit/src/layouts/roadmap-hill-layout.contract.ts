@@ -38,6 +38,7 @@ const Scope = Schema.Struct({
  */
 export const roadmapHillLayoutContract = defineLayoutContract({
   name: 'roadmap-hill',
+  role: 'content',
   description: 'Show where named scopes sit between discovering an approach and carrying it out.',
   schema: Schema.Struct({
     ...patternFields,

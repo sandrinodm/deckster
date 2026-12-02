@@ -1,14 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  TREATMENT_HINT,
-  TreatmentField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, TREATMENT_HINT, TreatmentField } from '#layout-fields.ts';
 
 /**
  * How the twelve columns are shared between text and media, written text:media.
@@ -59,6 +52,7 @@ const EXAMPLE_CHART = [
  */
 export const splitLayoutContract = defineLayoutContract({
   name: 'split',
+  role: 'content',
   description:
     'Text beside a picture or the evidence for it: a title and a short paragraph or bullets on ' +
     'one side, a photo, chart, diagram, table or component on the other. `ratio` shares the ' +
@@ -76,7 +70,6 @@ export const splitLayoutContract = defineLayoutContract({
     ),
     bleed: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
     treatment: TreatmentField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -84,7 +77,6 @@ export const splitLayoutContract = defineLayoutContract({
     side: 'Put the media on the `left` or the `right` (the default).',
     bleed: 'Write `bleed: true` to run a photo to the slide edges, or leave it out to frame it.',
     treatment: TREATMENT_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: SPLIT_TITLE_MAX_CHARS },
   slots: {

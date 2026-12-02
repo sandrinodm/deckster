@@ -1,3 +1,5 @@
+import type { SlideRole } from '@deckster/engine/layout';
+
 import type {
   BoxNode,
   ImageNode,
@@ -119,6 +121,11 @@ export type CollectedScene = {
    * `data-layout` inside it, else `default`.
    */
   layout: string;
+
+  /**
+   * The role stamped on the captured slide, when available.
+   */
+  role?: SlideRole;
 
   /**
    * The paint of the box that covers the canvas, if any.

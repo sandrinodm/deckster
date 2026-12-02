@@ -57,6 +57,7 @@ const Canvas = Schema.Struct({
  */
 export const strategyCanvasLayoutContract = defineLayoutContract({
   name: 'strategy-canvas',
+  role: 'content',
   description:
     'Plot two alternatives and one chosen offer across shared buyer factors, then state the emphasis and tradeoff.',
   schema: Canvas,

@@ -66,6 +66,25 @@ describe('checkReplacement', () => {
     }
   });
 
+  it('rejects a replacement that changes the slide role', () => {
+    expect(errorsOf(replacement({ role: 'content' }))).toEqual([
+      'The replacement changes the layout\'s slide role from "cover".',
+    ]);
+  });
+
+  it('accepts a legacy replacement with a chrome field and no declared role', () => {
+    const { role: _role, ...legacy } = TITLE;
+    expect(
+      checkReplacement(TITLE, {
+        ...legacy,
+        replaces: true,
+        schema: titleFields({
+          chrome: Schema.optionalKey(Schema.Boolean),
+        }),
+      }).errors,
+    ).toEqual([]);
+  });
+
   describe('fields (1)', () => {
     it('fails a replacement that drops a field the original accepts', () => {
       const [error] = errorsOf(replacement({ schema: titleFields({ byline: undefined }) }));

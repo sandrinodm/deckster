@@ -79,7 +79,6 @@ describe('the bento layout contract', () => {
       bentoLayoutContract.checks?.({
         tiles: [{ value: 1 }, ...TILES],
         reveal: false,
-        chrome: true,
       }),
     ).toEqual([expect.objectContaining({ path: 'tiles[0].label' })]);
   });
@@ -98,6 +97,6 @@ describe('the bento layout contract', () => {
 
   it('stays on the default surface, with the lead on the accent surface it paints itself', () => {
     expect(bentoLayoutContract.surface).toBeUndefined();
-    expect(decode({ tiles: TILES })).toMatchObject({ reveal: false, chrome: true });
+    expect(decode({ tiles: TILES })).toMatchObject({ reveal: false });
   });
 });

@@ -13,7 +13,7 @@ export type PlaceholderRef = {
    * `title`, `ctrTitle` (a title slide's title), `subTitle`, `body`, `pic` (a picture) or `sldNum`
    * (the slide number).
    */
-  type: 'title' | 'ctrTitle' | 'subTitle' | 'body' | 'pic' | 'sldNum';
+  type: 'title' | 'ctrTitle' | 'subTitle' | 'body' | 'pic' | 'sldNum' | 'ftr';
 
   /**
    * The placeholder index on the layout; titles have none.

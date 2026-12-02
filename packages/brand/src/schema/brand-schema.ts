@@ -5,7 +5,7 @@ import { BrandColor } from '#schema/color-schema.ts';
 import { BrandDiagram } from '#schema/diagram-schema.ts';
 import { BrandGradients } from '#schema/gradient-schema.ts';
 import { BrandIcons, BrandImagery, BrandLogo } from '#schema/identity-schema.ts';
-import { BrandChrome, BrandMotion } from '#schema/presentation-schema.ts';
+import { BrandChrome, BrandMotion, LegacyBrandChrome } from '#schema/presentation-schema.ts';
 import { KebabName } from '#schema/primitives.ts';
 import { BrandShape, BrandSpacing } from '#schema/shape-schema.ts';
 import { BrandCode } from '#schema/theme-schema.ts';
@@ -48,7 +48,12 @@ export type Brand = typeof Brand.Type;
 /**
  * A brand as written in `brand.ts`.
  */
-export type BrandInput = typeof Brand.Encoded;
+export type BrandInput = typeof Brand.Encoded | typeof LegacyBrand.Encoded;
+
+/**
+ * The brand input with legacy chrome. It is normalized before checking references.
+ */
+export const LegacyBrand = Schema.Struct({ ...Brand.fields, chrome: LegacyBrandChrome });
 
 /**
  * Declares a brand in `brands/<name>/brand.ts`. It returns its argument unchanged and exists for

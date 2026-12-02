@@ -12,7 +12,13 @@ import type { LintFinding } from '#lint/types.ts';
 
 import { DeckBrowser } from '#browser/deck-browser.ts';
 import { checkSlideFiles } from '#lint/check-slide-files.ts';
-import { deckProblemsError, type DeckPlace, type DeckProblemsError } from '#lint/deck-problems.ts';
+import {
+  displayFile,
+  deckProblemsError,
+  type DeckPlace,
+  type DeckProblemsError,
+} from '#lint/deck-problems.ts';
+import { deckChromeFindings } from '#lint/rules/chrome.ts';
 import { DeckServer } from '#server/deck-server.ts';
 import { Workspace } from '#workspace.ts';
 
@@ -115,8 +121,13 @@ export const openDeck = Effect.fn('openDeck')(function* (
     ...(options.workspaceRoot === undefined ? {} : { workspaceRoot: options.workspaceRoot }),
   });
   const checks = yield* checkSlideFiles(server, deck, place);
-  if (checks.problems.length > 0) {
-    return yield* deckProblemsError(checks.problems, options.deck);
+  const configFile = displayFile(workspaceRoot, location.configFile);
+  const problems = [
+    ...deckChromeFindings(deck.config.chrome, brand.tokens, configFile),
+    ...checks.problems,
+  ];
+  if (problems.length > 0) {
+    return yield* deckProblemsError(problems, options.deck);
   }
 
   const page = yield* (yield* DeckBrowser).open(server.url, {

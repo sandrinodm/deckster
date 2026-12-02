@@ -77,7 +77,8 @@ describe('the kit layouts in the build', () => {
   it.effect('give covers, dividers and statements their surface unless the slide names one', () =>
     Effect.gen(function* () {
       const section = yield* compile(mdx(['layout: section', 'title: The plan'], 'Ten years.'));
-      expect(section.frontmatter).toMatchObject({ surface: 'accent', chrome: false });
+      expect(section.frontmatter).toMatchObject({ surface: 'accent' });
+      expect(section).toMatchObject({ role: 'section', defaultChrome: false });
       const own = yield* compile(
         mdx(['layout: section', 'title: The plan', 'surface: inverse'], 'Ten years.'),
       );

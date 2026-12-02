@@ -405,6 +405,28 @@ CHARTS = struct({}, {
     "stat": struct({}, {"step": STEP, "label": STEP, "color": ROLE}),
     "table": struct({}, {"header": STEP, "body": STEP, "emphasis": one_of("fill", "text", "bar"), "rule": STROKE, "zebra": boolean}),
 })
+SLIDE_ROLES = ("cover", "section", "content", "closing")
+CHROME_ROLES = array(one_of(*SLIDE_ROLES))
+CHROME_POSITION = one_of(*CORNERS, "top", "bottom")
+
+
+def chrome_item(value, path: str, notes: list[str]):
+    """Validate an emitted item with the fields of its declared kind."""
+    kind = (value or {}).get("kind") if isinstance(value, dict) else None
+    common = {"kind": one_of(kind), "position": CHROME_POSITION}
+    optional = {"on": CHROME_ROLES, "keep": boolean}
+    if kind == "logo":
+        return struct(common, optional)(value, path, notes)
+    optional.update({"type": one_of(*TYPE_STEPS), "color": ROLE})
+    if kind == "page":
+        common["format"] = text(test=lambda v: "{n}" in v, expected="a format containing {n}")
+    elif kind == "text":
+        common["text"] = text()
+    else:
+        raise Reject(f"{path}: expected a logo, page or text item")
+    return struct(common, optional)(value, path, notes)
+
+
 BRAND = struct({
     "name": kebab,
     "label": text(nonempty=True),
@@ -426,10 +448,8 @@ BRAND = struct({
     "icons": struct({"set": kebab, "strokeWidth": num(0.5, 4)}),
     "imagery": struct({"treatments": record(_kebab_key, TREATMENT, "treatment name"), "default": kebab}),
     "chrome": struct({
-        "pageNumber": struct({"show": boolean, "format": text(test=lambda v: "{n}" in v, expected="a format containing {n}"), "corner": CORNER}),
-        "footer": struct({"show": boolean, "text": text(), "corner": CORNER}),
-        "progress": struct({"show": boolean, "edge": one_of("top", "bottom"), "thickness": PX}),
-        "logo": struct({"show": boolean}), "skipFirst": boolean,
+        "items": record(_kebab_key, chrome_item, "chrome item name"),
+        "progress": struct({"show": boolean, "edge": one_of("top", "bottom"), "thickness": PX}, {"on": CHROME_ROLES}),
     }),
     "motion": struct({"easings": record(_kebab_key, fixed_list(num(0, 1), num(-5, 5), num(0, 1), num(-5, 5)), "easing name"),
                       "durations": record(_kebab_key, num(0, 3000), "duration name"),

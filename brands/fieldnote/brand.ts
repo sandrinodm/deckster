@@ -305,11 +305,29 @@ export default defineBrand({
     default: 'print',
   },
   chrome: {
-    pageNumber: { show: true, format: '{n}', corner: 'bottom-right' },
-    footer: { show: false, text: '', corner: 'top-right' },
-    progress: { show: false, edge: 'bottom', thickness: 3 },
-    logo: { show: true },
-    skipFirst: true,
+    items: {
+      logo: { kind: 'logo', position: 'bottom-left', on: ['section', 'content', 'closing'] },
+      footer: {
+        kind: 'text',
+        text: '',
+        position: 'top-right',
+        on: ['section', 'content', 'closing'],
+      },
+      page: {
+        kind: 'page',
+        format: '{n}',
+        position: 'bottom-right',
+        on: ['section', 'content', 'closing'],
+      },
+      classification: {
+        kind: 'text',
+        text: '',
+        position: 'bottom',
+        on: ['cover', 'section', 'content', 'closing'],
+        keep: true,
+      },
+    },
+    progress: { show: false, edge: 'bottom', thickness: 3, on: ['section', 'content', 'closing'] },
   },
   motion: {
     easings: {

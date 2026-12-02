@@ -64,6 +64,7 @@ const DecisionPoint = Schema.Struct({
  */
 export const opportunityMapLayoutContract = defineLayoutContract({
   name: 'opportunity-map',
+  role: 'content',
   description:
     'Explain a spatial expansion decision on a map with a proposed site, coverage route and constraint.',
   schema: Schema.Struct({

@@ -106,11 +106,11 @@ const WEAK_ACCENT = {
   icons: { set: 'lucide', strokeWidth: 1.5 },
   imagery: { treatments: { plain: { type: 'none' } }, default: 'plain' },
   chrome: {
-    pageNumber: { show: true, format: '{n}', corner: 'bottom-right' },
-    footer: { show: false, text: '', corner: 'top-right' },
+    items: {
+      logo: { kind: 'logo', position: 'top-right' },
+      page: { kind: 'page', format: '{n}', position: 'bottom-right' },
+    },
     progress: { show: false, edge: 'bottom', thickness: 4 },
-    logo: { show: true },
-    skipFirst: false,
   },
   motion: {
     easings: { standard: [0.2, 0, 0, 1] },
@@ -303,8 +303,8 @@ export const fixtureBrandTokens = Effect.fn('fixtureBrandTokens')(function* (bra
 /**
  * The brands the scratch workspaces get, by folder name: `weak-accent`; `wide-sans`, the third
  * brand the budget stress test calibrates against; `hidden-logo`, which has a logo file and hides
- * it (`chrome.logo.show: false`), as a brand import does with a placeholder; `no-logo`, which has
- * no logo variant at all; `layered`, whose surfaces paint background layers; and `code-brand`,
+ * it by omitting the logo chrome item, as a brand import does with a placeholder; `no-logo`, which
+ * has no logo variant at all; `layered`, whose surfaces paint background layers; and `code-brand`,
  * which has a code layout, `kpi-wall`, in `fixtures/brand-files/code-brand/layouts/`.
  */
 export const FIXTURE_BRANDS: Readonly<Record<string, object>> = {
@@ -314,14 +314,14 @@ export const FIXTURE_BRANDS: Readonly<Record<string, object>> = {
     ...WEAK_ACCENT,
     name: 'hidden-logo',
     label: 'Hidden logo',
-    chrome: { ...WEAK_ACCENT.chrome, logo: { show: false } },
+    chrome: { ...WEAK_ACCENT.chrome, items: { page: WEAK_ACCENT.chrome.items.page } },
   },
   'no-logo': {
     ...WEAK_ACCENT,
     name: 'no-logo',
     label: 'No logo',
     logo: { ...WEAK_ACCENT.logo, variants: {} },
-    chrome: { ...WEAK_ACCENT.chrome, logo: { show: false } },
+    chrome: { ...WEAK_ACCENT.chrome, items: { page: WEAK_ACCENT.chrome.items.page } },
   },
   layered: LAYERED,
   'code-brand': { ...WEAK_ACCENT, name: 'code-brand', label: 'Code brand' },

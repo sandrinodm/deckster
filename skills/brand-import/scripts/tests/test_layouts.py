@@ -111,6 +111,42 @@ class Propose(Fixture):
         dr["typography"]["scale"] = {"display": {"size": 112}, "h1": {"size": 80}, "h2": {"size": 56}, "body": {"size": 32}, "label": {"size": 20}}
         return ex, L.propose(ex, catalog(), dr, "acme", rule)
 
+    def test_keeps_light_and_dark_layouts_when_only_chrome_differs(self):
+        light = "ppt/slideMasters/slideMaster1.xml"
+        dark = "ppt/slideMasters/slideMaster2.xml"
+        title = {"type": "title", "idx": 0, "bbox": [0.1, 0.1, 0.8, 0.2]}
+        date = {"type": "dt", "idx": 10, "bbox": [0.75, 0.9, 0.2, 0.05]}
+        extraction = {
+            "source": {"page_size": {"width_pt": 960, "height_pt": 540}},
+            "masters": [
+                {"part": light, "background": {"kind": "solid", "hex": "#FFFFFF"}},
+                {"part": dark, "background": {"kind": "solid", "hex": "#0E1116"}},
+            ],
+            "layouts": [
+                {"key": "m1/slideLayout1", "master": light, "master_index": 1,
+                 "name": "Agenda", "type": "titleOnly", "placeholders": [title]},
+                {"key": "m2/slideLayout1", "master": dark, "master_index": 2,
+                 "name": "Agenda", "type": "titleOnly", "placeholders": [title, date]},
+            ],
+        }
+        brand = draft()
+        brand["color"]["surfaces"] = {
+            "default": {"bg": "#FFFFFF", "fg": "#1B1B1F"},
+            "inverse": {"bg": "#0E1116", "fg": "#F5F5F7"},
+        }
+        specs, _ = L.propose(extraction, catalog(), brand, "acme")
+        self.assertEqual(len(specs), 2)
+        self.assertIs(specs[0]["chrome"]["date"], False)
+        self.assertIsNot(specs[1].get("chrome", {}).get("date"), False)
+
+    def test_chrome_signature_distinguishes_kind_and_geometry(self):
+        placeholders = [{"type": "sldNum", "bbox": [0.75, 0.9, 0.2, 0.05]}]
+        signature = L._signature({"placeholders": placeholders})
+        for change in ({"type": "ftr"}, {"bbox": [0.751, 0.9, 0.2, 0.05]}):
+            with self.subTest(change=change):
+                modified = {**placeholders[0], **change}
+                self.assertNotEqual(signature, L._signature({"placeholders": [modified]}))
+
     @unittest.skipUnless(HAVE_EXTRACT_DEPS, "numpy and pillow are needed to run the extractor")
     def test_every_layout_is_listed_used_or_not(self):
         ex = self.extract("template.potx")
@@ -163,6 +199,22 @@ class Propose(Fixture):
         plain = next(s for s in specs if s["key"] == "m1/slideLayout2")
         self.assertNotIn("background", plain)
 
+    def test_footer_and_date_placeholders_seed_named_items(self):
+        ex = {
+            "layouts": [{"placeholders": [
+                {"type": "ftr", "bbox": [0.35, 0.9, 0.3, 0.06]},
+                {"type": "dt", "bbox": [0.8, 0.06, 0.15, 0.05]},
+            ]}],
+            "pages": [{"text_blocks": [{"placeholder": "ftr", "text": "Q4 2026"}]}],
+        }
+        self.assertEqual(L.chrome_draft_from_placeholders(ex), {
+            "footer": {"text": "Q4 2026", "position": "bottom"},
+            "date": {"text": "{date}", "position": "top-right"},
+        })
+        self.assertEqual(L.slide_role("title"), "cover")
+        self.assertEqual(L.slide_role("secHead"), "section")
+        self.assertEqual(L.slide_role("titleOnly"), "content")
+
     def test_surface_choice_follows_polarity(self):
         surfaces = {"default": {"bg": "#FFFFFF"}, "inverse": {"bg": "#0E1116"}}
         self.assertEqual(L.surface_for("#7A1F1F", surfaces)[0], "inverse")  # dark red: nearer to white by distance, but dark
@@ -180,7 +232,8 @@ class Propose(Fixture):
         by = {s["key"]: s for s in specs}
         self.assertEqual(by[ex["layouts"][1]["key"]]["chrome"]["footer"], False)
         self.assertNotIn("footer", by[ex["layouts"][0]["key"]].get("chrome", {}))
-        specs, _ = L.propose(ex, catalog(), draft(), "acme")  # the brand shows no footer: nothing to hide
+        dr["chrome"]["footer"] = None
+        specs, _ = L.propose(ex, catalog(), dr, "acme")
         self.assertTrue(all("footer" not in s.get("chrome", {}) for s in specs))
 
     @unittest.skipUnless(HAVE_EXTRACT_DEPS, "numpy and pillow are needed to run the extractor")

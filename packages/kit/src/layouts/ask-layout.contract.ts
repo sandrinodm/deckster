@@ -3,14 +3,7 @@ import type { FieldProblem } from '@deckster/engine/layout';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  RevealField,
-  textField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, RevealField, textField } from '#layout-fields.ts';
 
 /**
  * The longest amount, in characters: `$2.4M`, `€1,200,000`, `12 FTE`, `March 3`.
@@ -149,6 +142,7 @@ export function fundsProblems(funds: readonly AskFund[] | undefined): FieldProbl
  */
 export const askLayoutContract = defineLayoutContract({
   name: 'ask',
+  role: 'content',
   description:
     'A request to decide: one specific `amount` (no range), set as the hero figure under the ' +
     'title on an accent panel down the left of the slide, and beside it two to four dated ' +
@@ -182,7 +176,6 @@ export const askLayoutContract = defineLayoutContract({
       ),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -204,7 +197,6 @@ export const askLayoutContract = defineLayoutContract({
     reveal:
       'Write `reveal: true` to bring the amount in first, then the milestones one per step, ' +
       'then the use of funds, or leave it out to show everything at once.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => fundsProblems(frontmatter.funds),
   title: { required: true, maxChars: ASK_TITLE_MAX_CHARS },

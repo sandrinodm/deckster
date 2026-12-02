@@ -11,6 +11,7 @@ export default defineBrandLayouts([
     description:
       'A cover with a notebook margin rule down the left and a sprig mark top right: eyebrow, title, subtitle, byline and date set against the rule.',
     fallback: 'title',
+    role: 'cover',
     surface: 'inverse',
     title: { box: [216, 360, 1040, 330], type: 'display', anchor: 'end' },
     regions: [
@@ -23,7 +24,7 @@ export default defineBrandLayouts([
       default: [{ type: 'image', file: 'layouts/cover-paper.svg', fit: 'cover' }],
       inverse: [{ type: 'image', file: 'layouts/cover-forest.svg', fit: 'cover' }],
     },
-    chrome: { logo: false, pageNumber: false },
+    chrome: { logo: false, page: false },
   },
   {
     name: 'fieldnote-section',
@@ -31,6 +32,7 @@ export default defineBrandLayouts([
     description:
       'A part divider on terracotta: the part number large at the top left, the title low on the left over survey contour lines, and a one-line summary under a rule.',
     fallback: 'section',
+    role: 'section',
     surface: 'accent',
     title: { box: [144, 400, 1100, 400], type: 'headline', anchor: 'end' },
     regions: [
@@ -55,7 +57,7 @@ export default defineBrandLayouts([
       { bind: { slot: 'media' }, box: [1056, 0, 864, 1080], kind: 'media', fit: 'cover' },
     ],
     background: [{ type: 'image', file: 'layouts/photo-frame.svg', fit: 'cover' }],
-    chrome: { pageNumber: [872, 972, 80, 40] },
+    chrome: { page: [872, 972, 80, 40] },
   },
   {
     name: 'fieldnote-columns',

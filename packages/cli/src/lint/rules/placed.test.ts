@@ -1,3 +1,5 @@
+import type { BrandLayoutTokens } from '@deckster/brand';
+
 import { NodeServices } from '@effect/platform-node';
 import { expect, layer } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
@@ -127,7 +129,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
         opacity: 0,
         rect: { x: 2000, y: 120, width: 200, height: 120 },
       });
-
       const violations = placedOffCanvasRule.check(
         slideRuleInput(tokens, {
           elements: [insideSafe, outsideSafe, fullBleedCanvas, offCanvas, hiddenStep],
@@ -181,7 +182,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
           opacity: 0,
           rect: { x: 128, y: 140, width: 300, height: 100 },
         });
-
         const violations = placedCoversTextRule.check(
           slideRuleInput(tokens, {
             elements: [slotHeading, covering, ownText, clear, clearText, unrevealed],
@@ -191,6 +191,92 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
         expect(violations[0]?.message).toContain('"Main headline"');
         expect(violations[0]?.fix).toContain('height');
       }),
+  );
+
+  it.effect('placed-chrome names a boxed page displaced by a placed element', () =>
+    Effect.gen(function* () {
+      const tokens = yield* testBrandTokens('default');
+      const layout: BrandLayoutTokens = {
+        name: 'boxed-page',
+        label: 'Boxed page',
+        description: 'Content with a page number in the middle.',
+        fallback: 'content',
+        surface: undefined,
+        source: undefined,
+        title: false,
+        regions: [],
+        layers: {},
+        layersMode: 'replace',
+        fields: [],
+        chrome: { page: [760, 500, 400, 72] },
+        budget: {},
+      };
+      const brand = { ...tokens, layouts: [layout] };
+      const slide = { layout: layout.name, frontmatter: { layout: layout.name } };
+      const rect = { x: 760, y: 500, width: 400, height: 72 };
+      const options = { slide };
+      const covered = secondSlideInput(
+        slideRuleInput(
+          brand,
+          {
+            elements: [placedBox({ rect, selector: 'div.badge' })],
+          },
+          options,
+        ),
+      );
+      expect(placedChromeRule.check(covered)).toEqual([
+        expect.objectContaining({
+          selector: 'div.badge',
+          message: expect.stringContaining('page chrome box'),
+        }),
+      ]);
+    }),
+  );
+
+  it.effect('placed-chrome only counts media regions when the snapshot has their slots', () =>
+    Effect.gen(function* () {
+      const tokens = yield* testBrandTokens('default');
+      const layout: BrandLayoutTokens = {
+        name: 'optional-photo',
+        label: 'Optional photo',
+        description: 'Content with an optional full-slide photo.',
+        fallback: 'content',
+        surface: undefined,
+        source: undefined,
+        title: false,
+        regions: [
+          {
+            bind: { slot: 'media' },
+            kind: 'media',
+            box: [0, 0, 1920, 1080],
+            align: 'start',
+            anchor: 'start',
+            fit: 'cover',
+            type: undefined,
+            color: undefined,
+            treatment: undefined,
+          },
+        ],
+        layers: {},
+        layersMode: 'replace',
+        fields: [],
+        chrome: {},
+        budget: {},
+      };
+      const brand = { ...tokens, layouts: [layout] };
+      const slide = { layout: layout.name, frontmatter: { layout: layout.name } };
+      const elements = [placedBox({ rect: { x: 1500, y: 990, width: 250, height: 60 } })];
+      const empty = secondSlideInput(slideRuleInput(brand, { elements }, { slide }));
+      expect(placedChromeRule.check(empty)).toEqual([
+        expect.objectContaining({
+          message: expect.stringContaining('bottom-right chrome position'),
+        }),
+      ]);
+
+      const slots = [{ name: 'media', words: 0, bullets: 0, lines: 0 }];
+      const filled = secondSlideInput(slideRuleInput(brand, { elements, slots }, { slide }));
+      expect(placedChromeRule.check(filled)).toEqual([]);
+    }),
   );
 
   it.effect('placed-chrome warns on direct chrome overlap and on occupied chrome corners', () =>
@@ -214,7 +300,8 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
             elements: [overlapping],
             chrome: [
               {
-                corner: 'bottom-right',
+                position: 'bottom-right',
+                name: 'footer',
                 kind: 'text',
                 box: { x: 1740, y: 1000, width: 80, height: 28 },
               },
@@ -223,7 +310,7 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
         ),
       );
       expect(directHits).toHaveLength(1);
-      expect(directHits[0]?.message).toContain('overlaps slide chrome (text in bottom-right)');
+      expect(directHits[0]?.message).toContain('overlaps slide chrome (footer in bottom-right)');
 
       // Case (b): chrome yielded out of bottom-right (not present in snapshot.chrome), but brand
       // configures page number in bottom-right and logo in top-right; bottom-left has no chrome.
@@ -269,8 +356,8 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
         ),
       );
       expect(yieldedHits.map((v) => v.selector)).toEqual(['div.footer-right']);
-      expect(yieldedHits[0]?.message).toContain('bottom-right chrome corner');
-      expect(yieldedHits[0]?.message).toContain('page number');
+      expect(yieldedHits[0]?.message).toContain('bottom-right chrome position');
+      expect(yieldedHits[0]?.message).toContain('page');
 
       // Slide with `chrome: false` should not trigger corner warnings.
       const suppressed = placedChromeRule.check(
@@ -355,7 +442,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
           'placed-spec': 'center',
         },
       });
-
       const violations = placedSizeRule.check(
         slideRuleInput(tokens, { elements: [small, huge, fullBleed] }),
       );
@@ -424,7 +510,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
           position: 'absolute',
           rect: { x: 1850, y: 500, width: 200, height: 120 },
         });
-
         const input = slideRuleInput(tokens, {
           elements: [layerDiv, emptyPlacedShape, emptyBgBlob],
         });
@@ -487,7 +572,6 @@ layer(NodeServices.layer)('placed element lint rules', (it) => {
           Layer.mergeAll(fakeDeckLayer(deck), Workspace.at(FIXTURE_WORKSPACE), NodeServices.layer),
         ),
       );
-
       expect(report.ok).toBe(true);
       expect(report.summary).toMatchObject({ errors: 0, warnings: 0, info: 1 });
       expect(report.findings).toHaveLength(1);

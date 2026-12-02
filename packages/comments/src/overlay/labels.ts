@@ -21,7 +21,12 @@ const CHROME_LABEL = 'brand chrome: edit the brand';
 export function targetLabel(target: Target): string {
   const tag = target.element.tagName.toLowerCase();
   if (target.chrome === true) {
-    return `${tag} · ${CHROME_LABEL}`;
+    const item = target.element.closest('[data-chrome-item]')?.getAttribute('data-chrome-item');
+    const label =
+      item == null
+        ? CHROME_LABEL
+        : `${item} chrome: edit slide frontmatter, deck.config.ts or the brand`;
+    return `${tag} · ${label}`;
   }
 
   const source = target.stamp === undefined ? undefined : parseStamp(target.stamp);

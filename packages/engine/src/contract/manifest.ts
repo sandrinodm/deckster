@@ -1,6 +1,7 @@
 import type { MDXComponents } from 'mdx/types';
 import type { ComponentType } from 'react';
 
+import type { DeckChromeConfig, SlideRole } from '#contract/chrome-config.ts';
 import type { SlideFrontmatter } from '#contract/slide-frontmatter.ts';
 
 /**
@@ -114,6 +115,21 @@ export type SlideMeta = {
   frontmatter: SlideFrontmatter & Readonly<Record<string, unknown>>;
 
   /**
+   * Resolved slide role, from frontmatter or the layout contract.
+   */
+  role?: SlideRole;
+
+  /**
+   * The layout's chrome default, when it sets one.
+   */
+  defaultChrome?: boolean;
+
+  /**
+   * The original layout component expects the person's role under its legacy field name.
+   */
+  legacyPersonRole?: true;
+
+  /**
    * The frontmatter title, else the first heading outside `<Notes>`, else the slide id.
    */
   title: string;
@@ -204,6 +220,16 @@ export type DeckManifest = {
    * The deck title from `deck.config.ts`, also used as the page title.
    */
   title: string;
+
+  /**
+   * Optional date text from the deck config, used in chrome templates.
+   */
+  date?: string;
+
+  /**
+   * Overrides of the selected brand's chrome items.
+   */
+  chrome?: DeckChromeConfig;
 
   /**
    * The brand folder name under `brands/`, set as `data-brand` on the deck so the brand's CSS

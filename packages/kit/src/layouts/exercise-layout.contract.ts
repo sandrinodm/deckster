@@ -1,14 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  CONTEXT_MAX_WORDS,
-  EYEBROW_HINT,
-  EyebrowField,
-  textField,
-} from '#layout-fields.ts';
+import { CONTEXT_MAX_WORDS, EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
 
 /**
  * The timebox heading; its casing follows the brand's label style.
@@ -75,6 +68,7 @@ export const EXERCISE_TITLE_MAX_CHARS = 50;
  */
 export const exerciseLayoutContract = defineLayoutContract({
   name: 'exercise',
+  role: 'content',
   description:
     'A task for the audience, with a title naming what to do, a duration set as a hero figure, ' +
     'two to five numbered instructions and a one-line output naming what to produce. An ' +
@@ -95,7 +89,6 @@ export const exerciseLayoutContract = defineLayoutContract({
     ),
     output: textField(EXERCISE_OUTPUT_MAX_CHARS, 'an output'),
     groups: Schema.optionalKey(textField(EXERCISE_GROUPS_MAX_CHARS, 'a grouping line')),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -113,7 +106,6 @@ export const exerciseLayoutContract = defineLayoutContract({
     groups:
       `Say who works together, up to ${EXERCISE_GROUPS_MAX_CHARS} characters, ` +
       'such as `groups: In pairs`, or leave it out.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: EXERCISE_TITLE_MAX_CHARS },
   slots: {

@@ -3,22 +3,6 @@ import type { PptxSlideInput } from '#pptx/deck-input.ts';
 import type { ImageNode, SceneNode, TextNode } from '#scene/scene.ts';
 
 /**
- * Where the brand's page chrome sits in the scene: under the stage's chrome layer, outside the
- * slide.
- */
-const CHROME_SELECTOR = 'kit-chrome';
-
-/**
- * The logo's element.
- */
-const LOGO_SELECTOR = 'kit-chrome-logo';
-
-/**
- * A chrome text's element (footer text and page number).
- */
-const TEXT_SELECTOR = 'kit-chrome-text';
-
-/**
  * Positions closer than this many canvas pixels count as the same for chrome.
  */
 const POSITION_STEP_PX = 2;
@@ -28,12 +12,6 @@ const POSITION_STEP_PX = 2;
  * count as the same place however the number is aligned in its box.
  */
 const PAGE_POSITION_STEP_PX = 48;
-
-/**
- * Matches a text that is only a page number, `6` or `6 / 9`, which is a page number even when the
- * deck slide number differs from the number shown (a hidden slide before it).
- */
-const PAGE_NUMBER_TEXT = /^\s*\d+(?:\s*\/\s*\d+)?\s*$/;
 
 /**
  * Matches a run of digits, which the page number's text has in common with other numbers.
@@ -47,7 +25,7 @@ export type ChromeShape = {
   /**
    * What it is.
    */
-  kind: 'logo' | 'footer' | 'page';
+  kind: 'logo' | 'footer' | 'page' | 'text';
 
   /**
    * The scene node that draws it: an image for the logo, a text frame for the texts.
@@ -74,39 +52,45 @@ export type ChromeShape = {
  * @returns The chrome items, logo first.
  */
 export function chromeShapes(slide: PptxSlideInput, items: readonly PlanItem[]): ChromeShape[] {
-  const number = String(slide.slideIndex + 1);
   return items.flatMap((item): ChromeShape[] => {
     const { node } = item;
-    if (item.kind !== 'native' || !isChrome(node)) {
+    if (item.kind !== 'native' || node.chromeItem === undefined) {
       return [];
     }
 
-    if (node.kind === 'image' && node.selector.includes(LOGO_SELECTOR)) {
+    if (node.kind === 'image' && node.chromeKind === 'logo') {
       return [{ kind: 'logo', node, key: keyOf('logo', node, node.src), slide }];
     }
 
-    if (node.kind !== 'text' || !node.selector.includes(TEXT_SELECTOR)) {
+    if (node.kind !== 'text') {
+      return [];
+    }
+
+    const kind = chromeTextKind(node);
+    if (kind === undefined) {
       return [];
     }
 
     const text = textOf(node);
-    const kind =
-      new RegExp(`(^|\\D)${number}(?!\\d)`).test(text) || PAGE_NUMBER_TEXT.test(text)
-        ? 'page'
-        : 'footer';
-    const color = node.paragraphs[0]?.lines[0]?.runs[0]?.style.color ?? '';
+    const style = node.paragraphs[0]?.lines[0]?.runs[0]?.style;
     const shown = kind === 'page' ? text.replace(DIGIT_RUN, '#') : text;
-    return [{ kind, node, key: keyOf(kind, node, `${shown}|${color}`), slide }];
+    return [{ kind, node, key: keyOf(kind, node, JSON.stringify([shown, style])), slide }];
   });
 }
 
 /**
- * Whether a scene node is part of the page chrome.
- *
- * @param node - The node.
+ * Maps the declared chrome kind and the reserved footer name to PowerPoint shapes.
  */
-export function isChrome(node: SceneNode): boolean {
-  return node.selector.includes(CHROME_SELECTOR);
+function chromeTextKind(node: TextNode): 'page' | 'footer' | 'text' | undefined {
+  if (node.chromeKind === 'page') {
+    return 'page';
+  }
+
+  if (node.chromeKind === 'text') {
+    return node.chromeItem === 'footer' ? 'footer' : 'text';
+  }
+
+  return undefined;
 }
 
 /**
@@ -196,11 +180,11 @@ function textOf(node: TextNode): string {
 function keyOf(kind: string, node: SceneNode, look: string): string {
   if (kind === 'page') {
     const centre = [node.rect.x + node.rect.width / 2, node.rect.y + node.rect.height / 2];
-    return `page|${centre.map((value) => Math.round(value / PAGE_POSITION_STEP_PX)).join(',')}|${look}`;
+    return `page|${node.chromeItem}|${centre.map((value) => Math.round(value / PAGE_POSITION_STEP_PX)).join(',')}|${look}`;
   }
 
   const box = [node.rect.x, node.rect.y, node.rect.width, node.rect.height].map((value) =>
     Math.round(value / POSITION_STEP_PX),
   );
-  return `${kind}|${box.join(',')}|${look}`;
+  return `${kind}|${node.chromeItem}|${box.join(',')}|${look}`;
 }

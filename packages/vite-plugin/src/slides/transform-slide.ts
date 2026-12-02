@@ -5,7 +5,7 @@ import { SLIDE_META_EXPORT, type SlideKind, type SlideMeta } from '@deckster/eng
 import { BODY_SLOT, slotTag } from '@deckster/engine/slots';
 import { Effect, Predicate } from 'effect';
 
-import type { LayoutCatalogIndex } from '#layouts/load-layout-catalog.ts';
+import type { CatalogLayout, LayoutCatalogIndex } from '#layouts/load-layout-catalog.ts';
 
 import {
   invalidExports,
@@ -14,7 +14,9 @@ import {
   type DeckBuildError,
   type FileRef,
 } from '#errors.ts';
+import { layoutChromeDefault } from '#layouts/check-contract.ts';
 import { withBrandLayoutFallback, type BrandFallback } from '#slides/brand-layout-fallback.ts';
+import { checkChrome } from '#slides/check-chrome.ts';
 import { checkSurface, withLayoutSurface, type SlideBrand } from '#slides/check-surface.ts';
 import { compileMdx, type MdxWarning } from '#slides/compile-mdx.ts';
 import { readMdxFrontmatter, validateFrontmatter } from '#slides/frontmatter.ts';
@@ -212,6 +214,7 @@ const compileMdxSlide = Effect.fn('compileMdxSlide')(function* (
   const validated = yield* validateFrontmatter(swapped, slide.layouts, slide);
   const { layout } = validated;
   yield* checkSurface(validated.frontmatter, slide.brand, slide);
+  yield* checkChrome(validated.frontmatter.chrome, slide.brand, slide, 'slide');
   const frontmatter = withLayoutSurface(
     validated.frontmatter,
     layout.contract.surface,
@@ -240,6 +243,7 @@ const compileMdxSlide = Effect.fn('compileMdxSlide')(function* (
 
   const title = frontmatter.title ?? compiled.heading ?? slide.id;
   const meta: SlideMeta = {
+    ...layoutMeta(frontmatter, layout),
     frontmatter,
     title,
     notes: compiled.notes,
@@ -269,6 +273,7 @@ const readTsxSlide = Effect.fn('readTsxSlide')(function* (
   const validated = yield* validateFrontmatter(swapped, slide.layouts, slide);
   const { layout } = validated;
   yield* checkSurface(validated.frontmatter, slide.brand, slide);
+  yield* checkChrome(validated.frontmatter.chrome, slide.brand, slide, 'slide');
   const frontmatter = withLayoutSurface(
     validated.frontmatter,
     layout.contract.surface,
@@ -288,10 +293,32 @@ const readTsxSlide = Effect.fn('readTsxSlide')(function* (
       : undefined;
   return {
     code: slide.code,
-    meta: { frontmatter, title, notes: meta.notes, slots },
+    meta: {
+      ...layoutMeta(frontmatter, layout),
+      frontmatter,
+      title,
+      notes: meta.notes,
+      slots,
+    },
     ...(swap === undefined ? {} : { swap }),
   };
 });
+
+/**
+ * Records layout chrome defaults while keeping authored frontmatter intact.
+ */
+function layoutMeta(
+  frontmatter: SlideMeta['frontmatter'],
+  { contract, legacyPersonRole }: CatalogLayout,
+): Pick<SlideMeta, 'role' | 'defaultChrome' | 'legacyPersonRole'> {
+  const role = frontmatter.role ?? contract.role;
+  const defaultChrome = layoutChromeDefault(contract);
+  return {
+    ...(role === undefined ? {} : { role }),
+    ...(defaultChrome === undefined ? {} : { defaultChrome }),
+    ...(legacyPersonRole === undefined ? {} : { legacyPersonRole }),
+  };
+}
 
 /**
  * The layout name a frontmatter literal gives, or the default layout's absence as `undefined`.

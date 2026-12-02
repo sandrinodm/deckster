@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   currentProblems,
   EYEBROW_HINT,
@@ -80,6 +78,7 @@ export type MilestoneEntry = typeof MilestoneItem.Type;
  */
 export const timelineLayoutContract = defineLayoutContract({
   name: 'timeline',
+  role: 'content',
   description:
     'Three to five dated milestones along a line, in time order, from `milestones:` in the ' +
     'frontmatter, drawn by the kit <Timeline>: a roadmap, a history, a migration. `current:` ' +
@@ -107,7 +106,6 @@ export const timelineLayoutContract = defineLayoutContract({
       ),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -122,7 +120,6 @@ export const timelineLayoutContract = defineLayoutContract({
       'Write the number of the milestone we are at, `current: 3`, to ring it and fill the line ' +
       'up to it; leave it out to fill the line to the last one.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => currentProblems(frontmatter, frontmatter.milestones, 'milestone'),
   title: { required: true, maxChars: TIMELINE_TITLE_MAX_CHARS },

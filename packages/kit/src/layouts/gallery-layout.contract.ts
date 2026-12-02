@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -93,6 +91,7 @@ export type GalleryPicture = typeof Picture.Type;
  */
 export const galleryLayoutContract = defineLayoutContract({
   name: 'gallery',
+  role: 'content',
   description:
     'Two to four photos or screenshots under the title, filling the slide in an asymmetric ' +
     'arrangement: the first picture is the lead and takes the largest frame on the left, the ' +
@@ -110,7 +109,6 @@ export const galleryLayoutContract = defineLayoutContract({
       Schema.isMaxLength(MAX_PICTURES, { message: `Expected at most ${MAX_PICTURES} pictures` }),
     ),
     treatment: TreatmentField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -121,7 +119,6 @@ export const galleryLayoutContract = defineLayoutContract({
       `${PICTURE_CAPTION_MAX_CHARS}, ${PICTURE_CAPTION_MAX_CHARS_IN_FOUR} with four pictures), ` +
       `\`fit: contain\` for a screenshot to show whole, and \`focal\`. ${FOCAL_HINT}`,
     treatment: TREATMENT_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: GALLERY_TITLE_MAX_CHARS },
   slots: {

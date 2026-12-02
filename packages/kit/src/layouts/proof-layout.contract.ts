@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   FOCAL_HINT,
@@ -103,10 +101,11 @@ const Customer = Schema.Struct({
  */
 export const proofLayoutContract = defineLayoutContract({
   name: 'proof',
+  role: 'content',
   description:
     'A named case study: a customer saying what changed, beside the numbers that show it. The ' +
     'title states the result; the quote (the slide body, two or three sentences) takes the ' +
-    'wider side, with the person under it (`name:`, `role:`, a small portrait from `photo:`) ' +
+    'wider side, with the person under it (`name:`, `personRole:`, a small portrait from `photo:`) ' +
     "and the customer's logo set small in one tone (`logo:`). One to three `metrics:` stand on " +
     'an accent panel that runs to the right edge, the first set largest, each with what it ' +
     'measures and optionally the figure before (`from:`, shown as before → after), under an ' +
@@ -117,7 +116,7 @@ export const proofLayoutContract = defineLayoutContract({
   schema: Schema.Struct({
     eyebrow: EyebrowField,
     name: textField(PROOF_NAME_MAX_CHARS, 'a name'),
-    role: Schema.optionalKey(textField(PROOF_ROLE_MAX_CHARS, 'a role')),
+    personRole: Schema.optionalKey(textField(PROOF_ROLE_MAX_CHARS, 'a role')),
     photo: Schema.optionalKey(Schema.NonEmptyString),
     focal: FocalField,
     logo: Schema.optionalKey(Customer),
@@ -132,15 +131,14 @@ export const proofLayoutContract = defineLayoutContract({
     timeframe: Schema.optionalKey(textField(PROOF_TIMEFRAME_MAX_CHARS, 'a timeframe')),
     reveal: RevealField,
     treatment: TreatmentField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
     name:
       `Name who said it, for example \`name: Priya Nair\` (up to ${PROOF_NAME_MAX_CHARS} ` +
       'characters).',
-    role:
-      'Say who they are at the customer, for example `role: Head of estates, Holloway Housing` ' +
+    personRole:
+      'Say who they are at the customer, for example `personRole: Head of estates, Holloway Housing` ' +
       `(up to ${PROOF_ROLE_MAX_CHARS} characters).`,
     photo:
       'Give their portrait as a file in the deck folder, for example ' +
@@ -163,7 +161,6 @@ export const proofLayoutContract = defineLayoutContract({
       'Write `reveal: true` to show the quote first and bring in the metrics one per step, or ' +
       'leave it out to show everything at once.',
     treatment: TREATMENT_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: PROOF_TITLE_MAX_CHARS },
   slots: {
@@ -200,7 +197,7 @@ export const proofLayoutContract = defineLayoutContract({
       title: 'Holloway Housing cut repair waits by four fifths',
       eyebrow: 'Customer story',
       name: 'Priya Nair',
-      role: 'Head of estates, Holloway Housing',
+      personRole: 'Head of estates, Holloway Housing',
       timeframe: 'In 6 months',
       metrics: [
         { value: '3 days', from: '14 days', label: 'Median wait for a tree repair' },

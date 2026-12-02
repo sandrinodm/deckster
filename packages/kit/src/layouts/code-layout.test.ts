@@ -45,7 +45,7 @@ describe('the code layout contract', () => {
   });
 
   it('shows the page chrome by default, and accepts nothing it does not declare', () => {
-    expect(decode({})).toMatchObject({ chrome: true });
+    expect(decode({})).not.toHaveProperty('chrome');
     expect(() => decode({ colour: 'red' })).toThrow('Expected no excess property');
   });
 });

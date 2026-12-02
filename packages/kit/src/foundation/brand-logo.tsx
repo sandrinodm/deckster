@@ -21,7 +21,7 @@ type BrandLogoProps = {
 /**
  * The brand's logo in the variant the slide's surface asks for, at a multiple of its chrome height.
  * Its width is reserved from the logo's aspect, so the layout does not move when it loads. A brand
- * that hides its logo (`chrome.logo.show: false`) or has none draws nothing, in every mode.
+ * without a logo chrome item draws no mark.
  */
 export function BrandLogo({ scale = 1, onDark = false }: BrandLogoProps): ReactNode {
   const view = useBrand();

@@ -15,7 +15,7 @@ import { completeSurfaces } from '#resolve/derive-surfaces.ts';
 import { resolveLayouts } from '#resolve/resolve-layouts.ts';
 import { tokenProblems } from '#resolve/token-checks.ts';
 import { brandError, type BrandError, type BrandProblem } from '#validate/brand-error.ts';
-import { decodeBrand } from '#validate/decode-brand.ts';
+import { chromeMigrationWarning, decodeBrand } from '#validate/decode-brand.ts';
 import { decodeLayouts } from '#validate/decode-layouts.ts';
 
 /**
@@ -145,7 +145,13 @@ export const resolveBrand = Effect.fn('resolveBrand')(function* (
 
   const semantic = checkPositiveNegative(brand, tokens, derived);
   const substitutes = checkSubstitutes(brand);
-  const brandWarnings = [...contrast.warnings, ...data.warnings, ...semantic, ...substitutes];
+  const brandWarnings = [
+    ...contrast.warnings,
+    ...data.warnings,
+    ...semantic,
+    ...substitutes,
+    ...chromeMigrationWarning(input, decoded.success),
+  ];
   if (layouts === undefined) {
     return { tokens, warnings: brandWarnings };
   }
@@ -181,6 +187,7 @@ const resolveBrandLayouts = Effect.fn('resolveBrandLayouts')(function* (
     surfaces: Object.keys(tokens.surfaces),
     treatments: Object.keys(tokens.imagery.treatments),
     gradients: Object.keys(tokens.gradients),
+    chromeItems: tokens.chrome.items,
   });
   const layouts = resolveLayouts(decoded.success, { colors, gradients: tokens.gradients });
   const problems = unique([...found.errors, ...colors.problems.filter(isLayoutProblem)]);

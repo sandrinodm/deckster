@@ -268,11 +268,29 @@ export default defineBrand({
     default: 'duotone',
   },
   chrome: {
-    pageNumber: { show: true, format: 'No. {n}', corner: 'bottom-left' },
-    footer: { show: true, text: 'Confidential', corner: 'bottom-right' },
-    progress: { show: true, edge: 'top', thickness: 3 },
-    logo: { show: true },
-    skipFirst: true,
+    items: {
+      logo: { kind: 'logo', position: 'top-right', on: ['section', 'content', 'closing'] },
+      footer: {
+        kind: 'text',
+        text: '',
+        position: 'bottom-right',
+        on: ['section', 'content', 'closing'],
+      },
+      page: {
+        kind: 'page',
+        format: 'No. {n}',
+        position: 'bottom-left',
+        on: ['section', 'content', 'closing'],
+      },
+      classification: {
+        kind: 'text',
+        text: '',
+        position: 'bottom',
+        on: ['cover', 'section', 'content', 'closing'],
+        keep: true,
+      },
+    },
+    progress: { show: true, edge: 'top', thickness: 3, on: ['section', 'content', 'closing'] },
   },
   motion: {
     easings: {

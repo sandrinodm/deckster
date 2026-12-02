@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -67,6 +65,7 @@ export type CardEntry = typeof Card.Type;
  */
 export const cardsLayoutContract = defineLayoutContract({
   name: 'cards',
+  role: 'content',
   description:
     'Two to four parallel ideas of equal weight (pillars, options, principles), each a ' +
     'card with an icon from the brand set, a short title and a line or two of text, from ' +
@@ -82,7 +81,6 @@ export const cardsLayoutContract = defineLayoutContract({
       Schema.isMaxLength(MAX_CARDS, { message: `Expected at most ${MAX_CARDS} cards` }),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -93,7 +91,6 @@ export const cardsLayoutContract = defineLayoutContract({
       'row of four) and `icon` (a name in the brand icon set, such as leaf; use names every ' +
       "brand of the deck's sets has).",
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: CARDS_TITLE_MAX_CHARS },
   slots: {

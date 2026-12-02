@@ -39,6 +39,7 @@ export function finishScene(
     canvas: collected.canvas,
     surface: collected.surface,
     layout: collected.layout,
+    ...(collected.role === undefined ? {} : { role: collected.role }),
     background: collected.background,
     backgroundIsImage: collected.backgroundIsImage,
     nodes,

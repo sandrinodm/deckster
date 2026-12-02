@@ -164,6 +164,30 @@ name the brand does not have does not fail the build, because a deck may be rend
 brand: the next card in the order applies, and `deckster lint` reports it (`diagram-card-missing`)
 with the brand's cards and the closest name.
 
+## Page chrome
+
+A brand declares its named logos, page numbers and text under `chrome.items`, anchored in one of
+six positions across the top and bottom margin bands. Items at a position share a row in brand
+order. A separate `chrome.progress` bar follows the same role rules. Text and page items can name a
+brand type step and color role.
+
+A layout supplies the slide's role. The kit uses `cover` for `title`, `section` for `section`,
+`closing` for `closing` and `content` everywhere else. A slide can override its role in
+frontmatter. The brand and deck use `on` lists to choose where an item appears and can set text per
+role. Deck chrome text can substitute `{title}` and `{date}` from `deck.config.ts`. Page
+items also substitute `{n}` and `{total}` using the shown slide list.
+
+A slide's `chrome: false` disables regular items. `chrome: true` enables regular items allowed
+for its role, including on layouts that turn chrome off by default. Named entries can hide items
+or change their text. A required item (`keep: true`) ignores the slide-wide switch. If media or a
+placed element blocks it, the planner tries the mirrored corner when available, then the opposite
+band. Lint reports a required item with nowhere to go as an error and a named removal as info.
+
+The renderer, lint and PowerPoint export share the item's identity. A role's common chrome can
+live on its PowerPoint layout part. The page item uses a slide number placeholder, `footer` uses
+a footer placeholder and other text items export as editable text boxes. Changes to item text,
+placement and style cross-fade in the live deck.
+
 ## Layouts and budgets
 
 Each layout publishes a contract: its frontmatter fields, its slots, and a content budget.
@@ -192,7 +216,7 @@ Three design rules keep them from turning slides back into freeform collages:
 - **Token-only styling and yielding chrome.** `<Shape>` and `<Text>` accept only brand surfaces,
   role colours, radii, strokes, shadows and spacing tokens; low-contrast role fills fail at build
   time. Placed boxes never paint over chrome — the chrome planner treats them like bleeding media
-  and moves or hides corner chrome that collides, while `placed-chrome` warns so the tradeoff stays
+  and moves or hides chrome that collides, while `placed-chrome` warns so the tradeoff stays
   visible.
 - **Hard caps.** Because placed elements sit outside slot budgets, `deckster lint` caps them per
   slide: at most 4 placed elements (`placed-count`, error), at most 25 words per element and 40

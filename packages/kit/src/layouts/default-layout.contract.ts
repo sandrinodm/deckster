@@ -7,6 +7,7 @@ import { Schema } from 'effect';
  */
 export const defaultLayoutContract = defineLayoutContract({
   name: 'default',
+  role: 'content',
   description:
     'One column of content under an accent rule, centred on the slide: a heading with a lead ' +
     'paragraph, or a heading with a short list. Use it when no more specific layout fits.',

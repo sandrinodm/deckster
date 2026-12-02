@@ -1,14 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  RevealField,
-  textField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, RevealField, textField } from '#layout-fields.ts';
 
 /**
  * The fewest distinct parts in a cutaway.
@@ -65,6 +58,7 @@ export type ProductCutawayLayer = typeof Layer.Type;
  */
 export const productCutawayLayoutContract = defineLayoutContract({
   name: 'product-cutaway',
+  role: 'content',
   description:
     'Show two or three illustrated layers of one product or software screen. Give the layers ' +
     'equally sized local artwork and write them front to back, so the first image is also the ' +
@@ -79,7 +73,6 @@ export const productCutawayLayoutContract = defineLayoutContract({
     ),
     takeaway: textField(TAKEAWAY_MAX_CHARS, 'a product takeaway'),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -94,7 +87,6 @@ export const productCutawayLayoutContract = defineLayoutContract({
       'Use `reveal: true` to begin assembled, expose the second layer on click one and the ' +
       'third, if present, on click two. The finished export shows all labels and the takeaway. ' +
       'Omit it to start with the layers open.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: TITLE_MAX_CHARS },
   slots: {

@@ -133,7 +133,10 @@ export function BrandLayout({ layout, frontmatter, slots }: BrandLayoutProps): R
       return content;
     }
 
-    const value: unknown = Reflect.get(frontmatter, region.bind.field);
+    // The catalog decodes legacy attribution bindings to personRole. The base role is the
+    // slide's role and may be present even on slides without an attribution.
+    const field = region.bind.field === 'role' ? 'personRole' : region.bind.field;
+    const value: unknown = Reflect.get(frontmatter, field);
     return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
   };
   const boxes = (

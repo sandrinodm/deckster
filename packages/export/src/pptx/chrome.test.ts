@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { chromeShapes, commonChrome, sameChrome } from '#pptx/chrome.ts';
-import { logoNode, pageNode, slideInput, titleNode } from '#pptx/deck.fixture.ts';
+import { chromeTextNode, logoNode, pageNode, slideInput, titleNode } from '#pptx/deck.fixture.ts';
 
 describe('page chrome', () => {
-  it('finds the logo and tells the page number from footer text by the slide number', () => {
-    const slide = slideInput(1, [titleNode(1, 'Title'), logoNode(2), pageNode(3, '2 / 16')]);
+  it('uses item kind and name to classify numeric footer and classification text', () => {
+    const slide = slideInput(2, [
+      titleNode(1, 'Title'),
+      logoNode(2),
+      pageNode(3, '3 / 16'),
+      chromeTextNode(4, 'footer', 'Page 3 of the report'),
+      chromeTextNode(5, 'classification', 'Q4 2026'),
+    ]);
     const shapes = chromeShapes(slide, slide.plan.items);
-    expect(shapes.map((shape) => shape.kind)).toEqual(['logo', 'page']);
+    expect(shapes.map((shape) => shape.kind)).toEqual(['logo', 'page', 'footer', 'text']);
   });
 
   it('compares chrome across slides whatever their page numbers say', () => {

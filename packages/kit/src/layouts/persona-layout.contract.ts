@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   FOCAL_HINT,
@@ -90,8 +88,9 @@ const PersonaItems = Schema.Array(textField(PERSONA_ITEM_MAX_CHARS, 'a research 
  */
 export const personaLayoutContract = defineLayoutContract({
   name: 'persona',
+  role: 'content',
   description:
-    'A user persona grounded in research: a portrait with `name:` and `role:` on the left, ' +
+    'A user persona grounded in research: a portrait with `name:` and `personRole:` on the left, ' +
     'a prominent quotation in their own words directly above two labelled lists, `goals:` and ' +
     '`frustrations:`, on the right. The title states what this person needs from the product, ' +
     'rather than repeating their name. Without `photo:` the portrait becomes an initials tile; ' +
@@ -103,7 +102,7 @@ export const personaLayoutContract = defineLayoutContract({
   schema: Schema.Struct({
     eyebrow: EyebrowField,
     name: textField(PERSONA_NAME_MAX_CHARS, 'a name'),
-    role: textField(PERSONA_ROLE_MAX_CHARS, 'a role'),
+    personRole: textField(PERSONA_ROLE_MAX_CHARS, 'a role'),
     photo: Schema.optionalKey(Schema.NonEmptyString),
     focal: FocalField,
     treatment: TreatmentField,
@@ -117,12 +116,11 @@ export const personaLayoutContract = defineLayoutContract({
     }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_PERSONA_LABELS))),
     goals: PersonaItems,
     frustrations: PersonaItems,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
     name: `Name the research persona, up to ${PERSONA_NAME_MAX_CHARS} characters.`,
-    role: `Say who they are in one line, up to ${PERSONA_ROLE_MAX_CHARS} characters.`,
+    personRole: `Say who they are in one line, up to ${PERSONA_ROLE_MAX_CHARS} characters.`,
     photo:
       'Give a portrait as a file in the deck folder, such as `photo: assets/dana.jpg`, ' +
       'or leave it out for an initials tile, as on bio.',
@@ -135,7 +133,6 @@ export const personaLayoutContract = defineLayoutContract({
     frustrations:
       `List ${MIN_PERSONA_ITEMS} to ${MAX_PERSONA_ITEMS} obstacles in the person’s day, ` +
       `each up to ${PERSONA_ITEM_MAX_CHARS} characters.`,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: PERSONA_TITLE_MAX_CHARS },
   slots: {
@@ -166,7 +163,7 @@ export const personaLayoutContract = defineLayoutContract({
       title: 'Residents need a watering plan they can keep',
       eyebrow: 'Resident research',
       name: 'Nia Mensah',
-      role: 'Volunteer tree warden, Eastgate',
+      personRole: 'Volunteer tree warden, Eastgate',
       labels: { goals: 'Goals', frustrations: 'Frustrations' },
       goals: ['Keep the new trees alive', 'Share the watering rounds'],
       frustrations: ['Unclear watering advice', 'No cover during holidays'],

@@ -7,6 +7,7 @@ import {
   brandLayoutCatalog,
   checkBrandLayouts,
   checkReplacement,
+  replacementRole,
   type ReplacementCheck,
 } from '@deckster/kit/catalog';
 import { Effect, Predicate } from 'effect';
@@ -24,6 +25,7 @@ import {
   type Problem,
 } from '#errors.ts';
 import { checkContract } from '#layouts/check-contract.ts';
+import { adaptLegacyPersonRole, hasLegacyPersonRole } from '#layouts/legacy-person-role.ts';
 import { BRAND_CODE_SOURCE_PREFIX, type LocalCatalog } from '#layouts/local-layouts.ts';
 
 /**
@@ -51,6 +53,11 @@ export type CatalogLayout = {
    * The layout's contract.
    */
   contract: AnyLayoutContract;
+
+  /**
+   * Whether the layout's existing component expects the attribution under `role`.
+   */
+  legacyPersonRole?: true;
 
   /**
    * The package that provides it, such as `@deckster/kit`.
@@ -585,7 +592,12 @@ function replacementOf(
       fix: problem.fix,
     })),
   ];
-  return { joins: { ...layout, replaces: taken.source }, problems: [], warnings };
+  const role = replacementRole(taken.contract, layout.contract);
+  return {
+    joins: { ...layout, replaces: taken.source, contract: { ...layout.contract, role } },
+    problems: [],
+    warnings,
+  };
 }
 
 /**
@@ -820,7 +832,13 @@ const readCatalog = Effect.fn('readCatalog')(function* (
   const source = exported.source;
   // checkContract accepted every entry, so each one is a contract.
   const contracts = exported.layouts as AnyLayoutContract[];
-  return contracts.map((contract) => ({ contract, source }));
+  return contracts.map((contract): CatalogLayout => {
+    if (!hasLegacyPersonRole(contract)) {
+      return { contract, source };
+    }
+
+    return { contract: adaptLegacyPersonRole(contract), source, legacyPersonRole: true };
+  });
 });
 
 /**

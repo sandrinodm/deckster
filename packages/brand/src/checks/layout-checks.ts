@@ -1,5 +1,6 @@
 import type { BackgroundLayer } from '#schema/background-schema.ts';
 import type { BrandLayoutSpec, LayoutBox } from '#schema/layout-schema.ts';
+import type { BrandChrome } from '#schema/presentation-schema.ts';
 import type { BrandProblem } from '#validate/brand-error.ts';
 
 import {
@@ -27,6 +28,11 @@ export type LayoutNames = {
    * Every gradient name.
    */
   gradients: readonly string[];
+
+  /**
+   * The named chrome items and their kinds.
+   */
+  chromeItems: BrandChrome['items'];
 };
 
 /**
@@ -87,10 +93,42 @@ export function checkLayouts(
       ...fieldProblems(layout, path),
       ...regionOptionProblems(layout, path),
       ...nameProblems(layout, path, names),
+      ...chromeProblems(layout, path, names.chromeItems),
     );
     warnings.push(...overlapWarnings(layout, path));
   });
   return { errors, warnings };
+}
+
+/**
+ * Checks the named switches and reserves box overrides for page items.
+ */
+function chromeProblems(
+  layout: BrandLayoutSpec,
+  path: string,
+  items: BrandChrome['items'],
+): BrandProblem[] {
+  const aliases = ['progress', 'pageNumber'];
+  const known = [...Object.keys(items), ...aliases];
+  return Object.entries(layout.chrome ?? {}).flatMap(([name, value]): BrandProblem[] => {
+    const itemPath = `${path}.chrome.${name}`;
+    const unknown = unknownName(name, known, itemPath, 'chrome item');
+    if (unknown.length > 0) {
+      return unknown;
+    }
+
+    if (typeof value === 'boolean' || name === 'pageNumber' || items[name]?.kind === 'page') {
+      return [];
+    }
+
+    return [
+      {
+        path: itemPath,
+        message: 'Only page items can use a chrome box.',
+        fix: 'Use true or false for this item.',
+      },
+    ];
+  });
 }
 
 /**
@@ -210,16 +248,15 @@ export function checkBoxBounds(box: LayoutBox): BoxBoundProblem[] {
  * @param path - Its path.
  */
 function boxProblems(layout: BrandLayoutSpec, path: string): BrandProblem[] {
-  const pageNumber = layout.chrome?.pageNumber;
   const boxes: { path: string; box: LayoutBox }[] = [
     ...(layout.title === false ? [] : [{ path: `${path}.title.box`, box: layout.title.box }]),
     ...layout.regions.map((region, index) => ({
       path: `${path}.regions[${index}].box`,
       box: region.box,
     })),
-    ...(typeof pageNumber === 'object'
-      ? [{ path: `${path}.chrome.pageNumber`, box: pageNumber }]
-      : []),
+    ...Object.entries(layout.chrome ?? {}).flatMap(([name, box]) =>
+      typeof box === 'object' ? [{ path: `${path}.chrome.${name}`, box }] : [],
+    ),
   ];
   return boxes.flatMap(({ path: boxPath, box }) =>
     checkBoxBounds(box).map(({ message, fix }) => ({ path: boxPath, message, fix })),

@@ -22,6 +22,21 @@ const SLIDE_NUMBER_PROMPT = '‹#›';
 const SLIDE_NUMBER_NAME = 'Slide Number';
 
 /**
+ * A footer's PowerPoint placeholder reference, distinct from the slide number.
+ */
+const FOOTER_PLACEHOLDER = {
+  /**
+   * The PowerPoint placeholder type for a footer.
+   */
+  type: 'ftr',
+
+  /**
+   * The index reserved for the footer on a master or layout.
+   */
+  idx: 11,
+} as const;
+
+/**
  * The page chrome a master, layout or slide draws as shapes: the logo as a picture (its SVG with
  * the captured PNG as fallback) and the footer text as a text box. The page number is a slide
  * number placeholder, written separately.
@@ -65,13 +80,28 @@ export function chromeXml(
         });
       }
 
-      if (shape.kind === 'footer' && node.kind === 'text') {
-        return textFrameXml(node.paragraphs, nextId(), 'Footer', context, null);
+      if (shape.kind === 'footer') {
+        return footerXml(shape, nextId(), context);
+      }
+
+      if (shape.kind === 'text' && node.kind === 'text') {
+        return textFrameXml(node.paragraphs, nextId(), node.chromeItem ?? 'Chrome', context, null);
       }
 
       return '';
     })
     .join('');
+}
+
+/**
+ * Writes a named footer as a placeholder, with positioning and text taken from the scene.
+ */
+export function footerXml(shape: ChromeShape, id: number, context: TextContext): string {
+  if (shape.node.kind !== 'text') {
+    return '';
+  }
+
+  return textFrameXml(shape.node.paragraphs, id, 'Footer', context, FOOTER_PLACEHOLDER);
 }
 
 /**
@@ -139,13 +169,17 @@ export function slideNumberXml(
     return '';
   }
 
+  const { paragraphs } = shape.node;
+  const hasPageTokens = paragraphs.some(({ lines }) =>
+    lines.some(({ runs }) => runs.some((run) => run.chromeToken !== undefined)),
+  );
   return textFrameXml(
-    shape.node.paragraphs,
+    paragraphs,
     id,
     SLIDE_NUMBER_NAME,
     // Every property is written: renderers do not all apply a slide number placeholder's list style
     // to its field.
-    { ...context, defaults: null, explicit: true },
+    { ...context, defaults: null, explicit: true, hasPageTokens },
     { type: 'sldNum', idx: SLIDE_NUMBER_IDX },
     { layoutRect: spec?.rect ?? null },
   );

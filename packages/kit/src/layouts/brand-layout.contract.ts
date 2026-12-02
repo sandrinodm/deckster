@@ -13,6 +13,7 @@ import type {
 } from '@deckster/engine/layout';
 
 import { SlideFrontmatter } from '@deckster/engine/frontmatter';
+import { checkLayoutFields } from '@deckster/engine/layout';
 import { BODY_SLOT, slotTag } from '@deckster/engine/slots';
 import { Schema, SchemaAST } from 'effect';
 
@@ -157,13 +158,14 @@ export function brandLayoutContract(
   layout: BrandLayoutTokens,
   fallback: AnyLayoutContract,
 ): AnyLayoutContract {
-  const bound = bindingsOf(layout);
+  const bound = bindingsOf(layout, fallback);
   const slots = boundSlots(bound, fallback);
   const fields = [...bound.fields, ...bound.settings];
   const defaults = unboundDefaults(fallback, fields);
   const variants = boundVariants(fallback, fields, Object.keys(slots), defaults);
   return {
     name: layout.name,
+    role: layout.role ?? 'content',
     description: `${layout.description} (brand layout; falls back to ${fallback.name})`,
     schema: Schema.Struct(pickFields(fallback, fields)),
     hints: pickHints(fallback, fields),
@@ -250,19 +252,43 @@ export function brandLayoutCatalog(
  * The slots and fields the layout's regions bind, each once.
  *
  * @param layout - The layout.
+ * @param fallback - The contract that defines the field names.
  */
-function bindingsOf(layout: BrandLayoutTokens): Bindings {
+function bindingsOf(layout: BrandLayoutTokens, fallback: AnyLayoutContract): Bindings {
   const slots = new Set<string>();
   const fields = new Set<string>();
   for (const region of layout.regions) {
     if ('slot' in region.bind) {
       slots.add(region.bind.slot);
     } else {
-      fields.add(region.bind.field);
+      fields.add(bindingField(region.bind.field, fallback));
     }
   }
 
-  return { slots: [...slots], fields: [...fields], settings: [...layout.fields] };
+  const settings = layout.fields.filter((field) => !isBaseChrome(field, fallback));
+  return { slots: [...slots], fields: [...fields], settings };
+}
+
+/**
+ * Resolves the legacy attribution binding when the fallback uses the dedicated person field.
+ */
+function bindingField(field: string, fallback: AnyLayoutContract): string {
+  if (
+    field === 'role' &&
+    ownField(fallback, 'role') === undefined &&
+    ownField(fallback, 'personRole') !== undefined
+  ) {
+    return 'personRole';
+  }
+
+  return field;
+}
+
+/**
+ * Chrome is available in base frontmatter even if the fallback has no field of its own.
+ */
+function isBaseChrome(field: string, fallback: AnyLayoutContract): boolean {
+  return field === 'chrome' && ownField(fallback, field) === undefined;
 }
 
 /**
@@ -414,7 +440,8 @@ function boundChecks(
   }
 
   return {
-    checks: (frontmatter) => fallback.checks?.({ ...defaults, ...frontmatter } as never) ?? [],
+    checks: (frontmatter: Readonly<Record<string, unknown>>) =>
+      checkLayoutFields(fallback, { ...defaults, ...frontmatter }),
   };
 }
 
@@ -830,21 +857,26 @@ function bindingProblems(
   const problems: BrandLayoutProblem[] = [];
   for (const [index, region] of layout.regions.entries()) {
     const where = `${path}.regions[${index}].bind`;
-    if ('slot' in region.bind && !slotNames.includes(region.bind.slot)) {
-      problems.push({
-        path: where,
-        message: `The fallback "${fallback.name}" has no slot "${region.bind.slot}".`,
-        fix: `Bind one of its slots: ${slotNames.join(', ')}.`,
-      });
+    if ('slot' in region.bind) {
+      if (!slotNames.includes(region.bind.slot)) {
+        problems.push({
+          path: where,
+          message: `The fallback "${fallback.name}" has no slot "${region.bind.slot}".`,
+          fix: `Bind one of its slots: ${slotNames.join(', ')}.`,
+        });
+      }
+
+      continue;
     }
 
-    if ('field' in region.bind && ownField(fallback, region.bind.field) === undefined) {
+    const field = bindingField(region.bind.field, fallback);
+    if (ownField(fallback, field) === undefined) {
       problems.push({
         path: where,
         message: `The fallback "${fallback.name}" has no field "${region.bind.field}".`,
         fix: fieldFix(fieldNames),
       });
-    } else if ('field' in region.bind && !isTextField(fallback, region.bind.field)) {
+    } else if (!isTextField(fallback, field)) {
       problems.push({
         path: where,
         message:
@@ -855,9 +887,9 @@ function bindingProblems(
     }
   }
 
-  const bound = bindingsOf(layout);
+  const bound = bindingsOf(layout, fallback);
   for (const [index, field] of layout.fields.entries()) {
-    if (ownField(fallback, field) === undefined) {
+    if (!isBaseChrome(field, fallback) && ownField(fallback, field) === undefined) {
       problems.push({
         path: `${path}.fields[${index}]`,
         message: `The fallback "${fallback.name}" has no field "${field}".`,
@@ -967,7 +999,7 @@ function budgetProblems(
   layout: BrandLayoutTokens,
   fallback: AnyLayoutContract,
 ): BrandLayoutProblem[] {
-  const bound = bindingsOf(layout).slots;
+  const bound = bindingsOf(layout, fallback).slots;
   return Object.entries(layout.budget ?? {}).flatMap(([slot, budget]): BrandLayoutProblem[] => {
     if (!bound.includes(slot)) {
       return [

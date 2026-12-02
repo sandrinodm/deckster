@@ -1,5 +1,5 @@
 AlignField: {"dialect":"draft-2020-12","schema":{"type":"string","enum":["left","center"]},"definitions":{}}
-chromeField: {"dialect":"draft-2020-12","schema":{"type":"boolean"},"definitions":{}}
+chromeField: {"dialect":"draft-2020-12","schema":{"anyOf":[{"type":"boolean"},{"type":"object","additionalProperties":{"anyOf":[{"type":"boolean"},{"type":"string"}]}}]},"definitions":{}}
 ContactItem: {"dialect":"draft-2020-12","schema":{"type":"object","properties":{"label":{"type":"string","minLength":1,"maxLength":16},"text":{"type":"string","minLength":1,"maxLength":40},"href":{"type":"string","minLength":1}},"required":["label","text"],"additionalProperties":true},"definitions":{}}
 DataField: {"dialect":"draft-2020-12","schema":{"type":"object","additionalProperties":{"type":"array","items":{"type":"object","additionalProperties":{"anyOf":[{"type":"string"},{"type":"number"},{"type":"string","enum":["Infinity","-Infinity","NaN"]},{"type":"boolean"},{"type":"null"}]}}}},"definitions":{}}
 EyebrowField: {"dialect":"draft-2020-12","schema":{"type":"string","minLength":1,"maxLength":40},"definitions":{}}

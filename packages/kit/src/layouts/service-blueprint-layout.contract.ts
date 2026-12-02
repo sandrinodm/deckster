@@ -3,14 +3,7 @@ import type { FieldProblem } from '@deckster/engine/layout';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  RevealField,
-  textField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, RevealField, textField } from '#layout-fields.ts';
 
 /**
  * The fewest stages that make a service journey.
@@ -68,6 +61,7 @@ export type ServiceBlueprintStage = typeof Stage.Type;
  */
 export const serviceBlueprintLayoutContract = defineLayoutContract({
   name: 'service-blueprint',
+  role: 'content',
   description:
     'Map two to four stages of a service for a single customer journey. Show the customer and ' +
     'frontstage actions above the line of visibility, then backstage work and the responsible ' +
@@ -83,7 +77,6 @@ export const serviceBlueprintLayoutContract = defineLayoutContract({
       label: textField(HANDOFF_MAX_CHARS, 'a handoff label'),
     }),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -99,7 +92,6 @@ export const serviceBlueprintLayoutContract = defineLayoutContract({
       'Use `reveal: true` to start with the visible service. The first click exposes backstage ' +
       'work and the second exposes owners and highlights the handoff. Omit it to start with ' +
       'the whole blueprint visible.',
-    chrome: CHROME_HINT,
   },
   checks: ({ stages, handoff }): FieldProblem[] => {
     if (handoff.stage <= stages.length) {

@@ -1,6 +1,5 @@
 import type { BackgroundLayer } from '#schema/background-schema.ts';
 import type { Brand } from '#schema/brand-schema.ts';
-import type { Corner } from '#schema/primitives.ts';
 import type { BrandProblem } from '#validate/brand-error.ts';
 
 import { ROLE_PAIRS } from '#checks/contrast-checks.ts';
@@ -72,7 +71,6 @@ export function checkReferences(brand: Brand): BrandProblem[] {
     ...checkDefaults(brand),
     ...checkPaletteNames(brand),
     ...checkFamilies(brand),
-    ...checkChromeCorners(brand),
     ...checkDataLengths(brand),
     ...checkWaivers(brand),
     ...checkDiagramNames(brand),
@@ -169,7 +167,7 @@ function checkLayerNames(brand: Brand, layer: BackgroundLayer, path: string): Br
 
 /**
  * Whether the brand has a logo: at least one variant with a file. A brand without one writes
- * `logo.variants: {}` and `chrome.logo.show: false`, and no logo is drawn anywhere.
+ * `logo.variants: {}` and no logo item in `chrome.items`.
  *
  * @param brand - The decoded brand.
  */
@@ -183,17 +181,16 @@ function hasLogo(brand: Brand): boolean {
  * @param brand - The decoded brand.
  */
 function missingLogo(brand: Brand): BrandProblem[] {
-  if (!brand.chrome.logo.show) {
+  const logo = Object.entries(brand.chrome.items).find(([, item]) => item.kind === 'logo');
+  if (logo === undefined) {
     return [];
   }
 
   return [
     {
-      path: 'chrome.logo.show',
+      path: `chrome.items.${logo[0]}`,
       message: 'The chrome shows the logo, but `logo.variants` has none.',
-      fix:
-        'Add the logo under `logo.variants` (an SVG or PNG in the brand folder), or set ' +
-        '`chrome.logo.show: false` for a brand without one; no placeholder is drawn.',
+      fix: 'Add a logo under `logo.variants` or remove the logo item from `chrome.items`.',
     },
   ];
 }
@@ -496,47 +493,6 @@ function availableFaces(family: FontFamily): AvailableFace[] | undefined {
       );
     }
   }
-}
-
-/**
- * The page number, footer and logo that are shown must each sit in their own corner.
- *
- * @param brand - The decoded brand.
- * @returns One problem per element that shares a corner with an earlier one.
- */
-function checkChromeCorners(brand: Brand): BrandProblem[] {
-  const { chrome, logo } = brand;
-  const placed: { name: string; corner: Corner; path: string }[] = [
-    ...(chrome.pageNumber.show
-      ? [
-          {
-            name: 'page number',
-            corner: chrome.pageNumber.corner,
-            path: 'chrome.pageNumber.corner',
-          },
-        ]
-      : []),
-    ...(chrome.footer.show
-      ? [{ name: 'footer', corner: chrome.footer.corner, path: 'chrome.footer.corner' }]
-      : []),
-    ...(chrome.logo.show
-      ? [{ name: 'logo', corner: logo.placement.corner, path: 'logo.placement.corner' }]
-      : []),
-  ];
-  return placed.flatMap((item, index) => {
-    const earlier = placed.slice(0, index).find((other) => other.corner === item.corner);
-    if (earlier === undefined) {
-      return [];
-    }
-
-    return [
-      {
-        path: item.path,
-        message: `The ${item.name} and the ${earlier.name} are both placed ${item.corner}.`,
-        fix: 'Give each chrome element its own corner, or hide one of them.',
-      },
-    ];
-  });
 }
 
 /**

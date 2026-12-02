@@ -47,7 +47,7 @@ describe('the conversation layout contract', () => {
   it('accepts both sides and an omitted role, with reveal off and chrome on by default', () => {
     expect(
       decode({ messages: [MESSAGE, { name: 'Dana', side: 'right', text: 'Yes.' }] }),
-    ).toMatchObject({ reveal: false, chrome: true });
+    ).toMatchObject({ reveal: false });
     expect(() => decode({ messages: [MESSAGE, { ...MESSAGE, side: 'centre' }] })).toThrow('side');
     expect(() => decode({ messages: [MESSAGE, { ...MESSAGE, colour: 'blue' }] })).toThrow(
       'Expected no excess property',

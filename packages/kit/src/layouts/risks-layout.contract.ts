@@ -2,8 +2,6 @@ import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -136,6 +134,7 @@ export function risksProblems(risks: readonly RiskEntry[]): FieldProblem[] {
  */
 export const risksLayoutContract = defineLayoutContract({
   name: 'risks',
+  role: 'content',
   description:
     'A risk register of three to five rows under a title that states the point. Each entry in ' +
     '`risks:` has a short `name`, `likelihood` and `impact` (low, medium or high), and a ' +
@@ -169,7 +168,6 @@ export const risksLayoutContract = defineLayoutContract({
       ),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -187,7 +185,6 @@ export const risksLayoutContract = defineLayoutContract({
       `${RISKS_HIGHLIGHT_LABEL_MAX_CHARS} characters. Omitted keys keep their English defaults. ` +
       'For example, `labels: { name: Hazard }`.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => risksProblems(frontmatter.risks),
   title: { required: true, maxChars: RISKS_TITLE_MAX_CHARS },

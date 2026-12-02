@@ -23,9 +23,9 @@ export type BrandView = {
 
   /**
    * The logo variant for this surface, with its URL and placement. `shown` is whether anything
-   * draws it: the brand shows its logo (`chrome.logo.show`) and has a file for the variant. A brand
-   * that hides its logo, or has none (`logo.variants: {}`), draws no logo anywhere: not in the
-   * chrome, not on the cover, not in exports, and no placeholder.
+   * draws it: the brand declares a logo item in `chrome.items` and has a file for the variant. A
+   * brand that hides its logo, or has none (`logo.variants: {}`), draws no logo anywhere: not in
+   * the chrome, not on the cover, not in exports, and no placeholder.
    */
   logo: {
     variant: string;
@@ -64,7 +64,10 @@ export function getBrand(surface: string = DEFAULT_SURFACE): BrandView {
       aspect: variant?.aspect ?? 1,
       height: tokens.logo.placement.height,
       corner: tokens.logo.placement.corner,
-      shown: tokens.chrome.logo.show && variant !== undefined && url !== '',
+      shown:
+        Object.values(tokens.chrome.items).some(({ kind }) => kind === 'logo') &&
+        variant !== undefined &&
+        url !== '',
     },
   };
 }

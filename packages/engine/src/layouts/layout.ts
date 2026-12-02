@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
+import type { BleedSide } from '#contract/chrome-config.ts';
 import type { AnyLayoutContract, BodySlot } from '#contract/layout-contract.ts';
 import type { SlideFrontmatter } from '#contract/slide-frontmatter.ts';
 
@@ -44,13 +45,10 @@ export type LayoutProps<Contract extends AnyLayoutContract = AnyLayoutContract> 
   slots: LayoutSlots<Contract>;
 };
 
-/**
- * An edge of the slide that a layout's media can run to.
- */
-export type BleedSide = 'left' | 'right' | 'top' | 'bottom';
+export type { BleedSide } from '#contract/chrome-config.ts';
 
 /**
- * What a layout's {@link LayoutDefinition.bleed} reads to decide which edges a slide covers.
+ * What a layout's {@link LayoutDefinition.bleed} reads to decide which chrome positions it covers.
  */
 export type BleedInput<Contract extends AnyLayoutContract = AnyLayoutContract> = {
   /**
@@ -80,8 +78,7 @@ export type LayoutDefinition = {
   readonly component: ComponentType<LayoutProps>;
 
   /**
-   * The edges of the slide the layout's media runs to on a given slide, so page chrome moves out of
-   * the way; none when it is left out.
+   * The positions the layout's media covers on a given slide, so page chrome moves out of the way.
    */
   readonly bleed?: (input: BleedInput) => readonly BleedSide[];
 };

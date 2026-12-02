@@ -1,3 +1,5 @@
+import type { SlideRole } from '@deckster/engine/layout';
+
 import type { MotionDurationName, MotionEasingName } from '#resolve/derive-motion.ts';
 import type { TextTone } from '#resolve/text-colors.ts';
 import type { LayerAnchor } from '#schema/background-schema.ts';
@@ -22,7 +24,7 @@ import type {
   LabelType,
 } from '#schema/diagram-schema.ts';
 import type { LayoutBox } from '#schema/layout-schema.ts';
-import type { TransitionKind } from '#schema/presentation-schema.ts';
+import type { BrandChrome, TransitionKind } from '#schema/presentation-schema.ts';
 import type { Corner } from '#schema/primitives.ts';
 import type { ShadowName } from '#schema/shape-schema.ts';
 import type { CodeToken, DiagramToken } from '#schema/theme-schema.ts';
@@ -776,31 +778,11 @@ export type ImageryTokens = {
 /**
  * What chrome shows and where.
  */
-export type ChromeTokens = {
+export type ChromeTokens = BrandChrome & {
   /**
-   * The page number, its format with `{n}` and `{total}`, and its corner.
+   * Legacy brands hide chrome on the first shown slide, regardless of its role.
    */
-  pageNumber: { show: boolean; format: string; corner: Corner };
-
-  /**
-   * The footer text and its corner.
-   */
-  footer: { show: boolean; text: string; corner: Corner };
-
-  /**
-   * The progress bar, the edge it runs along and its thickness in canvas pixels.
-   */
-  progress: { show: boolean; edge: 'top' | 'bottom'; thickness: number };
-
-  /**
-   * Whether the logo is drawn on slides.
-   */
-  logo: { show: boolean };
-
-  /**
-   * Hides the chrome on the first slide, which is usually the title.
-   */
-  skipFirst: boolean;
+  legacySkipFirst?: true;
 };
 
 /**
@@ -1284,27 +1266,7 @@ export type BrandLayoutTitleTokens = {
 /**
  * Which chrome a layout hides or moves; anything left out stays as the brand sets it.
  */
-export type BrandLayoutChromeTokens = {
-  /**
-   * `false` hides the page number; a box places it there.
-   */
-  pageNumber?: boolean | LayoutBox;
-
-  /**
-   * `false` hides the footer.
-   */
-  footer?: boolean;
-
-  /**
-   * `false` hides the progress bar.
-   */
-  progress?: boolean;
-
-  /**
-   * `false` hides the logo, for art that carries it.
-   */
-  logo?: boolean;
-};
+export type BrandLayoutChromeTokens = Readonly<Record<string, boolean | LayoutBox>>;
 
 /**
  * How much a slot holds before the slide is too full.
@@ -1387,6 +1349,11 @@ export type BrandLayoutTokens = {
    * The chrome the layout hides or moves.
    */
   chrome: BrandLayoutChromeTokens;
+
+  /**
+   * The role of slides using this layout, defaulting to content.
+   */
+  role?: SlideRole;
 
   /**
    * Per-slot budgets that override the fallback's.

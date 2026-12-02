@@ -109,7 +109,10 @@ All sizes are canvas pixels on 1920x1080. A colour is a literal (`#1f2937` or `o
 
 **`imagery`**: named `treatments` (`none`, `rounded` with a radius name, `grayscale`, `duotone` with `shadow` and `highlight`, `tint` with `color` and `opacity`) and a `default`. Every brand also has `plain`, which draws a picture as it is, so slides can name it for screenshots in any brand: leave it out, or define it only as `{ type: 'none' }`.
 
-**`chrome`**: `pageNumber { show, format, corner }` (format contains `{n}`, optionally `{total}`), `footer { show, text, corner }`, `progress { show, edge, thickness }`, `logo { show }`, `skipFirst`.
+**`chrome`** contains `items` (named `logo`, `page` or `text` items) and
+`progress { show, edge, thickness, on? }`. Each item has a `position` in the top or bottom
+band (left, centre or right) and accepts `on` slide roles and `keep`. Page formats contain
+`{n}` and can use `{total}`. Text items can use `{title}` and `{date}`.
 
 **`motion`**: named `easings` (cubic-bezier tuples), named `durations` (milliseconds), `transition { kind, duration, easing }` with kind one of `none fade slide rise push cover wipe zoom` and `duration` and `easing` naming entries of the two records. Write the easings `standard`, `emphasized` and `exit` and the durations `fast`, `base` and `slow`: they are what the kit's entrance, step reveals, chart builds and count-ups read. The records are open, so a brand without them still validates, and the framework derives each missing one (from `standard`, from `base`, or from the transition), but the brand file should state them.
 
@@ -240,9 +243,9 @@ What this means for an import:
 | `typography.scale` | `typography.scale` | `h1` → `headline`, `h2` → `title`, `lede` → `lead`, `eyebrow` → `label`, `stat_label` → `caption`. A step the draft lacks is derived from its neighbour and reported; a size under 20 is raised and reported. `transform: uppercase` → `case: 'upper'`; `numeric` → `features`; `axes` passes through. |
 | `shape.radius`, `.stroke`, `.shadow` | `shape` | Shadows become layer lists. `pill` has no slot. |
 | `shape.margin`, `.grid`, `.spacing` | `spacing` | The spacing scale is defaulted unless the draft gives one. |
-| `logo` | `logo` | Each variant's file is copied to `logos/<variant>.<ext>` when it is inside the draft's folder and really an SVG, PNG or WebP; SVG is sanitised on the way (scripts, event handlers, external references, `foreignObject`, images and filters removed, each removal reported). Aspect is read from the file. A file that is refused is reported and the variant is skipped. With no logo file the brand has no logo and `chrome.logo.show` is false. |
+| `logo` | `logo` | Each variant's file is copied to `logos/<variant>.<ext>` when it is inside the draft's folder and really an SVG, PNG or WebP; SVG is sanitised on the way (scripts, event handlers, external references, `foreignObject`, images and filters removed, each removal reported). Aspect is read from the file. A file that is refused is reported and the variant is skipped. With no logo file the brand has no logo and no logo item is emitted. |
 | `icons`, `imagery` | `icons`, `imagery` | |
-| `chrome` | `chrome` | `hidden_on` containing `title` sets `skipFirst`. |
+| `chrome` | `chrome` | `hidden_on` excludes roles from each item's `on` list. Footer and date placeholders become `footer` and `date` text items. |
 | `motion` | `motion` | |
 | `dataviz` | `charts` | Gridline, axis and label colours are matched to the nearest role and widths to the nearest stroke; number format, big-number colour and table emphasis are mapped. Marks (bar radius, line width) stay in the draft as a record. |
 | `code`, `diagram` | `code`, `diagram` | Only when the draft sets them. The diagram look (`edges`, `groups`, `labels`, `kinds`, `cards`) passes through at the top level, and a surface's card colours under its `diagram.cards`; a card hex that is a palette step becomes a palette reference. Apply expanded diagram fields manually on supported builds. |

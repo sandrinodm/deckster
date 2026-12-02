@@ -2,14 +2,7 @@ import { deckCommand } from '@deckster/engine/command';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  DATA_HINT,
-  DataField,
-  EYEBROW_HINT,
-  EyebrowField,
-} from '#layout-fields.ts';
+import { DATA_HINT, DataField, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 
 /**
  * The longest chart title, in characters: two lines at the smallest fit step in both brands.
@@ -21,6 +14,7 @@ export const CHART_TITLE_MAX_CHARS = 90;
  */
 export const chartLayoutContract = defineLayoutContract({
   name: 'chart',
+  role: 'content',
   description:
     'A title that states the takeaway, then one chart, big number or table filling the space ' +
     'under it: <BarChart>, <LineChart>, <Slope>, <Waterfall>, <BigNumber>, <Table> and the ' +
@@ -34,9 +28,8 @@ export const chartLayoutContract = defineLayoutContract({
   schema: Schema.Struct({
     eyebrow: EyebrowField,
     data: DataField,
-    chrome: chromeField(true),
   }),
-  hints: { eyebrow: EYEBROW_HINT, data: DATA_HINT, chrome: CHROME_HINT },
+  hints: { eyebrow: EYEBROW_HINT, data: DATA_HINT },
   title: { required: true, maxChars: CHART_TITLE_MAX_CHARS },
   slots: {
     body: {

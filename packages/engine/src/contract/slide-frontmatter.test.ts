@@ -63,3 +63,16 @@ describe('SlideFrontmatter transition', () => {
     }
   });
 });
+
+describe('SlideFrontmatter chrome', () => {
+  it('accepts a role and named overrides on the default layout', () => {
+    const chrome = { page: false, classification: 'Draft' };
+    expect(decode({ role: 'cover', chrome })).toEqual({ layout: 'default', role: 'cover', chrome });
+    expect(decode({ chrome: false })).toEqual({ layout: 'default', chrome: false });
+  });
+
+  it('rejects unknown roles and nontext item values', () => {
+    expect(typeof decode({ role: 'appendix' })).toBe('string');
+    expect(typeof decode({ chrome: { classification: 3 } })).toBe('string');
+  });
+});

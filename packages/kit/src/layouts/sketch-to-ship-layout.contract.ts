@@ -36,6 +36,7 @@ const Annotation = Schema.Struct({
  */
 export const sketchToShipLayoutContract = defineLayoutContract({
   name: 'sketch-to-ship',
+  role: 'content',
   description: 'Connect an annotated sketch to the same decisions in a finished design.',
   schema: Schema.Struct({
     ...patternFields,

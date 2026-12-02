@@ -79,8 +79,8 @@ class EmitTest(unittest.TestCase):
                 text = brand_ts.read_text(encoding="utf-8")
                 value_read = _tsdata.read_module(text)
                 self.assertEqual(value_read["label"], value)
-                self.assertEqual(value_read["chrome"]["footer"]["text"], value)
-                self.assertEqual(value_read["chrome"]["pageNumber"]["format"], "{n} " + value)
+                self.assertEqual(value_read["chrome"]["items"]["footer"]["text"], value)
+                self.assertEqual(value_read["chrome"]["items"]["page"]["format"], "{n} " + value)
                 self.assertEqual(value_read["color"]["waivers"][0]["reason"], value)
                 # A family name with nothing usable in it becomes a system font; any other keeps its source.
                 expected = {"kind": "unavailable", "reason": value} if _brand_rules.clean_family_name(value) else {"kind": "system"}

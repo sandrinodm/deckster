@@ -1,13 +1,6 @@
 import { Schema } from 'effect';
 
-import {
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  FocalField,
-  RevealField,
-  textField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, FocalField, RevealField, textField } from '#layout-fields.ts';
 
 /**
  * Common frontmatter for visual patterns with an eyebrow and optional staged reading.
@@ -22,11 +15,6 @@ export const patternFields = {
    * Build the visual a beat at a time when true.
    */
   reveal: RevealField,
-
-  /**
-   * Whether the brand's footer and progress chrome show.
-   */
-  chrome: chromeField(true),
 };
 
 /**

@@ -6,7 +6,7 @@ export { appendSlideId, reorderSlideIds, slideListProblem } from '#decks/slide-l
 export { loadDeck, type LoadedDeck, type LoadedSlide } from '#decks/load-deck.ts';
 export { reorderDeck } from '#decks/reorder-deck.ts';
 export { DeckBuildError, type Problem } from '#errors.ts';
-export { slideHintsFor, slideSchemaFor } from '#layouts/check-contract.ts';
+export { layoutChromeDefault, slideHintsFor, slideSchemaFor } from '#layouts/check-contract.ts';
 export {
   DEFAULT_LAYOUT_CATALOGS,
   loadLayoutCatalog,
@@ -67,3 +67,4 @@ export {
   type SlideMetaReader,
 } from '#slides/slide-meta.ts';
 export { refuseStylesheetCode } from '#deck-css-guard.ts';
+export { chromeNameProblems } from '#slides/check-chrome.ts';

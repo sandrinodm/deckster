@@ -57,9 +57,9 @@ function QuoteLayout({ frontmatter, slots }: LayoutProps<typeof quoteLayoutContr
               <span className="kit-quote-name kit-type-lead">
                 {smartPunctuation(frontmatter.name)}
               </span>
-              {frontmatter.role === undefined ? null : (
+              {frontmatter.personRole === undefined ? null : (
                 <span className="kit-quote-role kit-type-small">
-                  {smartPunctuation(frontmatter.role)}
+                  {smartPunctuation(frontmatter.personRole)}
                 </span>
               )}
             </figcaption>

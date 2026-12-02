@@ -1,14 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  currentProblems,
-  EYEBROW_HINT,
-  EyebrowField,
-  textField,
-} from '#layout-fields.ts';
+import { currentProblems, EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
 
 /**
  * The fewest items an agenda lists.
@@ -69,6 +62,7 @@ export type AgendaItem = typeof AgendaItem.Type;
  */
 export const agendaLayoutContract = defineLayoutContract({
   name: 'agenda',
+  role: 'content',
   description:
     'The parts of the talk as a numbered list of three to seven items, each with an optional ' +
     'line of detail and a time or duration. Show it once after the cover, and again between ' +
@@ -94,7 +88,6 @@ export const agendaLayoutContract = defineLayoutContract({
         ),
       ),
     ),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -107,7 +100,6 @@ export const agendaLayoutContract = defineLayoutContract({
     current:
       'Write the number of the part that starts now, `current: 2` for the second item, on an ' +
       'agenda shown between parts; leave it out on the first agenda.',
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => currentProblems(frontmatter, frontmatter.items, 'item'),
   title: { required: true, maxChars: AGENDA_TITLE_MAX_CHARS },

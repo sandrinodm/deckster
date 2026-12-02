@@ -2,8 +2,6 @@ import { defineLayoutContract, type FieldProblem } from '@deckster/engine/layout
 import { Effect, Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   IconNameField,
@@ -132,6 +130,7 @@ export function quadrantsProblems(quadrants: readonly QuadrantEntry[]): FieldPro
  */
 export const quadrantsLayoutContract = defineLayoutContract({
   name: 'quadrants',
+  role: 'content',
   description:
     'Four named lists in a full-height, ruled two-by-two grid, from `quadrants:` ' +
     'in reading order: top left, ' +
@@ -158,7 +157,6 @@ export const quadrantsLayoutContract = defineLayoutContract({
       Schema.withDecodingDefaultKey(Effect.succeed({ ...DEFAULT_QUADRANTS_LABELS })),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -175,7 +173,6 @@ export const quadrantsLayoutContract = defineLayoutContract({
       'never drawn. An omitted key keeps its English default. For example, ' +
       '`labels: { highlight: Priorität }`.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   checks: (frontmatter) => quadrantsProblems(frontmatter.quadrants),
   title: { required: true, maxChars: QUADRANTS_TITLE_MAX_CHARS },

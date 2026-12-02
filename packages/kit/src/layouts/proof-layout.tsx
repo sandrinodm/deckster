@@ -169,9 +169,9 @@ function ProofLayout({ frontmatter, slots }: LayoutProps<typeof proofLayoutContr
                 <span className="kit-proof-name kit-type-lead">
                   {smartPunctuation(frontmatter.name)}
                 </span>
-                {frontmatter.role === undefined ? null : (
+                {frontmatter.personRole === undefined ? null : (
                   <span className="kit-proof-role kit-type-small">
-                    {smartPunctuation(frontmatter.role)}
+                    {smartPunctuation(frontmatter.personRole)}
                   </span>
                 )}
               </span>

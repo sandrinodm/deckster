@@ -4,8 +4,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   EYEBROW_HINT,
   EyebrowField,
   FOCAL_HINT,
@@ -164,6 +162,7 @@ export function bentoProblems(tiles: readonly BentoTile[]): FieldProblem[] {
  */
 export const bentoLayoutContract = defineLayoutContract({
   name: 'bento',
+  role: 'content',
   description:
     'Three to five facets of one subject on tiles of unequal weight, with the title in the ' +
     'top-left cell of the grid rather than above it. The first tile is the lead: it takes the ' +
@@ -181,7 +180,6 @@ export const bentoLayoutContract = defineLayoutContract({
       Schema.isMaxLength(MAX_TILES, { message: `Expected at most ${MAX_TILES} tiles` }),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -197,7 +195,6 @@ export const bentoLayoutContract = defineLayoutContract({
       `characters) and optionally \`focal\` and \`treatment\` (\`plain\` draws a screenshot ` +
       `as it is). ${FOCAL_HINT}`,
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: BENTO_TITLE_MAX_CHARS },
   slots: {

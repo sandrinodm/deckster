@@ -1,7 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
-import { CHROME_HINT, chromeField, EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, textField } from '#layout-fields.ts';
 
 /**
  * The longest term, in characters, set in the display style above its definition.
@@ -53,6 +53,7 @@ export const DEFINITION_FOOTNOTE_MAX_WORDS = 16;
  */
 export const definitionLayoutContract = defineLayoutContract({
   name: 'definition',
+  role: 'content',
   description:
     'One term defined, dictionary style, under a title that states the point. The term is set ' +
     'in the display style, an optional pronunciation and part of speech or category share a ' +
@@ -76,7 +77,6 @@ export const definitionLayoutContract = defineLayoutContract({
         Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_EXAMPLE_LABEL)),
       ),
     }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({ example: DEFAULT_EXAMPLE_LABEL }))),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -95,7 +95,6 @@ export const definitionLayoutContract = defineLayoutContract({
     labels:
       `Write \`labels.example\` above the example, up to ${DEFINITION_EXAMPLE_LABEL_MAX_CHARS} characters; ` +
       'it defaults to "Example". Translate it to match the deck’s language.',
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: DEFINITION_TITLE_MAX_CHARS },
   slots: {

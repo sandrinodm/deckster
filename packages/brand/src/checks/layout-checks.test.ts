@@ -4,13 +4,14 @@ import { Result } from 'effect';
 import type { BrandLayoutSpec } from '#schema/layout-schema.ts';
 
 import { checkBoxBounds, checkLayouts, type LayoutNames } from '#checks/layout-checks.ts';
-import { TEST_LAYOUTS } from '#test-brand.fixture.ts';
+import { TEST_BRAND, TEST_LAYOUTS } from '#test-brand.fixture.ts';
 import { decodeLayouts } from '#validate/decode-layouts.ts';
 
 /**
  * The names the fixture layouts refer to.
  */
 const NAMES: LayoutNames = {
+  chromeItems: TEST_BRAND.chrome.items,
   surfaces: ['default', 'inverse', 'accent', 'gradient'],
   treatments: ['plain', 'duotone'],
   gradients: ['aurora'],

@@ -19,6 +19,11 @@ Keep briefs, outlines, critique notes and other working material in a temporary 
 
 Ask only for missing information that changes the result. Honor an explicit request to review the outline before building; otherwise, an instruction to build the deck authorizes proceeding through the whole workflow. Existing user authorization takes precedence over a suggested review pause.
 
+For a recurring classification or footer, use the deck's `chrome` settings. Inspect the active
+brand's names with `deckster brand <name> --json` and use the slide's `role` or a named
+`chrome` override where the audience or wording changes. See the [page chrome reference](references/framework.md#page-chrome).
+
+
 ## What to read when
 
 For the outline, read the matching format and the [layout chooser](references/slide-craft.md#3-choosing-the-evidence). Read [Framework](references/framework.md) before scaffolding and [Slide craft](references/slide-craft.md) before writing slides. Use these references when the deck calls for them.

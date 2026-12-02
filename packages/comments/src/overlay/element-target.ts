@@ -27,7 +27,7 @@ const CHROME_ROOT_SELECTOR = `${MAIN_CANVAS_SELECTOR} > :not(.deck-slide)`;
 /**
  * The elements of the chrome worth commenting on: images, icons, and text.
  */
-const CHROME_ITEM_SELECTOR = 'img, svg, span, p, a, div';
+const CHROME_ITEM_SELECTOR = '[data-chrome-item], img, svg, span, p, a, div';
 
 /**
  * The longest element text an anchor keeps, in characters.

@@ -1,6 +1,7 @@
-import type { BrandTokens, SpacingTokens } from '@deckster/brand';
+import type { SpacingTokens } from '@deckster/brand';
 import type { PlacedZone } from '@deckster/engine/manifest';
 
+import { filledMediaBoxes, planChrome, positionsCoveredByBox } from '@deckster/kit/chrome-plan';
 import {
   nearestPlaceSuggestion,
   PLACED_MAX_COUNT,
@@ -10,15 +11,14 @@ import {
   PLACED_ZONES,
   zoneRect,
 } from '@deckster/kit/place-resolve';
+import { layoutChromeDefault } from '@deckster/vite-plugin';
 
 import type {
   Box,
-  BrandContext,
-  DeckContext,
   ElementSnapshot,
   RuleViolation,
-  SlideContext,
   SlideRule,
+  SlideRuleInput,
   StepSnapshot,
 } from '#lint/types.ts';
 
@@ -54,12 +54,6 @@ const PLACED_SPEC_ATTRIBUTE = 'placed-spec';
 const PLACED_NAME_ATTRIBUTE = 'placed-name';
 
 /**
- * Horizontal reach from each slide edge that corner chrome occupies inside the top or bottom margin
- * band, in canvas pixels, matching `@deckster/kit`'s `planChrome`.
- */
-const CHROME_CORNER_WIDTH_PX = 560;
-
-/**
  * Multiplier turning a ratio into a whole percentage for messages.
  */
 const PERCENT = 100;
@@ -68,11 +62,6 @@ const PERCENT = 100;
  * Pattern splitting text into whitespace-separated words.
  */
 const WHITESPACE_PATTERN = /\s+/u;
-
-/**
- * A slide corner that can hold brand chrome.
- */
-type ChromeCorner = BrandTokens['chrome']['pageNumber']['corner'];
 
 /**
  * How far a box extends past each edge of a boundary, in canvas pixels; negative when inside.
@@ -274,30 +263,41 @@ export const placedChromeRule: SlideRule = {
   /**
    * The sentence `deckster lint --help` lists for the rule.
    */
-  description: 'A placed element overlaps slide chrome or forces corner chrome to move or hide.',
+  description: 'A placed element overlaps slide chrome or forces it to move or hide.',
 
   /**
    * Reports placed elements that directly overlap measured `.kit-chrome` items or cover a corner
    * configured with active brand chrome.
    */
-  check: ({ snapshot, slide, deck, brand }) => {
+  check: (input) => {
+    const { snapshot, brand } = input;
     const placed = placedElements(snapshot);
     if (placed.length === 0) {
       return [];
     }
 
     const measuredChrome = snapshot.chrome ?? [];
-    const activeCorners = configuredChromeCorners(brand, slide, deck);
+    const plan = chromeBeforePlacement(input);
     const violations: RuleViolation[] = [];
     for (const item of placed) {
-      const hit = measuredChrome.find((chromeItem) => {
-        const overlap = overlapOf(item.rect, chromeItem.box);
-        return overlap.width > OVERFLOW_TOLERANCE_PX && overlap.height > OVERFLOW_TOLERANCE_PX;
-      });
+      const { boxedPage, pageBox } = plan;
+      if (boxedPage !== undefined && pageBox !== undefined) {
+        const [x, y, width, height] = pageBox;
+        if (overlapsChrome(item.rect, { x, y, width, height })) {
+          violations.push({
+            message:
+              `${describePlaced(item)} covers the ${boxedPage.name} chrome box, causing it to ` +
+              'move or hide.',
+            fix: 'Move the placed element or adjust the page box in layouts.ts.',
+            selector: item.selector,
+          });
+        }
+      }
+
+      const hit = measuredChrome.find((chromeItem) => overlapsChrome(item.rect, chromeItem.box));
       if (hit !== undefined) {
         violations.push({
-          message:
-            `${describePlaced(item)} overlaps slide chrome ` + `(${hit.kind} in ${hit.corner}).`,
+          message: `${describePlaced(item)} overlaps slide chrome (${hit.name} in ${hit.position}).`,
           fix:
             'Move the placed element out of the chrome corner, or hide chrome on this slide ' +
             'with `chrome: false` in frontmatter.',
@@ -306,20 +306,18 @@ export const placedChromeRule: SlideRule = {
         continue;
       }
 
-      if (activeCorners.size === 0) {
-        continue;
-      }
-
-      const coveredCorner = cornersCoveredByBox(
-        item.rect,
+      const { x, y, width, height } = item.rect;
+      const tolerance = OVERFLOW_TOLERANCE_PX;
+      const covered = positionsCoveredByBox(
+        [x + tolerance, y + tolerance, width - tolerance * 2, height - tolerance * 2],
         brand.tokens.spacing.margin,
-        snapshot.canvas,
-      ).find((corner) => activeCorners.has(corner));
-      if (coveredCorner !== undefined) {
-        const items = activeCorners.get(coveredCorner) ?? [];
+      );
+      const position = covered.find((candidate) => plan.positions[candidate].length > 0);
+      if (position !== undefined) {
+        const items = plan.positions[position].map(({ name }) => name);
         violations.push({
           message:
-            `${describePlaced(item)} sits in the ${coveredCorner} chrome corner, causing the ` +
+            `${describePlaced(item)} sits in the ${position} chrome position, causing the ` +
             `slide's ${items.join(' and ')} to move or hide.`,
           fix:
             'Move the placed element to an open corner or inside the safe zone, or hide chrome ' +
@@ -332,6 +330,14 @@ export const placedChromeRule: SlideRule = {
     return violations;
   },
 };
+
+/**
+ * Checks measured chrome overlap in canvas pixels, allowing for capture rounding.
+ */
+function overlapsChrome(item: Box, chrome: Box): boolean {
+  const overlap = overlapOf(item, chrome);
+  return overlap.width > OVERFLOW_TOLERANCE_PX && overlap.height > OVERFLOW_TOLERANCE_PX;
+}
 
 /**
  * Too many placed elements on a single slide: more than {@link PLACED_MAX_COUNT} indicates the
@@ -742,105 +748,34 @@ function formatOverhang(sides: EdgeOverhang, edges: readonly (keyof EdgeOverhang
 }
 
 /**
- * Corners whose chrome band a placed box overlaps, mirroring `cornersCoveredByPlaced` in
- * `@deckster/kit` with sub-pixel tolerance so boxes flush with the safe area do not
- * false-positive.
- *
- * @param rect - The placed element's bounding box.
- * @param margin - Brand slide margins in canvas pixels.
- * @param canvas - Canvas dimensions in canvas pixels.
+ * Plans the slide without placed elements to identify the items those elements displaced.
  */
-function cornersCoveredByBox(
-  rect: Box,
-  margin: SpacingTokens['margin'],
-  canvas: { width: number; height: number },
-): ChromeCorner[] {
-  const inTop = rect.y < margin.y - OVERFLOW_TOLERANCE_PX && rect.y + rect.height > 0;
-  const inBottom =
-    rect.y + rect.height > canvas.height - margin.y + OVERFLOW_TOLERANCE_PX &&
-    rect.y < canvas.height;
-  const inLeft = rect.x < CHROME_CORNER_WIDTH_PX && rect.x + rect.width > 0;
-  const inRight =
-    rect.x + rect.width > canvas.width - CHROME_CORNER_WIDTH_PX && rect.x < canvas.width;
-  const corners: ChromeCorner[] = [];
-  if (inTop && inLeft) {
-    corners.push('top-left');
-  }
-
-  if (inTop && inRight) {
-    corners.push('top-right');
-  }
-
-  if (inBottom && inLeft) {
-    corners.push('bottom-left');
-  }
-
-  if (inBottom && inRight) {
-    corners.push('bottom-right');
-  }
-
-  return corners;
-}
-
-/**
- * Maps each corner that holds active brand chrome on this slide to the human-readable names of the
- * chrome items configured there. Empty when chrome is hidden on this slide.
- *
- * @param brand - The brand resolved for the slide's surface.
- * @param slide - The slide context.
- * @param deck - The deck context, used to detect the first shown slide for `skipFirst`.
- */
-function configuredChromeCorners(
-  brand: BrandContext,
-  slide: SlideContext,
-  deck: DeckContext,
-): Map<ChromeCorner, string[]> {
-  const corners = new Map<ChromeCorner, string[]>();
-  if (slide.frontmatter['chrome'] === false) {
-    return corners;
-  }
-
-  const { chrome, logo, layouts } = brand.tokens;
-  const firstShown = deck.slides.find((candidate) => !candidate.hidden)?.index;
-  if (chrome.skipFirst && firstShown === slide.index) {
-    return corners;
-  }
-
-  const ownChrome = layouts.find((layout) => layout.name === slide.layout)?.chrome;
-
-  /**
-   * Records one chrome item name in a corner.
-   *
-   * @param corner - The corner holding the item.
-   * @param label - Human-readable item name.
-   */
-  const add = (corner: ChromeCorner, label: string): void => {
-    const existing = corners.get(corner);
-    if (existing === undefined) {
-      corners.set(corner, [label]);
-    } else {
-      existing.push(label);
-    }
-  };
-
-  const hasLogoVariant = logo.variants[brand.surface.logo] !== undefined;
-  if (chrome.logo.show && hasLogoVariant && ownChrome?.logo !== false) {
-    add(logo.placement.corner, 'logo');
-  }
-
-  if (chrome.footer.show && chrome.footer.text !== '' && ownChrome?.footer !== false) {
-    add(chrome.footer.corner, 'footer');
-  }
-
-  const hasCustomPageBox = Array.isArray(ownChrome?.pageNumber);
-  if (
-    chrome.pageNumber.show &&
-    !slide.hidden &&
-    ownChrome?.pageNumber !== false &&
-    !hasCustomPageBox
-  ) {
-    add(chrome.pageNumber.corner, 'page number');
-  }
-
-  return corners;
+function chromeBeforePlacement({
+  brand,
+  slide,
+  deck,
+  snapshot,
+  layout,
+}: SlideRuleInput): ReturnType<typeof planChrome> {
+  const { chrome, logo, layouts, spacing } = brand.tokens;
+  const own = layouts.find((candidate) => candidate.name === slide.layout);
+  return planChrome({
+    chrome,
+    deckChrome: deck.chrome,
+    title: deck.title,
+    date: deck.date,
+    role: layout?.role ?? own?.role,
+    defaultChrome: layout === undefined ? undefined : layoutChromeDefault(layout),
+    index: slide.index,
+    hidden: deck.slides.map((candidate) => candidate.hidden),
+    frontmatter: slide.frontmatter,
+    bleed: snapshot.chromeDiagnostics?.bleed ?? [],
+    layoutChrome: own?.chrome,
+    mediaBoxes: filledMediaBoxes(
+      own?.regions ?? [],
+      snapshot.slots.map(({ name }) => name),
+    ),
+    margin: spacing.margin,
+    logoAvailable: logo.variants[brand.surface.logo] !== undefined,
+  });
 }

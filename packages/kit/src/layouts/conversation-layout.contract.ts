@@ -2,8 +2,6 @@ import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
 import {
-  CHROME_HINT,
-  chromeField,
   CONTEXT_MAX_WORDS,
   EYEBROW_HINT,
   EyebrowField,
@@ -67,6 +65,7 @@ export type ConversationMessageEntry = typeof ConversationMessage.Type;
  */
 export const conversationLayoutContract = defineLayoutContract({
   name: 'conversation',
+  role: 'content',
   description:
     'A chat transcript of two to four messages under a title that states what the exchange ' +
     'demonstrates. Write each turn in `messages:` with `name`, `side` (left or right) ' +
@@ -90,7 +89,6 @@ export const conversationLayoutContract = defineLayoutContract({
       Schema.isMaxLength(MAX_MESSAGES, { message: `Expected at most ${MAX_MESSAGES} messages` }),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -102,7 +100,6 @@ export const conversationLayoutContract = defineLayoutContract({
       `${MESSAGE_ROLE_MAX_CHARS} characters), such as Customer or Assistant; shown on each ` +
       `speaker’s first message. Split longer exchanges across slides.`,
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: CONVERSATION_TITLE_MAX_CHARS },
   slots: {

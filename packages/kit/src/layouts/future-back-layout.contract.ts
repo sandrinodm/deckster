@@ -59,6 +59,7 @@ const Capability = Schema.Struct({
  */
 export const futureBackLayoutContract = defineLayoutContract({
   name: 'future-back',
+  role: 'content',
   description:
     'Start at a pictured desired future and trace backward to the capabilities and a near-term bet.',
   schema: Schema.Struct({

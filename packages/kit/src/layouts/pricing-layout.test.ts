@@ -63,7 +63,7 @@ describe('the pricing layout contract', () => {
 
   it('badges the recommended plan "Recommended" unless the slide names its own badge', () => {
     const plans = [PLAN, { ...PLAN, recommended: true }];
-    expect(decode({ plans })).toMatchObject({ badge: 'Recommended', reveal: false, chrome: true });
+    expect(decode({ plans })).toMatchObject({ badge: 'Recommended', reveal: false });
     expect(decode({ plans, badge: 'Most merchants' })).toMatchObject({ badge: 'Most merchants' });
   });
 

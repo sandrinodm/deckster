@@ -1,14 +1,7 @@
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Schema } from 'effect';
 
-import {
-  AlignField,
-  alignHint,
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-} from '#layout-fields.ts';
+import { AlignField, alignHint, EYEBROW_HINT, EyebrowField } from '#layout-fields.ts';
 
 /**
  * How a statement marks the words the author emphasises (`*front door*` or `**front door**`):
@@ -51,6 +44,7 @@ const GIANT_VARIANT = '`size: giant`; leave `size` out for a longer statement';
  */
 export const statementLayoutContract = defineLayoutContract({
   name: 'statement',
+  role: 'content',
   description:
     'One sentence set large, on its own: the claim the talk turns on, or a quote. Up to three ' +
     'lines are set in the display style; a longer statement is set at quote size, in four lines ' +
@@ -68,7 +62,6 @@ export const statementLayoutContract = defineLayoutContract({
     emphasis: Schema.optionalKey(Schema.Literals(STATEMENT_EMPHASES)),
     align: AlignField,
     size: Schema.optionalKey(Schema.Literals(STATEMENT_SIZES)),
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -79,7 +72,6 @@ export const statementLayoutContract = defineLayoutContract({
     size:
       `Write \`size: giant\` to set a statement of up to ${GIANT_STATEMENT_MAX_WORDS} words ` +
       'across most of the slide, or leave it out.',
-    chrome: CHROME_HINT,
   },
   slots: {
     body: {

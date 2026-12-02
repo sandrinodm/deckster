@@ -3,15 +3,7 @@ import type { FieldProblem } from '@deckster/engine/layout';
 import { defineLayoutContract } from '@deckster/engine/layout';
 import { Effect, Schema } from 'effect';
 
-import {
-  CHROME_HINT,
-  chromeField,
-  EYEBROW_HINT,
-  EyebrowField,
-  REVEAL_HINT,
-  RevealField,
-  textField,
-} from '#layout-fields.ts';
+import { EYEBROW_HINT, EyebrowField, REVEAL_HINT, RevealField, textField } from '#layout-fields.ts';
 
 /**
  * The most callouts a screen takes; more points on one picture is a tour, which is several slides.
@@ -144,6 +136,7 @@ export function screenProblems(frontmatter: {
  */
 export const screenLayoutContract = defineLayoutContract({
   name: 'screen',
+  role: 'content',
   description:
     'One product screen as large as the slide allows, shown whole (never cropped) under the ' +
     'title, in a frame the kit draws from the brand: a browser window (the default, with an ' +
@@ -170,7 +163,6 @@ export const screenLayoutContract = defineLayoutContract({
       ),
     ),
     reveal: RevealField,
-    chrome: chromeField(true),
   }),
   hints: {
     eyebrow: EYEBROW_HINT,
@@ -193,7 +185,6 @@ export const screenLayoutContract = defineLayoutContract({
       'it names (the right end of a button, the corner of a card), since the marker covers ' +
       'what is under it.',
     reveal: REVEAL_HINT,
-    chrome: CHROME_HINT,
   },
   title: { required: true, maxChars: SCREEN_TITLE_MAX_CHARS },
   slots: {

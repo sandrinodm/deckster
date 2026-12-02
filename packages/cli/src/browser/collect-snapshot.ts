@@ -1,5 +1,6 @@
 import type {
   Box,
+  ChromeDiagnostics,
   ChromeItemSnapshot,
   EffectiveBackground,
   ElementSnapshot,
@@ -38,6 +39,11 @@ export type CollectedPage = {
    * in synthetic snapshots that omit chrome.
    */
   readonly chrome?: readonly ChromeItemSnapshot[];
+
+  /**
+   * Required-item diagnostics and the layout's media bleed.
+   */
+  readonly chromeDiagnostics?: ChromeDiagnostics;
 
   /**
    * The error the active slide shows in place of its content, or `null`.
@@ -920,89 +926,110 @@ export function collectElements(): CollectedPage {
   };
   const slots = Array.from(slide.querySelectorAll('.deck-slot[data-slot]')).map(measureSlot);
 
+  const chromeRoot = canvasElement.querySelector<HTMLElement>('.kit-chrome');
+
   /**
-   * Measures visible chrome items drawn over the canvas: corner logos, footer text and page numbers
-   * inside the active `.kit-chrome-layer` (or `.kit-chrome` when no layer is present).
+   * Measures the named items on the active layer and the bounds of their bands.
    */
   const collectChrome = (): ChromeItemSnapshot[] => {
-    const items: ChromeItemSnapshot[] = [];
-    const chromeRoot = canvasElement.querySelector<HTMLElement>('.kit-chrome');
-    if (chromeRoot === null || chromeRoot.getAttribute('data-visible') === 'false') {
-      return items;
+    if (chromeRoot === null || chromeRoot.dataset['visible'] === 'false') {
+      return [];
     }
 
     const rootStyle = getComputedStyle(chromeRoot);
     if (rootStyle.display === 'none' || rootStyle.visibility === 'hidden') {
-      return items;
+      return [];
     }
 
-    const layer =
-      chromeRoot.querySelector<HTMLElement>('.kit-chrome-layer[data-leaving="false"]') ??
-      chromeRoot;
-    for (const cornerElement of Array.from(
-      layer.querySelectorAll<HTMLElement>('.kit-chrome-corner[data-corner]'),
-    )) {
-      const corner = cornerElement.getAttribute('data-corner') ?? '';
-      const children = Array.from(cornerElement.children);
-      if (children.length === 0) {
-        const cornerRect = cornerElement.getBoundingClientRect();
-        if (cornerRect.width > 0 && cornerRect.height > 0) {
-          items.push({ corner, kind: 'text', box: toBox(cornerRect) });
+    const margin = Number.parseFloat(rootStyle.getPropertyValue('--brand-margin-x')) || 0;
+    const layer = chromeRoot.querySelector('.kit-chrome-layer[data-leaving="false"]') ?? chromeRoot;
+    return Array.from(layer.querySelectorAll<HTMLElement>('[data-chrome-item]')).flatMap(
+      (item): ChromeItemSnapshot[] => {
+        const { chromeItem: name, chromeKind: kind } = item.dataset;
+        if (name === undefined || (kind !== 'logo' && kind !== 'page' && kind !== 'text')) {
+          return [];
         }
 
-        continue;
-      }
-
-      for (const child of children) {
-        const childStyle = getComputedStyle(child);
-        if (childStyle.display === 'none' || childStyle.visibility === 'hidden') {
-          continue;
+        const style = getComputedStyle(item);
+        const rect = item.getBoundingClientRect();
+        if (
+          style.display === 'none' ||
+          style.visibility === 'hidden' ||
+          rect.width <= 0 ||
+          rect.height <= 0
+        ) {
+          return [];
         }
 
-        const childRect = child.getBoundingClientRect();
-        if (childRect.width <= 0 || childRect.height <= 0) {
-          continue;
+        const group = item.closest('.kit-chrome-position');
+        const position = group?.getAttribute('data-position');
+        const box = toBox(rect);
+        if (
+          position === 'top' ||
+          position === 'bottom' ||
+          position === 'top-left' ||
+          position === 'top-right' ||
+          position === 'bottom-left' ||
+          position === 'bottom-right'
+        ) {
+          const band = toBox(group?.getBoundingClientRect() ?? rect);
+          return [
+            {
+              name,
+              kind,
+              position,
+              box,
+              band: { ...band, x: margin, width: canvas.width - 2 * margin },
+            },
+          ];
         }
 
-        const kind = child.classList.contains('kit-chrome-logo') ? 'logo' : 'text';
-        items.push({ corner, kind, box: toBox(childRect) });
-      }
-    }
-
-    for (const pageBox of Array.from(layer.querySelectorAll<HTMLElement>('.kit-chrome-page-box'))) {
-      const pageStyle = getComputedStyle(pageBox);
-      if (pageStyle.display === 'none' || pageStyle.visibility === 'hidden') {
-        continue;
-      }
-
-      const pageRect = pageBox.getBoundingClientRect();
-      if (pageRect.width <= 0 || pageRect.height <= 0) {
-        continue;
-      }
-
-      items.push({ corner: 'page', kind: 'page', box: toBox(pageRect) });
-    }
-
-    return items;
+        const text = document.createRange();
+        text.selectNodeContents(item);
+        return [
+          { name, kind, position: 'box', box: toBox(text.getBoundingClientRect()), band: box },
+        ];
+      },
+    );
   };
+
+  /**
+   * Reads a space-separated list of names emitted by the planner.
+   */
+  const chromeNames = (key: string): string[] =>
+    (chromeRoot?.dataset[key] ?? '').split(' ').filter(Boolean);
   const chrome = collectChrome();
+  const chromeDiagnostics = {
+    hidden: chromeNames('chromeHiddenKeep'),
+    removed: chromeNames('chromeRemovedKeep'),
+    bleed: chromeNames('chromeBleed').filter(
+      (side) =>
+        side === 'top' ||
+        side === 'bottom' ||
+        side === 'left' ||
+        side === 'right' ||
+        side === 'center',
+    ),
+  } satisfies ChromeDiagnostics;
 
   const problem = slide.querySelector(errorSelector);
+  const measurements = { canvas, surface, elements, slots, chrome, chromeDiagnostics };
+  if (problem === null) {
+    return { ...measurements, renderError: null };
+  }
+
   const failedLayout =
-    problem?.getAttribute('data-deck-problem') === 'layout-load-failed'
+    problem.getAttribute('data-deck-problem') === 'layout-load-failed'
       ? problem.getAttribute('data-deck-problem-layout')
       : null;
-  const renderError =
-    problem === null
-      ? null
-      : {
-          file: problem.querySelector('.deck-problem-file')?.textContent ?? '',
-          message: (
-            problem.querySelector('.deck-problem-message')?.textContent ??
-            problem.textContent ??
-            ''
-          ).trim(),
-          ...(failedLayout === null ? {} : { failedLayout }),
-        };
-  return { canvas, surface, elements, slots, chrome, renderError };
+  const renderError = {
+    file: problem.querySelector('.deck-problem-file')?.textContent ?? '',
+    message: (
+      problem.querySelector('.deck-problem-message')?.textContent ??
+      problem.textContent ??
+      ''
+    ).trim(),
+    ...(failedLayout === null ? {} : { failedLayout }),
+  };
+  return { ...measurements, renderError };
 }

@@ -35,7 +35,6 @@ describe('the dashboard layout', () => {
     expect(decode({ panels, data: { drops: [{ month: 'Oct', value: 182 }] } })).toMatchObject({
       panels,
       reveal: false,
-      chrome: true,
     });
     expect(() => decode({ panels: panels.slice(0, 1) })).toThrow('at least 2 panels');
     expect(() => decode({ panels: [...panels, ...panels, panels[0]] })).toThrow('at most 4 panels');

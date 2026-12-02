@@ -66,3 +66,9 @@ export type { DeckApi } from '#runtime/deck-api.ts';
 export { readStaticMode, useStatic } from '#static/static-mode.ts';
 export { useSlide, type SlideInfo, type SlideState } from '#steps/slide-context.ts';
 export { Step, useStep, useStepAt, type StepProps, type StepState } from '#steps/step.tsx';
+export {
+  SLIDE_ROLES,
+  type DeckChromeConfig,
+  type RoleTextMap,
+  type SlideRole,
+} from '#contract/chrome-config.ts';

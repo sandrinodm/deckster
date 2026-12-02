@@ -7,6 +7,7 @@ import { NodeServices } from '@effect/platform-node';
 import { expect, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 import path from 'node:path';
+import { chromium } from 'playwright';
 
 import type { ScenePlan } from '#plan/plan-scene.ts';
 import type { PptxSlideInput } from '#pptx/deck-input.ts';
@@ -14,6 +15,7 @@ import type { ImageNode, ScenePaint } from '#scene/scene.ts';
 
 import { buildPptx } from '#pptx/build-pptx.ts';
 import {
+  chromeTextNode,
   deckInput,
   logoNode,
   pageNode,
@@ -22,12 +24,27 @@ import {
   slideInput,
   titleNode,
 } from '#pptx/deck.fixture.ts';
+import { collectScene } from '#scene/collect-scene.ts';
+import { finishScene } from '#scene/finish-scene.ts';
 import { boxNode, line, paragraph, run, textNode } from '#scene/scene.fixture.ts';
 
 /**
  * The framework's workspace, with the shipped brands.
  */
 const WORKSPACE_ROOT = path.resolve(import.meta.dirname, '../../../..');
+
+/**
+ * The page format as laid out by Chrome, with the original page also appearing in literal text. The
+ * total comes first to exercise formats in either order.
+ */
+const TAGGED_PAGE_HTML = `
+  <div class="deck-canvas" style="position:relative;width:1920px;height:1080px">
+    <section data-slide-active="true" data-surface="default"></section>
+    <span data-chrome-item="page" data-chrome-kind="page" data-chrome-page-format
+          style="position:absolute;display:block;align-content:center;text-align:center;
+                 width:400px;height:72px;white-space:nowrap;font:20px Arial">Q4 2026 · Phase 4 of <span
+        data-chrome-token="page-total">5</span> / <span data-chrome-token="page-number">4</span></span>
+  </div>`;
 
 /**
  * A brand layout with art, a title, a body and a photo box, as the brand brings it.
@@ -68,7 +85,7 @@ const PHOTO_CONTRACT = {
  * @param overrides - Fields that differ.
  */
 function imageOf(id: number, src: string, overrides: Partial<ImageNode>): ImageNode {
-  return { ...logoNode(id), selector: `img:nth-of-type(${id})`, src, ...overrides };
+  return { ...logoNode(id, false), selector: `img:nth-of-type(${id})`, src, ...overrides };
 }
 
 /**
@@ -170,7 +187,54 @@ function slideNumberField(xml: string): string | null {
   return SLIDE_NUMBER_FIELD.exec(xml)?.[1] ?? null;
 }
 
+/**
+ * The text written to a slide XML part, concatenating adjacent runs.
+ */
+function slideText(xml: string): string {
+  const drawingText = /<a:t>([^<]*)<\/a:t>/gu;
+  return [...xml.matchAll(drawingText)].map((match) => match[1]).join('');
+}
+
 layer(NodeServices.layer)('buildPptx', (it) => {
+  it.effect(
+    'inherits classification in role-specific layouts and writes numeric footers as ftr',
+    () =>
+      Effect.gen(function* () {
+        const brand = yield* loadBrand(WORKSPACE_ROOT, 'nocturne');
+        const slides = [
+          slideInput(0, [chromeTextNode(2, 'classification', 'Board only')], { role: 'cover' }),
+          slideInput(1, [
+            chromeTextNode(2, 'classification', 'Confidential'),
+            chromeTextNode(3, 'footer', 'Q4 2026'),
+          ]),
+          slideInput(2, [
+            chromeTextNode(2, 'classification', 'Confidential'),
+            chromeTextNode(3, 'footer', 'Q4 2026'),
+          ]),
+          slideInput(3, [
+            chromeTextNode(2, 'classification', 'Draft'),
+            chromeTextNode(3, 'footer', 'Page 4 of the report'),
+          ]),
+        ];
+        const built = yield* buildPptx(deckInput(brand.tokens, slides));
+        const parts = partsOf(built.bytes);
+        const layouts = Object.entries(parts).filter(([name]) =>
+          /^ppt\/slideLayouts\/slideLayout\d+\.xml$/u.test(name),
+        );
+        expect(
+          layouts.some(
+            ([, xml]) => xml.includes('Board only') && xml.includes('name="classification"'),
+          ),
+        ).toBe(true);
+        expect(parts['ppt/slides/slide1.xml']).not.toContain('Board only');
+        expect(parts['ppt/slides/slide2.xml']).not.toContain('Confidential');
+        expect(parts['ppt/slides/slide2.xml']).toContain('type="ftr"');
+        expect(parts['ppt/slides/slide4.xml']).toContain('Page 4 of the report');
+        expect(parts['ppt/slides/slide4.xml']).toContain('Draft');
+        expect(parts['ppt/slides/slide4.xml']).not.toContain('type="sldNum"');
+      }),
+  );
+
   it.effect('writes and fills both body placeholders of a brand two-content layout', () =>
     Effect.gen(function* () {
       const brand = yield* loadBrand(WORKSPACE_ROOT, 'fieldnote');
@@ -307,6 +371,99 @@ layer(NodeServices.layer)('buildPptx', (it) => {
         const presentation = parts['ppt/presentation.xml'] ?? '';
         expect(presentation).toContain('<a:defRPr lang="en-GB" kern="0"/>');
         expect(presentation).not.toContain('embeddedFontLst');
+      }),
+  );
+
+  it.effect('renumbers a flat scene fixture without taking the number from a quarter label', () =>
+    Effect.gen(function* () {
+      const { tokens } = yield* loadBrand(WORKSPACE_ROOT, 'default');
+      const slide = slideInput(3, [pageNode(1, 'Q4 2026 · 4 / 5')]);
+      const input = deckInput(tokens, [slide], { slideIds: ['a', 'b', 'c', 'd', 'e'] });
+      const xml = partsOf((yield* buildPptx(input)).bytes)['ppt/slides/slide1.xml'] ?? '';
+      expect(slideNumberField(xml)).toBe('1');
+      expect(slideText(xml)).toBe('Q4 2026 · 1 / 1');
+    }),
+  );
+
+  it.effect('treats untagged runs as literal text when the page already has numeric markers', () =>
+    Effect.gen(function* () {
+      const { tokens } = yield* loadBrand(WORKSPACE_ROOT, 'default');
+      const runs = [
+        run('Phase 4 · '),
+        run('4', { chromeToken: 'page-number' }),
+        run(' / '),
+        run('5', { chromeToken: 'page-total' }),
+      ];
+      const text = runs.map((part) => part.text).join('');
+      const page = {
+        ...pageNode(1, text),
+        paragraphs: [paragraph([line(text, 1010, { runs })])],
+      };
+      const input = deckInput(tokens, [slideInput(3, [page])], {
+        slideIds: ['a', 'b', 'c', 'd', 'e'],
+      });
+      const xml = partsOf((yield* buildPptx(input)).bytes)['ppt/slides/slide1.xml'] ?? '';
+      expect(slideText(xml)).toBe('Phase 4 · 1 / 1');
+    }),
+  );
+
+  it.effect('exports page tokens from a Chromium capture without changing literal numbers', () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const browser = yield* Effect.acquireRelease(
+          Effect.promise(() => chromium.launch()),
+          (running) => Effect.promise(() => running.close()),
+        );
+        const collected = yield* Effect.promise(async () => {
+          const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+          await page.setContent(TAGGED_PAGE_HTML);
+          return page.evaluate(collectScene, { placeholderSelectors: [] });
+        });
+        const scene = finishScene(collected, {});
+        const pageText = scene.nodes.find(
+          (node) => node.kind === 'text' && node.chromeItem === 'page',
+        );
+        expect(
+          pageText?.kind === 'text' &&
+            pageText.paragraphs[0]?.lines[0]?.runs.map(({ text, chromeToken }) => [
+              text,
+              chromeToken,
+            ]),
+        ).toEqual([
+          ['Q4 2026 · Phase 4 of ', 'literal'],
+          ['5 ', 'page-total'],
+          ['/ ', 'literal'],
+          ['4', 'page-number'],
+        ]);
+
+        const { tokens } = yield* loadBrand(WORKSPACE_ROOT, 'default');
+        const slide = slideInput(3, scene.nodes, scene);
+        const input = deckInput(tokens, [slide], { slideIds: ['a', 'b', 'c', 'd', 'e'] });
+        const xml = partsOf((yield* buildPptx(input)).bytes)['ppt/slides/slide1.xml'] ?? '';
+        expect(slideNumberField(xml)).toBe('1');
+        expect(slideText(xml)).toBe('Q4 2026 · Phase 4 of 1 / 1');
+      }),
+    ),
+  );
+
+  it.effect(
+    'writes the inherited footer placeholder along the master, layout and slide chain',
+    () =>
+      Effect.gen(function* () {
+        const { tokens } = yield* loadBrand(WORKSPACE_ROOT, 'default');
+        const slide = slideInput(0, [chromeTextNode(1, 'footer', 'Q4 2026')]);
+        const parts = partsOf((yield* buildPptx(deckInput(tokens, [slide]))).bytes);
+        const slideRels = parts['ppt/slides/_rels/slide1.xml.rels'] ?? '';
+        const layout = /Target="\.\.\/(slideLayouts\/slideLayout\d+\.xml)"/u.exec(slideRels)?.[1];
+        expect(layout).toBeDefined();
+        const paths = [
+          'ppt/slideMasters/slideMaster1.xml',
+          `ppt/${layout}`,
+          'ppt/slides/slide1.xml',
+        ];
+        for (const file of paths) {
+          expect(parts[file]).toContain('<p:ph type="ftr" idx="11"/>');
+        }
       }),
   );
 
