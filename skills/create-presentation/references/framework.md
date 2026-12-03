@@ -1,11 +1,12 @@
 # The deck framework: how to build, check and ship slides
 
-Use the installed CLI's catalogs and help to check the layouts, props and flags available in the workspace. This guide covers v0.11.0. Features added after v0.7.0 came in these releases; check `deckster --version` before relying on one:
+Use the installed CLI's catalogs and help to check the layouts, props and flags available in the workspace. This guide covers v0.12.0. Features added after v0.7.0 came in these releases; check `deckster --version` before relying on one:
 
 - **v0.8.0:** diagram design controls, custom layouts read as static data with a strict body check, the live-brand `new_slide` scaffold and two-content PowerPoint placeholders.
 - **v0.9.0:** the command is `deckster` (earlier releases call it `deck`), and `deckster electron` downloads the window `deckster present` uses.
 - **v0.10.0:** the `image-reveal` layout and placed elements (`<Shape>`, `<Text>`, `<Place>`); `deckster dev` listens on 127.0.0.1 and `deckster present` picks its own free port.
 - **v0.11.0:** code layouts (`layouts/<name>/contract.ts` and `layout.tsx` in a brand or deck, `replaces: true` over a kit layout) and `deckster layouts new`, `check`, `eject` and `diff`.
+- **v0.12.0:** per-deck, per-role and per-slide page chrome (`{section}`, band bars, PDF/PPTX classification & Purview metadata), and Phase 5 custom code layouts (`eject --as`, `brand add --allow-code`, `diff --apply`, deck replacing brand layouts, `fallback`, and in-app agent layout authoring).
 
 All commands run from the user's workspace (the folder that holds `decks/` and `brands/`) as `deckster <command>`. Every command has `--help`, and `deckster <command> --json` prints clean JSON.
 
