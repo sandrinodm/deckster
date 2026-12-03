@@ -315,4 +315,35 @@ layer(NodeFileSystem.layer)('the turn journal', (it) => {
       expect(yield* read('decks/hello/deck.config.ts')).toBe('export default {};\n');
     }),
   );
+
+  it.effect('removes a deleted layout folder and restores its files on undo', () =>
+    Effect.gen(function* () {
+      const { root, journal, read } = yield* setup();
+      const fs = yield* FileSystem.FileSystem;
+      const layout = 'decks/hello/layouts/story';
+      const withArtwork = 'decks/hello/layouts/with-artwork';
+      const artwork = `${withArtwork}/artwork.svg`;
+      const files = {
+        [`${layout}/contract.ts`]: 'export default {};\n',
+        [`${layout}/layout.tsx`]: 'export default () => null;\n',
+        [`${withArtwork}/contract.ts`]: 'export default {};\n',
+      };
+      yield* writeFiles(root, { ...files, [artwork]: '<svg/>\n' });
+      const guard = yield* beginTurnGuard({ workspaceRoot: root, deck: 'hello' }, 1);
+      yield* fs.remove(path.join(guard.staging.absolute, 'layouts/story'), { recursive: true });
+      yield* fs.remove(path.join(guard.staging.absolute, 'layouts/with-artwork'), {
+        recursive: true,
+      });
+      const outcome = yield* guard.settle;
+      expect(yield* fs.exists(path.join(root, layout))).toBe(false);
+      expect(yield* fs.exists(path.join(root, 'decks/hello/layouts'))).toBe(true);
+      expect(yield* read(artwork)).toBe('<svg/>\n');
+
+      yield* journal.record(1, outcome.kept);
+      yield* journal.undo;
+      for (const [file, contents] of Object.entries(files)) {
+        expect(yield* read(file)).toBe(contents);
+      }
+    }),
+  );
 });

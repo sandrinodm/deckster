@@ -1,6 +1,6 @@
 import { FRAMEWORK_ROOT, loadBrand } from '@deckster/brand/node';
 import { LIMIT_CASES } from '@deckster/kit/limit-cases';
-import { BRAND_CODE_SOURCE_PREFIX, deckCatalog } from '@deckster/vite-plugin';
+import { BRAND_CODE_SOURCE_PREFIX, deckCatalog, loadLayoutLimits } from '@deckster/vite-plugin';
 import { NodeServices } from '@effect/platform-node';
 import { afterAll, beforeAll, describe, expect, it } from '@effect/vitest';
 import { Effect } from 'effect';
@@ -12,7 +12,6 @@ import { DeckBrowser } from '#browser/deck-browser.ts';
 import { runCaptured } from '#cli.fixture.ts';
 import { cliLayer } from '#cli.ts';
 import { EJECT_BRAND, ejectWorkspace } from '#layouts/eject/eject-workspace.fixture.ts';
-import { loadLayoutLimits } from '#layouts/layout-limits.ts';
 import { DeckServer } from '#server/deck-server.ts';
 import { Workspace } from '#workspace.ts';
 

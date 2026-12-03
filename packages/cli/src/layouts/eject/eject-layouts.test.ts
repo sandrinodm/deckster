@@ -1,5 +1,6 @@
 import { deckCommand } from '@deckster/engine/command';
 import { KIT_SRC_DIR } from '@deckster/kit/eject-closure';
+import { BRAND_SOURCE_FILE } from '@deckster/vite-plugin';
 import { NodeServices } from '@effect/platform-node';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, FileSystem, PlatformError } from 'effect';
@@ -97,6 +98,42 @@ function changedKit(file: string, change: (text: string) => string): string {
 }
 
 describe('ejectLayouts', () => {
+  it.effect(
+    'refuses a deck variant name reserved by a skipped code layout of its brand',
+    () =>
+      inWorkspace((root) =>
+        Effect.gen(function* () {
+          const deckDir = path.join(root, 'decks', DECK);
+          const config = path.join(deckDir, 'deck.config.ts');
+          fs.writeFileSync(
+            config,
+            fs.readFileSync(config, 'utf8').replace("brand: 'default'", `brand: '${EJECT_BRAND}'`),
+          );
+          fs.writeFileSync(
+            path.join(root, 'brands', EJECT_BRAND, BRAND_SOURCE_FILE),
+            JSON.stringify({
+              source: 'gh:example/brand',
+              commit: null,
+              codeLayoutsSkipped: ['retired-wall'],
+            }),
+          );
+          const error = yield* failureMessage(
+            ejectLayouts(
+              root,
+              { kind: 'deck', name: DECK },
+              {
+                names: ['title'],
+                as: 'retired-wall',
+                keepShared: false,
+              },
+            ),
+          );
+          expect(error).toContain('"retired-wall" is already a layout name');
+          expect(fs.existsSync(path.join(deckDir, 'layouts/retired-wall'))).toBe(false);
+        }),
+      ),
+    TEST_TIMEOUT_MS,
+  );
   it.effect(
     'writes the layout, its helpers and what it started from',
     () =>

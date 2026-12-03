@@ -17,6 +17,7 @@ import {
   CODE_LAYOUTS_DECK,
   codeLayoutsWorkspace,
   contractRan,
+  writeMarkedLayout,
   writeThrowingLayout,
   writeTitleReplacement,
 } from '#layouts/code-layouts.fixture.ts';
@@ -111,6 +112,82 @@ describe('code layouts in the CLI', () => {
           const text = yield* runCaptured(['layouts', CODE_LAYOUTS_DECK, '--summary'], { root });
           expect(text.output).toMatch(/^Layouts from the code-layouts deck \(prefer these\):\n/u);
           expect(text.output).toContain(`Layouts from the ${CODE_BRAND} brand (prefer these):`);
+        }),
+      ).pipe(Effect.provide(NodeServices.layer)),
+    COMMAND_TEST_TIMEOUT_MS,
+  );
+
+  it.effect(
+    'reports a deck replacement of brand code in the layout listing',
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const root = yield* codeLayoutsWorkspace();
+          const source = path.join(root, 'brands', CODE_BRAND, 'layouts/kpi-wall');
+          const dest = path.join(root, 'decks', CODE_LAYOUTS_DECK, 'layouts/kpi-wall');
+          fs.cpSync(source, dest, { recursive: true });
+          fs.cpSync(path.join(source, '../_shared'), path.join(dest, '../_shared'), {
+            recursive: true,
+          });
+          const file = path.join(dest, 'contract.ts');
+          const contract = fs.readFileSync(file, 'utf8');
+          fs.writeFileSync(
+            file,
+            contract.replace("name: 'kpi-wall',", "name: 'kpi-wall',\n  replaces: true,"),
+          );
+          const catalog = yield* runJson<LayoutsJson>(root, [
+            'layouts',
+            CODE_LAYOUTS_DECK,
+            '--json',
+          ]);
+          expect(catalog.layouts.find(({ name }) => name === 'kpi-wall')).toMatchObject({
+            source: `deck:${CODE_LAYOUTS_DECK}`,
+            replaces: `brand-code:${CODE_BRAND}`,
+          });
+        }),
+      ).pipe(Effect.provide(NodeServices.layer)),
+    COMMAND_TEST_TIMEOUT_MS,
+  );
+
+  it.effect(
+    'checks that a code fallback names an existing kit or engine layout',
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const root = yield* codeLayoutsWorkspace();
+          const layouts = path.join(root, 'brands', CODE_BRAND, 'layouts');
+          const marker = '__deckFallbackChecksRan';
+          writeMarkedLayout(layouts, 'travel', marker);
+          const file = path.join(layouts, 'travel/contract.ts');
+          const source = fs.readFileSync(file, 'utf8');
+          for (const fallback of ['default', 'does-not-exist', 'travel', 'kpi-wall', 'Not-Kebab']) {
+            fs.writeFileSync(
+              file,
+              source.replace('name: "travel",', `name: "travel",\n  fallback: "${fallback}",`),
+            );
+            const checked = yield* runCaptured(['brand', 'check', CODE_BRAND, '--json'], { root });
+            if (fallback === 'default') {
+              expect(checked.code).toBe(0);
+              const catalog = yield* runJson<LayoutsJson>(root, [
+                'layouts',
+                CODE_LAYOUTS_DECK,
+                '--json',
+              ]);
+              expect(catalog.layouts.find(({ name }) => name === 'travel')?.fallback).toBe(
+                'default',
+              );
+            } else {
+              expect(checked.code).toBe(1);
+              expect(JSON.parse(checked.output).errors).toContainEqual(
+                expect.objectContaining({
+                  code: 'layout-contract-invalid',
+                  message: expect.stringContaining('fallback'),
+                }),
+              );
+            }
+          }
+
+          contractRan(marker);
         }),
       ).pipe(Effect.provide(NodeServices.layer)),
     COMMAND_TEST_TIMEOUT_MS,

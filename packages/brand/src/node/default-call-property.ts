@@ -84,16 +84,23 @@ export function readDefaultCallProperty(
   }
 
   const properties = Array.isArray(argument.properties) ? argument.properties : [];
-  const found = properties.find((node: unknown) => isNamedProperty(node, property));
-  if (found === undefined) {
-    const hasSpread = properties.some((node: unknown) => nodeType(node) === 'SpreadElement');
-    return hasSpread ? { kind: 'unreadable' } : { kind: 'absent' };
+  for (const candidate of properties.toReversed()) {
+    if (isNamedProperty(candidate, property)) {
+      const value = unwrap(Reflect.get(Object(candidate), 'value'));
+      const literal: unknown =
+        nodeType(value) === 'Literal' ? Reflect.get(Object(value), 'value') : undefined;
+      return typeof literal === 'string' ? { kind: 'string', value: literal } : { kind: 'other' };
+    }
+
+    if (
+      nodeType(candidate) === 'SpreadElement' ||
+      Reflect.get(Object(candidate), 'computed') === true
+    ) {
+      return { kind: 'unreadable' };
+    }
   }
 
-  const value = unwrap(Reflect.get(Object(found), 'value'));
-  const literal: unknown =
-    nodeType(value) === 'Literal' ? Reflect.get(Object(value), 'value') : undefined;
-  return typeof literal === 'string' ? { kind: 'string', value: literal } : { kind: 'other' };
+  return { kind: 'absent' };
 }
 
 /**

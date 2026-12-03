@@ -26,6 +26,26 @@ const NO_FINAL_NEWLINE = '\\ No newline at end of file';
 const AFTER_NEWLINE = /(?<=\n)/u;
 
 /**
+ * A replacement in the base text, using zero-based, end-exclusive line offsets.
+ */
+export type LineEdit = {
+  /**
+   * The first base line removed, or the insertion point.
+   */
+  readonly from: number;
+
+  /**
+   * The first preserved base line after the change.
+   */
+  readonly to: number;
+
+  /**
+   * The replacement lines, retaining their line endings.
+   */
+  readonly lines: readonly string[];
+};
+
+/**
  * One line of the comparison.
  */
 type DiffLine = {
@@ -77,10 +97,41 @@ export function unifiedDiff(before: string, after: string, labels: DiffLabels): 
 }
 
 /**
+ * Finds each contiguous edit needed to turn a list of base lines into the new text.
+ */
+export function lineEdits(base: readonly string[], text: string): LineEdit[] {
+  const edits: LineEdit[] = [];
+  let position = 0;
+  let start = 0;
+  let inserted: string[] = [];
+  for (const { kind, text: line } of compareLines(base, splitLines(text))) {
+    if (kind === 'added') {
+      inserted.push(line);
+    } else if (kind === 'removed') {
+      position += 1;
+    } else {
+      if (start !== position || inserted.length > 0) {
+        edits.push({ from: start, to: position, lines: inserted });
+        inserted = [];
+      }
+
+      position += 1;
+      start = position;
+    }
+  }
+
+  if (start !== position || inserted.length > 0) {
+    edits.push({ from: start, to: position, lines: inserted });
+  }
+
+  return edits;
+}
+
+/**
  * Splits a text into lines that keep their newline, so a last line without one differs from the
  * same line with one.
  */
-function splitLines(text: string): string[] {
+export function splitLines(text: string): string[] {
   return text === '' ? [] : text.split(AFTER_NEWLINE);
 }
 

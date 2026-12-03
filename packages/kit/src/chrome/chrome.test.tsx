@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import type { BrandLayoutTokens, ChromeTokens } from '@deckster/brand';
-import type { SlideMeta } from '@deckster/engine';
+import type { LayoutDefinition, SlideMeta } from '@deckster/engine';
 
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { Chrome } from '#chrome/chrome.tsx';
-import { PHOTO_LAYOUT } from '#layouts/brand-layout.fixture.ts';
+import { COVER_LAYOUT, PHOTO_LAYOUT } from '#layouts/brand-layout.fixture.ts';
+import { brandLayoutDefinitions } from '#layouts/brand-layout.tsx';
 
 /**
  * The deck state read by the real chrome component.
@@ -16,6 +17,7 @@ const view = vi.hoisted(() => ({
   index: 0,
   entries: [] as Partial<SlideMeta>[],
   layouts: [] as BrandLayoutTokens[],
+  layoutDefs: new Map<string, LayoutDefinition>(),
   chrome: null as ChromeTokens | null,
 }));
 
@@ -29,7 +31,7 @@ vi.mock('@deckster/engine', async (original) => ({
     slides: view.entries.map(({ role, title }) => ({ role, title, hidden: false })),
     position: { slide: view.index },
   }),
-  useLayouts: () => new Map(),
+  useLayouts: () => view.layoutDefs,
   useStatic: () => false,
 }));
 
@@ -54,6 +56,7 @@ describe('Chrome', () => {
     view.index = 0;
     view.entries = [];
     view.layouts = [];
+    view.layoutDefs = new Map();
     view.chrome = { items: {}, progress: { show: false, edge: 'bottom', thickness: 3 } };
     document.body.append(container);
     root = createRoot(container);
@@ -91,6 +94,7 @@ describe('Chrome', () => {
       ],
     };
     view.layouts = [layout];
+    view.layoutDefs = new Map(brandLayoutDefinitions([layout]).map((def) => [def.name, def]));
     view.entries = [
       { frontmatter: { layout: layout.name }, slots: [] },
       { frontmatter: { layout: layout.name }, slots: ['media'] },
@@ -113,6 +117,30 @@ describe('Chrome', () => {
     expect(container.querySelector('.kit-chrome')?.getAttribute('data-chrome-hidden-keep')).toBe(
       'classification',
     );
+  });
+
+  it('uses the winning registration for layout chrome and bleed', () => {
+    view.layouts = [COVER_LAYOUT];
+    view.entries = [{ frontmatter: { layout: COVER_LAYOUT.name }, slots: [] }];
+    view.chrome = {
+      items: { page: { kind: 'page', position: 'bottom-right', format: '{n}' } },
+      progress: { show: false, edge: 'bottom', thickness: 3 },
+    };
+
+    view.layoutDefs = new Map(brandLayoutDefinitions([COVER_LAYOUT]).map((def) => [def.name, def]));
+    show(0);
+    expect(container.querySelector('.kit-numeric')).toBeNull();
+
+    const bleed = vi.fn(() => []);
+    const replacement: LayoutDefinition = {
+      name: COVER_LAYOUT.name,
+      component: () => null,
+      bleed,
+    };
+    view.layoutDefs = new Map([[replacement.name, replacement]]);
+    show(0);
+    expect(container.querySelector('.kit-numeric')?.textContent).toBe('1');
+    expect(bleed).toHaveBeenCalled();
   });
 
   it('renders exact page token spans and cross-fades only when the format changes', () => {

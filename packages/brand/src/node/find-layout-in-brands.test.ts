@@ -1,10 +1,14 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect } from 'effect';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { findLayoutInBrands, resetLayoutCache } from '#node/find-layout-in-brands.ts';
+import {
+  findCodeLayoutInBrands,
+  findLayoutInBrands,
+  resetLayoutCache,
+} from '#node/find-layout-in-brands.ts';
 
 /**
  * A layouts file with one layout, written as `defineBrandLayouts([...])` around a literal.
@@ -117,6 +121,54 @@ describe('findLayoutInBrands', () => {
       await utimes(file, fixed, fixed);
       const found = await Effect.runPromise(findLayoutInBrands(root, 'hero', 'default'));
       expect(found).toEqual([{ brand: 'acme', fallback: 'title' }]);
+    });
+  });
+});
+
+describe('findCodeLayoutInBrands', () => {
+  it('reads the literal of the exported contract without running the module', async () => {
+    await withWorkspace({}, async (root) => {
+      const dir = path.join(root, 'brands/acme/layouts/hero');
+      await mkdir(dir, { recursive: true });
+      const file = path.join(dir, 'contract.ts');
+      const marker = '__testCodeFallbackExecuted';
+      await writeFile(
+        file,
+        [
+          `Reflect.set(globalThis, '${marker}', true);`,
+          "const contract = defineLayoutContract({ name: 'hero', fallback: 'title', schema: makeSchema() });",
+          'export default contract;',
+        ].join('\n'),
+      );
+      expect(await Effect.runPromise(findCodeLayoutInBrands(root, 'hero', 'default'))).toEqual([
+        { brand: 'acme', fallback: 'title' },
+      ]);
+      expect(Reflect.has(globalThis, marker)).toBe(false);
+      expect(await Effect.runPromise(findCodeLayoutInBrands(root, 'hero', 'acme'))).toEqual([]);
+
+      for (const property of [
+        'fallback: computed',
+        "fallback: 'hero'",
+        "fallback: 'bad_name'",
+        "fallback: 'title', ...computed",
+        "fallback: 'title', fallback: computed",
+        "fallback: 'title', [property]: computed",
+      ]) {
+        await writeFile(
+          file,
+          `export default defineLayoutContract({ name: 'hero', ${property} });`,
+        );
+        expect(await Effect.runPromise(findCodeLayoutInBrands(root, 'hero', 'default'))).toEqual([
+          { brand: 'acme', fallback: undefined },
+        ]);
+      }
+
+      const linked = path.join(root, 'brands/linked/layouts');
+      await mkdir(path.dirname(linked), { recursive: true });
+      await symlink(path.dirname(dir), linked);
+      expect(await Effect.runPromise(findCodeLayoutInBrands(root, 'hero', 'default'))).toHaveLength(
+        1,
+      );
     });
   });
 });

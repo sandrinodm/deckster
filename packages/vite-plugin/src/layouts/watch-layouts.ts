@@ -93,8 +93,12 @@ export function watchDeckLayouts(
   });
   // A contract asked for while an agent turn held it was answered with its last value, or not at
   // all. Once the turn is settled it loads for real, so the page reloads with it.
-  const stop = onCodeReleased((root) => {
-    if (input.heldLoads.released(root)) {
+  const stop = onCodeReleased((root, changed) => {
+    const wasHeld = input.heldLoads.released(root);
+    if (
+      wasHeld ||
+      (root === input.deck.dir && changed?.some((file) => isUnder(layoutsDir, file)) === true)
+    ) {
       reload();
     }
   });

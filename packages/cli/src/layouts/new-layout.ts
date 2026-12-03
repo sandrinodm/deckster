@@ -8,6 +8,7 @@ import {
   COMPONENT_FILE,
   CONTRACT_FILE,
   deckCatalog,
+  LIMITS_FILE,
   type DeckBuildError,
   type DeckLocation,
 } from '@deckster/vite-plugin';
@@ -24,7 +25,6 @@ import {
   existingEntries,
   findOwnerFolder,
 } from '#layouts/eject/eject-owner.ts';
-import { LIMITS_FILE } from '#layouts/layout-limits.ts';
 import { BRAND_SOURCE_PREFIX } from '#layouts/list-layouts.ts';
 import { createNewDirectory, writeNewFiles } from '#scaffold/write-files.ts';
 

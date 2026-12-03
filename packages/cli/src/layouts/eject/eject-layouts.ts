@@ -7,6 +7,7 @@ import {
   BRAND_CODE_SOURCE_PREFIX,
   CONTRACT_FILE,
   deckCatalog,
+  readSkippedCodeLayouts,
   type DeckBuildError,
 } from '@deckster/vite-plugin';
 import { Effect, FileSystem } from 'effect';
@@ -54,6 +55,11 @@ export type EjectRequest = {
    * for yet.
    */
   readonly names: readonly string[] | 'all';
+
+  /**
+   * A free name for a variant of one kit layout.
+   */
+  readonly as?: string;
 
   /**
    * Whether a helper in `layouts/_shared/` that differs from the kit's is kept as it is. Without
@@ -170,14 +176,27 @@ export const ejectLayouts = Effect.fn('ejectLayouts')(function* (
   BrandError | CliError | DeckBuildError | FileSystemError,
   FileSystem.FileSystem
 > {
+  const { as } = request;
+  if (as !== undefined) {
+    if (request.names === 'all' || request.names.length !== 1) {
+      return yield* cliError('--as requires exactly one kit layout and cannot be used with --all.');
+    }
+
+    yield* checkSafeName(as);
+  }
+
   const requested = request.names === 'all' ? [] : [...new Set(request.names)];
   yield* Effect.forEach(requested, checkSafeName);
   const folder = yield* findOwnerFolder(root, owner);
   const source = yield* Effect.sync(() => readEjectSource(request.srcDir));
   yield* Effect.forEach(requested, (name) => checkKitLayout(source, name));
-  const existing = yield* existingEntries(folder.layoutsDir, source.names);
+  const existing = yield* existingEntries(
+    folder.layoutsDir,
+    as === undefined ? source.names : [as],
+  );
+  const outputs = as === undefined ? requested : [as];
   const unowned =
-    request.names === 'all' ? source.names.filter((name) => !existing.has(name)) : requested;
+    request.names === 'all' ? source.names.filter((name) => !existing.has(name)) : outputs;
   const clashes = request.names === 'all' ? yield* findDeckClashes(root, folder, unowned) : [];
   const clashing = new Set(clashes.map((clash) => clash.name));
   const names = unowned.filter((name) => !clashing.has(name));
@@ -192,13 +211,16 @@ export const ejectLayouts = Effect.fn('ejectLayouts')(function* (
     );
   }
 
-  yield* checkNamesFree(root, folder, names);
+  yield* checkNamesFree(root, folder, names, as !== undefined);
   if (request.names !== 'all') {
     yield* checkDeckLayoutsFree(root, folder, names);
   }
 
   const ejected = yield* Effect.sync(() =>
-    names.map((name) => transformLayout(source, name, limitCasesOf(name), owner.kind)),
+    names.map((name) => {
+      const kitName = as === undefined ? name : (requested[0] ?? name);
+      return transformLayout(source, kitName, limitCasesOf(kitName), owner.kind, name);
+    }),
   );
   yield* checkPlaced(ejected);
   const helpers = sharedHelpers(folder, ejected);
@@ -273,17 +295,29 @@ function checkKitLayout(source: EjectSource, name: string): Effect.Effect<void, 
 /**
  * Fails when a name already means something else for the owner: a data layout of the brand (also
  * one the catalog leaves out because its fallback is a code layout that is not loaded), or, for a
- * deck, a code layout of its brand.
+ * deck, a code layout of its brand, including a variant name reserved by skipped code.
  */
 const checkNamesFree = Effect.fn('checkNamesFree')(function* (
   root: string,
   folder: OwnerFolder,
   names: readonly string[],
+  variant: boolean,
 ): Effect.fn.Return<void, CliError | DeckBuildError, FileSystem.FileSystem> {
   const { brand, deck } = folder;
   const { index, local } = yield* deckCatalog({ root, brand, deck, code: 'skip' });
   const brandCode = `${BRAND_CODE_SOURCE_PREFIX}${brand.tokens.name}`;
+  const skipped =
+    variant && deck !== undefined ? yield* readSkippedCodeLayouts(brand.location.dir) : undefined;
+  const occupied = new Set([
+    ...index.keys(),
+    ...local.layouts.map((layout) => layout.name),
+    ...(skipped?.names ?? []),
+  ]);
   for (const name of names) {
+    if (variant && occupied.has(name)) {
+      return yield* cliError(`"${name}" is already a layout name. Choose a free name for --as.`);
+    }
+
     const isBrandDataLayout =
       index.get(name)?.source.startsWith(BRAND_SOURCE_PREFIX) === true ||
       brand.tokens.layouts.some((layout) => layout.name === name);
@@ -301,8 +335,7 @@ const checkNamesFree = Effect.fn('checkNamesFree')(function* (
     if (code !== undefined && deck !== undefined) {
       return yield* cliError(
         `The ${brand.tokens.name} brand already replaces "${name}" ` +
-          `(${displayPath(root, code.contractFile)}), and a deck cannot replace a layout of its ` +
-          'brand.\n' +
+          `(${displayPath(root, code.contractFile)}). An eject starts from the kit contract.\n` +
           "Change the brand's layout, or give the deck a layout with a new name: " +
           `\`${deckCommand()} layouts new <name> --deck ${deck.id}\`.`,
       );

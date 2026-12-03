@@ -314,33 +314,99 @@ layer(NodeFileSystem.layer)('deckCatalog with a replaced kit layout', (it) => {
     }),
   );
 
-  it.effect('rejects `replaces: true` on a name no kit layout has, and on a brand layout', () =>
+  it.effect(
+    'rejects an orphan replacement and lets a deck supersede a brand replacement of the kit',
+    () =>
+      Effect.gen(function* () {
+        const root = scratchRoot();
+        writeFiles(root, {
+          'brands/fx-brand/layouts/kpi-wall/contract.ts': contractSource('kpi-wall', {
+            replaces: true,
+          }),
+          'brands/fx-brand/layouts/kpi-wall/layout.tsx': componentSource('kpi-wall'),
+          ...defaultReplacementFiles('brands/fx-brand/layouts'),
+          ...defaultReplacementFiles('decks/talk/layouts'),
+        });
+        const { index, local } = yield* deckCatalog({
+          root,
+          brand: yield* scratchBrand(root),
+          deck: deckLocation(root, 'talk'),
+          code: 'load',
+        });
+        expect(
+          local.problems.map((problem) => `${problem.code} ${path.relative(root, problem.file)}`),
+        ).toEqual(['layout-contract-invalid brands/fx-brand/layouts/kpi-wall/contract.ts']);
+        expect(local.problems[0]?.message).toContain('says `replaces: true`, but no kit or engine');
+        expect(index.has('kpi-wall')).toBe(false);
+        expect(index.get('default')).toMatchObject({
+          source: 'deck:talk',
+          replaces: 'brand-code:fx-brand',
+        });
+        expect(local.replaced).toEqual(['default']);
+        expect(local.catalogs.map((entry) => entry.source)).toEqual(['deck:talk']);
+        rmSync(root, { recursive: true, force: true });
+      }),
+  );
+
+  it.effect('checks deck replacements against brand code and brand data contracts', () =>
     Effect.gen(function* () {
       const root = scratchRoot();
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => rmSync(root, { recursive: true, force: true })),
+      );
+      const brand = coverOn(yield* scratchBrand(root), 'default');
+      const deck = deckLocation(root, 'talk');
+      writeFiles(root, layoutFiles('brands/fx-brand/layouts', 'kpi-wall'));
+      const original = yield* deckCatalog({ root, brand, deck, code: 'load' });
+      const codeSource = contractSource('kpi-wall', { replaces: true });
+      const dataSource = defaultReplacementSource().replace("name: 'default'", "name: 'fx-cover'");
+      const code = 'decks/talk/layouts/kpi-wall/contract.ts';
+      const data = 'decks/talk/layouts/fx-cover/contract.ts';
       writeFiles(root, {
-        'brands/fx-brand/layouts/kpi-wall/contract.ts': contractSource('kpi-wall', {
-          replaces: true,
-        }),
-        'brands/fx-brand/layouts/kpi-wall/layout.tsx': componentSource('kpi-wall'),
-        ...defaultReplacementFiles('brands/fx-brand/layouts'),
-        ...defaultReplacementFiles('decks/talk/layouts'),
+        'decks/talk/layouts/kpi-wall/layout.tsx': componentSource('kpi-wall'),
+        'decks/talk/layouts/fx-cover/layout.tsx': componentSource('fx-cover'),
+        [code]: codeSource.replace('  replaces: true,\n', ''),
+        [data]: dataSource.replace('  replaces: true,\n', ''),
       });
-      const { index, local } = yield* deckCatalog({
-        root,
-        brand: yield* scratchBrand(root),
-        deck: deckLocation(root, 'talk'),
-        code: 'load',
+      const clash = yield* deckCatalog({ root, brand, deck, code: 'load' });
+      expect(clash.local.problems).toHaveLength(2);
+      for (const problem of clash.local.problems) {
+        expect(problem).toMatchObject({
+          code: 'layout-name-clash',
+          fix: expect.stringContaining('replaces: true'),
+        });
+      }
+
+      writeFiles(root, {
+        [code]: codeSource.replace('required: true, ', ''),
+        [data]: dataSource.replace("'heading', 'text', 'bullets', 'image', 'component'", "'text'"),
       });
-      expect(
-        local.problems.map((problem) => `${problem.code} ${path.relative(root, problem.file)}`),
-      ).toEqual([
-        'layout-contract-invalid brands/fx-brand/layouts/kpi-wall/contract.ts',
-        'layout-name-clash decks/talk/layouts/default/contract.ts',
+      const broken = yield* deckCatalog({ root, brand, deck, code: 'load' });
+      expect(broken.index.get('kpi-wall')?.source).toBe('brand-code:fx-brand');
+      expect(broken.index.get('fx-cover')?.source).toBe('brand:fx-brand');
+      expect(broken.local.problems.map(({ layout, code: id }) => [layout, id])).toEqual(
+        expect.arrayContaining([
+          ['kpi-wall', 'layout-replace-breaks'],
+          ['fx-cover', 'layout-replace-breaks'],
+        ]),
+      );
+
+      writeFiles(root, { [code]: codeSource, [data]: dataSource });
+      const replacement = yield* deckCatalog({ root, brand, deck, code: 'load' });
+      expect(replacement.local.problems).toEqual([]);
+      expect(replacement.index.get('kpi-wall')).toMatchObject({
+        source: 'deck:talk',
+        replaces: 'brand-code:fx-brand',
+      });
+      expect(replacement.index.get('fx-cover')).toMatchObject({
+        source: 'deck:talk',
+        replaces: 'brand:fx-brand',
+      });
+      expect([...replacement.index.keys()]).toEqual([...original.index.keys()]);
+      expect(replacement.local.catalogs.map(({ source }) => source)).toEqual([
+        'deck:talk',
+        'deck:talk',
       ]);
-      expect(local.problems[0]?.message).toContain('says `replaces: true`, but no kit or engine');
-      expect(index.has('kpi-wall')).toBe(false);
-      expect(index.get('default')?.source).toBe('brand-code:fx-brand');
-      rmSync(root, { recursive: true, force: true });
     }),
   );
 

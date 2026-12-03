@@ -188,7 +188,7 @@ describe('a deck with code layouts, served', () => {
       'decks/talk/deck.config.ts': [
         "import { defineDeck } from '@deckster/engine/config';",
         '',
-        "export default defineDeck({ title: 'Talk', slides: ['plain', 'on-funnel', 'on-broken', 'on-skipped', 'on-other', 'on-late'] });",
+        "export default defineDeck({ title: 'Talk', slides: ['plain', 'on-funnel', 'on-broken', 'on-skipped', 'on-other', 'on-fallback', 'on-late'] });",
         '',
       ].join('\n'),
       'decks/talk/slides/plain.mdx': slideSource('default'),
@@ -196,6 +196,7 @@ describe('a deck with code layouts, served', () => {
       'decks/talk/slides/on-broken.mdx': slideSource('broken'),
       'decks/talk/slides/on-skipped.mdx': slideSource('skipped-wall'),
       'decks/talk/slides/on-other.mdx': slideSource('other-wall'),
+      'decks/talk/slides/on-fallback.mdx': slideSource('other-hero'),
       'decks/talk/slides/on-late.mdx': slideSource('late-wall'),
       'decks/talk/layouts/funnel/contract.ts': contractSource('funnel'),
       'decks/talk/layouts/funnel/layout.tsx': componentSource('funnel'),
@@ -203,6 +204,11 @@ describe('a deck with code layouts, served', () => {
       'decks/talk/layouts/broken/layout.tsx': componentSource('broken'),
       'brands/other/layouts/other-wall/contract.ts': "throw new Error('never imported');\n",
       'brands/other/layouts/other-wall/layout.tsx': componentSource('other-wall'),
+      'brands/other/layouts/other-hero/contract.ts': [
+        "throw new Error('never imported');",
+        "export default defineLayoutContract({ name: 'other-hero', fallback: 'default' });",
+      ].join('\n'),
+      'brands/other/layouts/other-hero/layout.tsx': "throw new Error('never bundled');",
     });
     const config = deckViteConfig({ workspaceRoot: root, deck: 'talk' });
     server = await createServer(
@@ -278,6 +284,13 @@ describe('a deck with code layouts, served', () => {
     expect(other).toContain('There is no "other-wall" layout in the default brand.');
     expect(other).toContain('It is a code layout of the other brand');
     expect(other).toContain('copy brands/other/layouts/other-wall/ into brands/default/layouts/');
+  });
+
+  it('compiles a slide on another brand’s code layout using its static fallback', async () => {
+    const code = await transformSlide('on-fallback');
+    expect(code).toContain('"layout": "default"');
+    expect(code).not.toContain('never imported');
+    expect(await virtualModule(VIRTUAL_LOCAL_LAYOUTS_ID)).not.toContain('other-hero');
   });
 
   it('reports an unknown layout as before', async () => {

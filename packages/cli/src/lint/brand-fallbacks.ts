@@ -1,5 +1,5 @@
-import { findLayoutInBrands } from '@deckster/brand/node';
-import { readSlideLayout } from '@deckster/vite-plugin';
+import { findCodeLayoutInBrands, findLayoutInBrands } from '@deckster/brand/node';
+import { isBuiltInLayoutName, readSlideLayout } from '@deckster/vite-plugin';
 import { Effect, FileSystem } from 'effect';
 import path from 'node:path';
 
@@ -12,8 +12,8 @@ import type { BrandFallback } from '#lint/types.ts';
  *
  * @param input - The workspace, the deck's folder, the active brand and the slides' files.
  * @returns The fallbacks by slide file (relative to the deck folder); slides that name a layout the
- *   active catalog has, or one no brand defines, are left out. A slide file that cannot be read is
- *   skipped, because the build already reports it.
+ *   active catalog has, or whose fallback is unavailable or private, are left out. A slide file
+ *   that cannot be read is skipped, because the build already reports it.
  */
 export const findBrandFallbacks = Effect.fn('findBrandFallbacks')(function* (input: {
   workspaceRoot: string;
@@ -32,7 +32,21 @@ export const findBrandFallbacks = Effect.fn('findBrandFallbacks')(function* (inp
       continue;
     }
 
-    const brands = yield* findLayoutInBrands(input.workspaceRoot, sourceLayout, input.brand);
+    const data = yield* findLayoutInBrands(input.workspaceRoot, sourceLayout, input.brand);
+    const codeMatches = yield* findCodeLayoutInBrands(
+      input.workspaceRoot,
+      sourceLayout,
+      input.brand,
+    );
+    const matches = [
+      ...data,
+      ...codeMatches.flatMap(({ brand, fallback }) =>
+        fallback === undefined ? [] : [{ brand, fallback }],
+      ),
+    ];
+    const brands = matches.filter(
+      ({ fallback }) => isBuiltInLayoutName(fallback) && input.hasLayout(fallback),
+    );
     if (brands.length > 0) {
       found.set(file, { sourceLayout, brands });
     }

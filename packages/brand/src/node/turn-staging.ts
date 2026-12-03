@@ -1,6 +1,6 @@
 import type { BigIntStats } from 'node:fs';
 
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import { type PlatformError } from 'effect/PlatformError';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -14,6 +14,7 @@ import {
   realpath,
   rename,
   rm,
+  rmdir,
   unlink,
 } from 'node:fs/promises';
 import path from 'node:path';
@@ -32,6 +33,7 @@ import {
 import {
   CONTENT_FOLDER_NAMES,
   foldPath,
+  isContentDirectory,
   isContentFile,
   STAGING_LIMITS,
   type StagingLimits,
@@ -522,9 +524,9 @@ export const discardStaging = Effect.fn('discardStaging')(function* (
 /**
  * Creates a turn's working copy: a new folder `.deck/agent/<deck>/work/<turn>-<random>/` (never
  * reused) holding a copy of the deck's content files only (plain files with an allowed extension in
- * `slides/`, `assets/` and `public/`; clones where the file system can, so large media costs
- * nothing), and the three content folders even when the deck has none. Fails when the content is
- * over the bounds.
+ * `slides/`, `assets/`, `public/` and `layouts/`; clones where the file system can, so large media
+ * costs nothing), and the content folders even when the deck has none. Fails when content is over
+ * the bounds.
  *
  * @param workspaceRoot - The absolute workspace root.
  * @param deck - The deck folder name.
@@ -590,7 +592,7 @@ export const createStaging = Effect.fn('createStaging')(function* (
         }
 
         if (childInfo.isDirectory()) {
-          if (!entry.startsWith('.')) {
+          if (isContentDirectory(child)) {
             yield* copyFolder(child, depth + 1);
           }
 
@@ -886,10 +888,12 @@ const realFolderOf = Effect.fn('realFolderOf')(function* (
  *
  * @param staging - The working copy.
  * @param hooks - Keeps images and records each change before it is made.
+ * @param includeLayouts - Whether to publish staged layout code, which is held until settlement.
  */
 export const syncStaging = Effect.fn('syncStaging')(function* (
   staging: Staging,
   hooks: SyncHooks,
+  includeLayouts = true,
 ): Effect.fn.Return<SyncReport, PlatformError> {
   const { limits } = staging;
   /**
@@ -942,12 +946,32 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
   const applied: AppliedChange[] = [];
   const conflicts: string[] = [];
   const byPath = new Map(walk.entries.map((entry) => [entry.path, entry]));
+  const layoutDeletions = new Set<string>();
   for (const file of plan.deletions) {
     const target = path.join(staging.deckReal, file);
+    if (file.startsWith('layouts/')) {
+      if (!includeLayouts) {
+        continue;
+      }
+
+      const parent = path.dirname(target);
+      const realParent = yield* attempt(parent, 'realpath', () => realpath(parent)).pipe(
+        Effect.option,
+      );
+      if (Option.isNone(realParent) || realParent.value !== parent) {
+        conflicts.push(file);
+        continue;
+      }
+    }
+
     const expected = staging.current.get(file) ?? null;
     const now = yield* realState(target, limits);
     if (now === null) {
       staging.current.set(file, null);
+      if (file.startsWith('layouts/')) {
+        layoutDeletions.add(path.posix.dirname(file));
+      }
+
       continue;
     }
 
@@ -963,9 +987,20 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
     staging.current.set(file, null);
     staging.cache.delete(file);
     applied.push(change);
+    if (file.startsWith('layouts/')) {
+      layoutDeletions.add(path.posix.dirname(file));
+    }
+  }
+
+  for (const folder of layoutDeletions) {
+    yield* pruneDeletedLayoutFolders(staging, folder, byPath);
   }
 
   for (const file of plan.candidates) {
+    if (!includeLayouts && file.startsWith('layouts/')) {
+      continue;
+    }
+
     const entry = byPath.get(file);
     if (entry === undefined) {
       continue;
@@ -1048,6 +1083,63 @@ export const syncStaging = Effect.fn('syncStaging')(function* (
     conflicts: [...new Set(conflicts)].toSorted(),
   });
 });
+
+/**
+ * Removes empty layout folders deleted from staging. The recorded file images can recreate their
+ * parents on undo, and rmdir preserves directories with untracked or concurrently added files.
+ */
+const pruneDeletedLayoutFolders = Effect.fn('pruneDeletedLayoutFolders')(function* (
+  staging: Staging,
+  folder: string,
+  byPath: ReadonlyMap<string, PlanEntry>,
+): Effect.fn.Return<void, PlatformError> {
+  for (
+    let relative = folder;
+    relative.startsWith('layouts/');
+    relative = path.posix.dirname(relative)
+  ) {
+    if (
+      byPath.has(relative) ||
+      (yield* lstatOptional(path.join(staging.absolute, relative))) !== undefined
+    ) {
+      return;
+    }
+
+    const target = path.join(staging.deckReal, relative);
+    const resolved = yield* attempt(target, 'realpath', () => realpath(target)).pipe(Effect.option);
+    if (Option.isNone(resolved)) {
+      continue;
+    }
+
+    if (resolved.value !== target) {
+      return;
+    }
+
+    const removed = yield* removeEmptyFolder(target);
+    if (!removed) {
+      return;
+    }
+  }
+});
+
+/**
+ * Removes a plain directory only while it is empty, without following a replacement symlink.
+ */
+function removeEmptyFolder(target: string): Effect.Effect<boolean, PlatformError> {
+  return attempt(target, 'rmdir', async () => {
+    try {
+      await rmdir(target);
+      return true;
+    } catch (error) {
+      const code = (error as { readonly code?: string }).code;
+      if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'ENOTEMPTY' || code === 'EEXIST') {
+        return false;
+      }
+
+      throw error;
+    }
+  });
+}
 
 /**
  * Mirrors a change the framework itself made to a real content file during a turn (a slide the deck

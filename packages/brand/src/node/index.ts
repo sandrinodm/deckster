@@ -1,5 +1,6 @@
 export { BACKGROUND_EXTENSIONS, FONT_EXTENSIONS } from '#node/asset-files.ts';
 export { brandTokensJson } from '#node/brand-json.ts';
+export { readDefaultCallProperty } from '#node/default-call-property.ts';
 export { DECKSTER_SOURCE_FILE, DecksterSource } from '#node/deckster-source.ts';
 export {
   BRAND_FILE,
@@ -33,6 +34,7 @@ export {
   playwrightInstallCommand,
 } from '#node/framework-root.ts';
 export {
+  findCodeLayoutInBrands,
   findLayoutInBrands,
   resetLayoutCache,
   type LayoutInBrand,
@@ -60,6 +62,8 @@ export {
   CONTENT_FOLDER_NAMES,
   CONTENT_FOLDERS,
   CONTENT_SCOPE_SENTENCE,
+  DECK_LAYOUT_FILES,
+  LAYOUT_HELPER_EXTENSIONS,
   foldPath,
   isContentDirectory,
   isContentFile,

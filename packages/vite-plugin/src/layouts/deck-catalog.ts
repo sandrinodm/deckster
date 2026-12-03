@@ -112,10 +112,17 @@ export const deckCatalog = Effect.fn('deckCatalog')(function* (
     ]),
   });
   const clashed = new Set(merged.clashes.map((problem) => problem.file));
+  const namesByFile = new Map(found.layouts.map((layout) => [layout.contractFile, layout.name]));
   const isLoaded = options.code === 'load';
   const local: LocalLayouts = {
     ...found,
-    catalogs: found.catalogs.filter((entry) => !clashed.has(entry.ref.file)),
+    catalogs: found.catalogs.filter((entry) => {
+      const file = entry.ref.file;
+      const name = namesByFile.get(file);
+      return (
+        name !== undefined && !clashed.has(file) && merged.index.get(name)?.source === entry.source
+      );
+    }),
     replaced: merged.replaced,
     problems: [...found.problems, ...merged.clashes, ...(isLoaded ? merged.unavailable : [])],
     // With the code skipped on purpose, a data layout on a brand code layout is left out with a

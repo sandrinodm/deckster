@@ -201,21 +201,29 @@ describe('Claude invocation', () => {
     expect(edits).toContain('Edit(/.deck/agent/hello/work/3-0123456789ab/slides/**/*.tsx)');
     expect(edits).toContain('Edit(/.deck/agent/hello/work/3-0123456789ab/assets/**/*.png)');
     expect(edits).toContain('Edit(/.deck/agent/hello/work/3-0123456789ab/public/**/*.svg)');
+    const content = edits.filter((rule) => !rule.includes('/layouts/'));
     expect(
-      edits.every((rule) =>
+      content.every((rule) =>
         /^Edit\(\/\.deck\/agent\/hello\/work\/3-0123456789ab\/(slides|assets|public)\/\*\*\/\*\.[a-z0-9]+\)$/.test(
           rule,
         ),
       ),
     ).toBe(true);
     expect(edits.some((rule) => rule.includes('/decks/'))).toBe(false);
-    expect(
-      edits.some((rule) => rule.includes('.css') || rule.includes('.ts)') || rule.includes(',')),
-    ).toBe(false);
+    const layoutBase = 'Edit(/.deck/agent/hello/work/3-0123456789ab/layouts';
+    expect(edits.filter((rule) => rule.startsWith(layoutBase))).toEqual([
+      `${layoutBase}/*/contract.ts)`,
+      `${layoutBase}/*/layout.tsx)`,
+      `${layoutBase}/*/layout.css)`,
+      `${layoutBase}/*/limits.ts)`,
+      `${layoutBase}/_shared/**/*.ts)`,
+      `${layoutBase}/_shared/**/*.tsx)`,
+      `${layoutBase}/_shared/**/*.css)`,
+    ]);
     expect(allowed.filter((rule) => !rule.startsWith('Edit('))).toEqual(['mcp__deck__*']);
   });
 
-  it('denies decks, brands, the deck config, stylesheets, .claude/ and skills, as a second belt', () => {
+  it('denies decks, brands, the deck config, hidden layout files, .claude/ and skills, as a second belt', () => {
     const args = claudeInvocation(context(turn())).args;
     const denied = args.slice(args.indexOf('--disallowedTools') + 1, args.indexOf('--mcp-config'));
     expect(denied).toEqual([
@@ -223,7 +231,8 @@ describe('Claude invocation', () => {
       'Edit(/brands/**)',
       'Edit(/decks/hello/deck.config.ts)',
       'Edit(**/deck.config.ts)',
-      'Edit(**/*.css)',
+      'Edit(**/layouts/**/.*/**)',
+      'Edit(**/layouts/**/.*)',
       'Edit(/.claude/**)',
       'Skill',
     ]);
@@ -311,6 +320,7 @@ describe('Codex invocation', () => {
     expect(args.flatMap((arg, index) => (arg === '--add-dir' ? [args[index + 1]] : []))).toEqual([
       '/work/.deck/agent/hello/work/3-0123456789ab/assets',
       '/work/.deck/agent/hello/work/3-0123456789ab/public',
+      '/work/.deck/agent/hello/work/3-0123456789ab/layouts',
     ]);
     expect(args.join(' ')).not.toContain('/work/decks/');
     expect(args).toContain('project_root_markers=["pnpm-workspace.yaml","decks"]');

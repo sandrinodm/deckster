@@ -27,6 +27,12 @@ export const DecksterSource = Schema.Struct({
    * a folder `layouts/<name>/` with a `contract.ts` or `layout.tsx`.
    */
   codeLayoutsSkipped: Schema.Array(Schema.String),
+
+  /**
+   * Whether the installer obtained permission to load code from the recorded revision. Old records
+   * omit it.
+   */
+  allowCode: Schema.optionalKey(Schema.Boolean),
 });
 
 /**

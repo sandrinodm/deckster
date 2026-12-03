@@ -127,6 +127,15 @@ afterAll(() => {
 });
 
 describe('transformLayout', () => {
+  it('scopes a variant’s standalone title selectors to its own frame', () => {
+    const variant = transformLayout(source, 'title', [], 'deck', 'announcement');
+    expect(variant.problems).toEqual([]);
+    expect(variant.files['layout.css']).toContain(
+      ":where(.kit-frame[data-layout='announcement']) .kit-cover-text {",
+    );
+    expect(variant.files['layout.css']).not.toMatch(/^\s*\.kit-cover-[\w-]+\s*\{/mu);
+    expect(variant.files['layout.css']).not.toContain("[data-layout='title']");
+  });
   it('ejects every layout of the catalog without a problem', () => {
     expect(source.problems).toEqual([]);
     expect(source.names).toHaveLength(64);

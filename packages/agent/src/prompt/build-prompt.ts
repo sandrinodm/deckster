@@ -99,7 +99,8 @@ export function buildPrompt(turn: TurnRequest): string {
     lines.push(
       "Your previous turn wrote files that are not the deck's content, which is " +
         'not allowed: you may edit only slide files (.mdx, .tsx) in slides/ and ' +
-        'media and data in assets/ and public/ of your working copy, and change ' +
+        'media and data in assets/ and public/, and deck layout source in layouts/ of your ' +
+        'working copy. Change ' +
         'the slide list only with the `new_slide`, `reorder_slides` and ' +
         '`remove_slide` deck tools. The editor did not take these (or put them ' +
         'back), so those changes are gone:',

@@ -125,6 +125,7 @@ export function checkContract(value: unknown, generated = false): Problem[] {
     ...titleProblems(contract, where),
     ...checksProblems(contract, where),
     ...replacesProblems(contract, where),
+    ...fallbackProblems(contract, where),
     ...exampleProblems(contract, where, generated),
   ];
 }
@@ -681,6 +682,31 @@ function checksProblems(contract: AnyLayoutContract, where: string): Problem[] {
             'problems.',
         },
       ];
+}
+
+/**
+ * Rejects a fallback that cannot name a different layout.
+ */
+function fallbackProblems(contract: AnyLayoutContract, where: string): Problem[] {
+  const fallback: unknown = Reflect.get(contract, 'fallback');
+  if (fallback === undefined) {
+    return [];
+  }
+
+  if (
+    typeof fallback === 'string' &&
+    KEBAB_CASE_PATTERN.test(fallback) &&
+    fallback !== contract.name
+  ) {
+    return [];
+  }
+
+  return [
+    {
+      message: `${where}: \`fallback\` must be a different kebab-case layout name.`,
+      fix: 'Set fallback to the name of a kit or engine layout, or remove it.',
+    },
+  ];
 }
 
 /**

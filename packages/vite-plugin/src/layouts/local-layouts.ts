@@ -1,4 +1,5 @@
 import { isSafeName } from '@deckster/brand';
+import { readDefaultCallProperty } from '@deckster/brand/node';
 import {
   DECK_CONFIG_CALLEE,
   forgetLoaded,
@@ -18,7 +19,6 @@ import type { LayoutProblem } from '#layouts/layout-problem.ts';
 
 import { displayPath } from '#decks/deck-paths.ts';
 import { checkContract } from '#layouts/check-contract.ts';
-import { readDefaultCallProperty } from '#layouts/default-call-property.ts';
 import {
   importContracts,
   SHARED_LAYOUTS_DIR,
@@ -159,9 +159,9 @@ export type LocalLayouts = {
   readonly catalogs: readonly LocalCatalog[];
 
   /**
-   * The names of the kit and engine layouts these layouts replace (their contracts say `replaces:
-   * true` and passed the compatibility check), which the kit then does not load. Filled in by
-   * `deckCatalog`; `localLayouts` alone leaves it empty.
+   * The names of layouts these layouts replace, including brand layouts overridden by a deck. The
+   * kit skips any of its own components with these names. Filled in by `deckCatalog`;
+   * `localLayouts` alone leaves it empty.
    */
   readonly replaced: readonly string[];
 

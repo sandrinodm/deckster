@@ -9,9 +9,12 @@ import {
   deckBrandName,
   deckCatalog,
   DECK_SOURCE_PREFIX,
+  EXAMPLE_CASE,
   findDeck,
   LAYOUTS_DIR,
+  LIMITS_FILE,
   loadDeck,
+  loadLayoutLimits,
   type DeckBuildError,
   type DeckCatalog,
   type DeckLocation,
@@ -29,14 +32,7 @@ import type { Workspace } from '#workspace.ts';
 import { cliError, type CliError, type FileSystemError } from '#cli-error.ts';
 import { checkReplacements } from '#layouts/check-brand-layouts.ts';
 import { writeCheckWorkspace } from '#layouts/check-workspace.ts';
-import { loadLayoutLimits, LIMITS_FILE } from '#layouts/layout-limits.ts';
-import {
-  EXAMPLE_CASE,
-  exampleSlide,
-  limitSlides,
-  uniqueSlideIds,
-  type LimitSlide,
-} from '#layouts/limit-deck.ts';
+import { exampleSlide, limitSlides, uniqueSlideIds, type LimitSlide } from '#layouts/limit-deck.ts';
 import { renderIsolated, type RenderFailed, type RenderOutcome } from '#layouts/render-isolated.ts';
 import { LINT_RULES } from '#lint/rules/index.ts';
 import { lintDeck, type LintError, type LintReport } from '#lint/run-lint.ts';
@@ -311,7 +307,7 @@ export const checkLayouts = Effect.fn('checkLayouts')(function* (
     ]),
   );
   const shared = attachCatalogProblems(root, catalog, target, results);
-  // A replacement must also fit the slides the workspace's decks already have on the kit layout.
+  // Check real slides as well as examples, since a narrower replacement may still fit the samples.
   const replacing = yield* checkReplacements(root, target.brand, catalog.local, target.deck);
   attachProblems(root, replacing, target, results, shared);
 

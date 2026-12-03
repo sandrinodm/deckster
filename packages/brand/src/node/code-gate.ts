@@ -35,9 +35,9 @@ export type CodeHold = {
   readonly accept: (file: string, text: string) => void;
 
   /**
-   * Ends the hold and tells the listeners, so a server loads the files under it again.
+   * Ends the hold and tells listeners which files were copied back before release.
    */
-  readonly release: () => void;
+  readonly release: (changed?: readonly string[]) => void;
 };
 
 /**
@@ -53,7 +53,7 @@ const STATE = {
   /**
    * Called with an absolute folder whose hold ended.
    */
-  listeners: new Set<(root: string) => void>(),
+  listeners: new Set<(root: string, changed?: readonly string[]) => void>(),
 
   /**
    * Called with the absolute folders of a hold that began.
@@ -146,7 +146,7 @@ export function holdCode(roots: readonly string[]): CodeHold {
       hashes.add(hashText(text));
       hold.accepted.set(resolved, hashes);
     },
-    release: () => {
+    release: (changed = []) => {
       if (released) {
         return;
       }
@@ -155,7 +155,11 @@ export function holdCode(roots: readonly string[]): CodeHold {
       STATE.holds.delete(hold);
       for (const root of hold.roots) {
         for (const listener of STATE.listeners) {
-          listener(root);
+          if (changed.length === 0) {
+            listener(root);
+          } else {
+            listener(root, changed);
+          }
         }
       }
     },
@@ -174,10 +178,12 @@ export function isCodeHeld(file: string): boolean {
 /**
  * Listens for folders whose hold ended, so a server can load their files again.
  *
- * @param listener - Called with the absolute folder.
+ * @param listener - Called with the absolute folder and the changed files of the turn.
  * @returns Stops listening.
  */
-export function onCodeReleased(listener: (root: string) => void): () => void {
+export function onCodeReleased(
+  listener: (root: string, changed?: readonly string[]) => void,
+): () => void {
   STATE.listeners.add(listener);
   return () => {
     STATE.listeners.delete(listener);

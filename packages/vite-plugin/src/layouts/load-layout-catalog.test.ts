@@ -1,3 +1,4 @@
+import { defineLayoutContract } from '@deckster/engine/layout';
 import * as kitCatalog from '@deckster/kit/catalog';
 import { NodeFileSystem } from '@effect/platform-node';
 import { describe, expect, it, layer } from '@effect/vitest';
@@ -24,6 +25,56 @@ function throwingCheck(): never {
 }
 
 layer(NodeFileSystem.layer)('loadLayoutCatalog', (it) => {
+  it.effect('checks the displaced brand code layout’s limit cases against a deck replacement', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: 'deck-layout-limits-' });
+      const brandDir = path.join(root, 'brands/demo/layouts/kpi-wall');
+      yield* fs.makeDirectory(brandDir, { recursive: true });
+      const limitFile = path.join(brandDir, 'limits.ts');
+      yield* fs.writeFileString(
+        limitFile,
+        "export default [{ name: 'two-columns', frontmatter: { columns: 2 }, filled: [] }];\n",
+      );
+      const original = defineLayoutContract({
+        name: 'kpi-wall',
+        description: 'KPI wall.',
+        schema: Schema.Struct({ columns: Schema.Literals([2, 3]) }),
+        slots: { body: { description: 'The figures.', required: true, accepts: ['text'] } },
+        budget: {},
+        example: { frontmatter: { columns: 3 }, body: 'Figures.\n' },
+      });
+      const deck = 'decks/talk/layouts/kpi-wall/contract.ts';
+      const merged = yield* mergeLayoutCatalog(undefined, {
+        local: [
+          {
+            source: 'brand-code:demo',
+            ref: {
+              file: path.join(brandDir, 'contract.ts'),
+              displayPath: 'brands/demo/layouts/kpi-wall/contract.ts',
+            },
+            exported: original,
+          },
+          {
+            source: 'deck:talk',
+            ref: { file: path.join(root, deck), displayPath: deck },
+            exported: {
+              ...original,
+              replaces: true,
+              schema: Schema.Struct({ columns: Schema.Literal(3) }),
+            },
+          },
+        ],
+      });
+      expect(merged.index.get('kpi-wall')?.source).toBe('brand-code:demo');
+      expect(merged.clashes).toEqual([
+        expect.objectContaining({
+          code: 'layout-replace-breaks',
+          message: expect.stringContaining('two-columns'),
+        }),
+      ]);
+    }),
+  );
   it.effect('loads the engine catalog, then the kit catalog over it', () =>
     Effect.gen(function* () {
       const catalog = yield* loadLayoutCatalog();

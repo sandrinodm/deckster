@@ -8,17 +8,18 @@ const HELP = `Usage: deckster layouts [deck] [--brand <name>] [--summary] [--jso
        deckster layouts new <name> (--brand <brand> | --deck <deck>) [--json]
        deckster layouts check [name] (--brand <brand> | --deck <deck>) [--json]
        deckster layouts eject <name...> (--brand <brand> | --deck <deck>) [--keep-shared] [--json]
+       deckster layouts eject <kit-layout> --as <new-name> (--brand <brand> | --deck <deck>) [--json]
        deckster layouts eject --all --brand <brand> [--keep-shared] [--json]
-       deckster layouts diff <name> (--brand <brand> | --deck <deck>) [--fail-on-change] [--json]
+       deckster layouts diff <name> (--brand <brand> | --deck <deck>) [--fail-on-change] [--apply [--dry-run]] [--json]
 
 Lists the layouts a slide can name in its \`layout:\` frontmatter: the engine's and the kit's, the
 ones the deck's brand brings in brands/<name>/layouts.ts (source "brand:<name>") and as code in
 brands/<name>/layouts/<layout>/ (source "brand-code:<name>"), and the deck's own code layouts in
 decks/<deck>/layouts/<layout>/ (source "deck:<deck>"). The deck's and the brand's layouts are the
-template the organisation expects, so prefer them when one fits; slides on a brand data layout fall
-back to its kit layout when the deck moves to a brand without it. A code layout with a problem is
+template the organisation expects, so prefer them when one fits. A brand data layout or a brand
+code layout with a literal fallback can fall back when a deck moves to a brand without it. A code layout with a problem is
 left out, with a warning on stderr (and in "warnings" with --json) that names it and the fix. A code
-layout that replaces a kit layout is marked "replaces the kit's <name>" and has \`replaces\` in --json.
+layout that replaces another has \`replaces\` in --json, including deck overrides of brand layouts.
 
 Arguments:
   deck          Deck folder name under decks/. Default: $DECK, else "${DEFAULT_DECK}", else the only deck.
@@ -41,7 +42,7 @@ Subcommands:
                 one named: each folder has contract.ts and layout.tsx, both name the layout, the
                 contract imports only what a contract may, loads and passes the contract checks,
                 its name is not taken, a layout with \`replaces: true\` keeps what slides of the
-                kit layout it replaces use (the decks' own slides included), and limits.ts
+                original layout use (the decks' own slides included), and limits.ts
                 (optional) is a list of limit cases. Then it renders each layout with no error
                 through the lint server, in a temporary folder (nothing is written to the
                 workspace): its contract's example, and every limit case with the title, eyebrow
@@ -69,7 +70,7 @@ Subcommands:
                 layouts is copied into its folder and scoped to it. A kit layout without a
                 stylesheet of its own (demo) gets an empty layout.css that layout.tsx imports. The kit layout and its stylesheet are no longer loaded for that brand or deck.
                 Each folder also gets .eject/: the files as written and eject.json ({ layout,
-                deckster, files: { <path>: <sha256> } }), which \`diff\` reads; leave it as it is.
+                sourceLayout?, deckster, files: { <path>: <sha256> } }), which \`diff\` reads; leave it as it is.
                 Refuses a name that is not a kit layout (\`brand\`, the renderer of data layouts,
                 is not one), a layout whose folder exists, a brand that is not a folder of this
                 workspace, --all with --deck, a deck layout the deck's brand already replaces, a
@@ -80,9 +81,9 @@ Subcommands:
                 wrote.
   diff <name>   Shows what the kit changed in an ejected layout since it was ejected: it ejects the
                 current kit layout in memory and prints a unified diff from the files in .eject/ to
-                that, on standard output, helpers in _shared/ included. Your own edits play no part;
-                apply the changes you want by hand. It says so on standard error when the kit's
-                layout no longer ejects cleanly (a private import with no place in a copy) or when
+                that, on standard output, helpers in _shared/ included. Use --apply to merge the
+                kit's changes with your workspace edits. It warns on stderr when the kit's layout
+                no longer ejects cleanly (a private import with no place in a copy) or when
                 .eject/ was changed. It fails for a layout without .eject/eject.json and for a
                 symbolic link on the way to .eject/. Exit code: 0 unless the command fails, or
                 --fail-on-change finds a change.
@@ -104,6 +105,8 @@ Options:
                 catalog.
   --deck <deck>
                 For new, check, eject and diff, the deck whose layouts/ to use.
+  --as <name>   For eject: fork exactly one kit layout under a free name. The original stays
+                available and diff still tracks its upstream source.
   --all         For eject: every layout of the kit's catalog that the brand has no folder for yet,
                 into one brand. A layout is left out, not an error, when a deck of the brand has a
                 layout folder of its name; skippedForDecks lists those. From then on kit fixes reach those layouts only through
@@ -111,6 +114,10 @@ Options:
   --keep-shared
                 For eject: keep helpers in layouts/_shared/ that differ from the ones it would
                 write (your edits, or an earlier version's); the new layouts use them as they are.
+  --apply       For diff: three-way merge the working files with the current kit and .eject/.
+                A clean merge refreshes .eject/. Conflicts write markers, keep the old baseline
+                and exit with 1.
+  --dry-run     For diff --apply: report planned updates and conflicts without writing.
   --fail-on-change
                 For diff: exit with 1 when the kit changed the layout or it no longer ejects
                 cleanly.
@@ -132,7 +139,9 @@ Options:
                 For diff: { ok, brand, deck, layout, dir, ejectedWith, current, changed, files:
                 [{ path, status, diff }], problems, provenanceEdited }; status is unchanged,
                 changed, added or removed, path is a file of the layout or _shared/<file>, and
-                problems says why the kit's layout no longer ejects cleanly.
+                problems says why the kit's layout no longer ejects cleanly. With --apply, also
+                apply: { dryRun, applied, files: [{ path, status }], conflicts }. Status is
+                unchanged, updated, added, removed, retained or conflict.
                 Otherwise print { deck, slideFrontmatter, warnings, layouts }. slideFrontmatter is the JSON Schema of
                 the fields every slide takes. Each layout has name, source (a package such as
                 "@deckster/kit", "brand:<name>" for a brand data layout, "brand-code:<name>" for

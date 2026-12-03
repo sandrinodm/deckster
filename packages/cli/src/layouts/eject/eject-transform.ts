@@ -194,6 +194,11 @@ export type EjectedLayout = {
   readonly name: string;
 
   /**
+   * The original kit layout when this is a variant.
+   */
+  readonly sourceLayout?: string;
+
+  /**
    * The files of the layout's folder, by file name.
    */
   readonly files: Readonly<Record<string, string>>;
@@ -378,6 +383,7 @@ export function transformLayout(
   name: string,
   limits: readonly LimitCase[],
   owner: ClassOwner = 'brand',
+  as: string = name,
 ): EjectedLayout {
   const closure = closureOf(source, name);
   if (closure === undefined) {
@@ -441,13 +447,61 @@ export function transformLayout(
     files[STYLESHEET_FILE] = emptyStylesheet(name);
   }
 
-  files[LIMITS_FILE] = limitsSource(limits);
+  if (as !== name) {
+    for (const [file, text] of Object.entries(files)) {
+      files[file] = renameLayoutReferences(file, text, name, as);
+    }
+
+    const stylesheet = files[STYLESHEET_FILE];
+    if (stylesheet !== undefined) {
+      const scoped = scopeStylesheet(stylesheet, as);
+      files[STYLESHEET_FILE] = scoped.css;
+      job.problems.push(...scoped.problems.map((problem) => `${STYLESHEET_FILE}: ${problem}`));
+    }
+  }
+
+  const cases = limits.map((item) => {
+    if (item.frontmatter.layout !== name || as === name) {
+      return item;
+    }
+
+    return { ...item, frontmatter: { ...item.frontmatter, layout: as } };
+  });
+  files[LIMITS_FILE] = limitsSource(cases);
   const shared: Record<string, string> = {};
   for (const file of [...closure.copied, ...helperStyles]) {
     shared[path.posix.basename(file)] = transformFile(job, file);
   }
 
-  return { name, files, shared, problems: [...new Set(job.problems)] };
+  return {
+    name: as,
+    ...(as === name ? {} : { sourceLayout: name }),
+    files,
+    shared,
+    problems: [...new Set(job.problems)],
+  };
+}
+
+/**
+ * Retargets the layout identity in the contract, component and per-layout selectors.
+ */
+function renameLayoutReferences(
+  file: string,
+  text: string,
+  source: string,
+  target: string,
+): string {
+  if (file.endsWith('.css')) {
+    return text
+      .replaceAll(`[data-layout='${source}']`, `[data-layout='${target}']`)
+      .replaceAll(`[data-layout="${source}"]`, `[data-layout="${target}"]`);
+  }
+
+  return text
+    .replace(`  name: '${source}',\n  replaces: true,\n`, `  name: '${target}',\n`)
+    .replace(`  name: '${source}',`, `  name: '${target}',`)
+    .replaceAll(`layout: '${source}'`, `layout: '${target}'`)
+    .replaceAll(`layout="${source}"`, `layout="${target}"`);
 }
 
 /**

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { holdCode, type CodeHold } from '#node/code-gate.ts';
 import { hashRegular, ioError } from '#node/content-io.ts';
 import {
+  CONTENT_FOLDER_NAMES,
   isContentDirectory,
   isContentFile,
   STAGING_LIMITS,
@@ -423,7 +424,7 @@ export const assertDeckFolder = Effect.fn('assertDeckFolder')(function* (
 ): Effect.fn.Return<string, TurnGuardError, FileSystem.FileSystem> {
   const fs = yield* FileSystem.FileSystem;
   const folder = deckFolder({ workspaceRoot, deck });
-  const fix = `Make decks/${deck} and its slides/, assets/ and public/ plain folders inside the workspace (no symbolic links).`;
+  const fix = `Make decks/${deck} and its slides/, layouts/, assets/ and public/ plain folders inside the workspace (no symbolic links).`;
   if (deck === '' || deck.includes('/') || deck.includes('\\') || deck.startsWith('.')) {
     return yield* turnGuardError(`"${deck}" is not a deck folder name.`, fix);
   }
@@ -443,7 +444,7 @@ export const assertDeckFolder = Effect.fn('assertDeckFolder')(function* (
     return yield* turnGuardError(`decks/${deck} resolves outside the workspace's decks/.`, fix);
   }
 
-  for (const name of ['slides', 'assets', 'public']) {
+  for (const name of CONTENT_FOLDER_NAMES) {
     const sub = yield* fs.lstat(path.join(folder, name)).pipe(Effect.option);
     if (Option.isSome(sub) && sub.value.type !== 'Directory') {
       return yield* turnGuardError(`decks/${deck}/${name} is not a plain folder.`, fix);
@@ -859,6 +860,7 @@ function withSynced(record: TurnRecord, change: SyncedPath): TurnRecord {
  */
 const runSync = Effect.fn('runSync')(function* (
   active: ActiveGuard,
+  includeLayouts = false,
 ): Effect.fn.Return<void, never, FileSystem.FileSystem> {
   if (active.settled) {
     return;
@@ -869,18 +871,22 @@ const runSync = Effect.fn('runSync')(function* (
   const blobsDir = guardBlobsDir(target.workspaceRoot, target.deck);
   const recordFile = turnRecordFile(target.workspaceRoot, target.deck);
   const prefix = `decks/${target.deck}/`;
-  const synced = yield* syncStaging(active.staging, {
-    keepImage: (file, hash) =>
-      keepBlob(blobsDir, file, hash).pipe(Effect.provideService(FileSystem.FileSystem, fs)),
-    writeAhead: (change: AppliedChange) =>
-      Effect.suspend(() => {
-        active.record = withSynced(active.record, { ...change, path: `${prefix}${change.path}` });
-        return writeRecord(recordFile, active.record).pipe(
-          Effect.provideService(FileSystem.FileSystem, fs),
-          Effect.mapError((error) => ioError(recordFile, 'write', new Error(error.message))),
-        );
-      }),
-  }).pipe(Effect.timeoutOption(SYNC_DEADLINE_MS), Effect.result);
+  const synced = yield* syncStaging(
+    active.staging,
+    {
+      keepImage: (file, hash) =>
+        keepBlob(blobsDir, file, hash).pipe(Effect.provideService(FileSystem.FileSystem, fs)),
+      writeAhead: (change: AppliedChange) =>
+        Effect.suspend(() => {
+          active.record = withSynced(active.record, { ...change, path: `${prefix}${change.path}` });
+          return writeRecord(recordFile, active.record).pipe(
+            Effect.provideService(FileSystem.FileSystem, fs),
+            Effect.mapError((error) => ioError(recordFile, 'write', new Error(error.message))),
+          );
+        }),
+    },
+    includeLayouts,
+  ).pipe(Effect.timeoutOption(SYNC_DEADLINE_MS), Effect.result);
   if (Result.isFailure(synced)) {
     active.syncFailure = `The working copy could not be brought into the deck: ${synced.failure.message}`;
     return;
@@ -1157,7 +1163,7 @@ const settleGuard = Effect.fn('settleGuard')(function* (
 ): Effect.fn.Return<GuardOutcome, TurnGuardError, FileSystem.FileSystem> {
   const fs = yield* FileSystem.FileSystem;
   const { target } = active;
-  yield* runSync(active);
+  yield* runSync(active, true);
   const retired = yield* retireStaging(active.staging).pipe(Effect.result);
   const copiesRelative = `.deck/agent/${target.deck}/reverted/${active.record.turn}`;
   const restored = yield* restoreToRecord({
@@ -1187,7 +1193,10 @@ const settleGuard = Effect.fn('settleGuard')(function* (
     .pipe(Effect.ignore);
   active.settled = true;
   ACTIVE.delete(deckFolder(target));
-  active.hold.release();
+  const layoutChanges = kept
+    .filter((change) => change.path.startsWith(`decks/${target.deck}/layouts/`))
+    .map((change) => path.join(target.workspaceRoot, change.path));
+  active.hold.release(layoutChanges);
   const failures = [
     active.syncFailure,
     Result.isFailure(retired)

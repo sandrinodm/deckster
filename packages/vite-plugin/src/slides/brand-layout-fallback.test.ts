@@ -46,6 +46,45 @@ layer(NodeFileSystem.layer)('withBrandLayoutFallback', (it) => {
   const kit = (): Effect.Effect<LayoutCatalogIndex, unknown, FileSystem.FileSystem> =>
     loadLayoutCatalog();
 
+  it.effect(
+    'allows a replaced kit fallback but ignores a private deck fallback in foreign code',
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: 'deck-code-fallback-' });
+        for (const [name, fallback] of [
+          ['foreign-private', 'local-only'],
+          ['foreign-cover', 'title'],
+        ]) {
+          const dir = path.join(root, 'brands/other/layouts', name ?? '');
+          yield* fs.makeDirectory(dir, { recursive: true });
+          yield* fs.writeFileString(
+            path.join(dir, 'contract.ts'),
+            `export default defineLayoutContract({ name: '${name}', fallback: '${fallback}' });\n`,
+          );
+        }
+
+        const catalog = new Map(yield* kit());
+        const cover = catalog.get('title');
+        expect(cover).toBeDefined();
+        if (cover === undefined) {
+          return;
+        }
+
+        catalog.set('title', { ...cover, source: 'deck:talk', replaces: '@deckster/kit' });
+        const contract = { ...cover.contract, name: 'local-only' };
+        catalog.set('local-only', { contract, source: 'deck:talk' });
+        const context = { workspaceRoot: root, brand: 'current' };
+        const privateSlide = { layout: 'foreign-private' };
+        expect(yield* withBrandLayoutFallback(privateSlide, catalog, context, REF)).toBe(
+          privateSlide,
+        );
+        expect(
+          yield* withBrandLayoutFallback({ layout: 'foreign-cover' }, catalog, context, REF),
+        ).toEqual({ layout: 'title' });
+      }),
+  );
+
   it.effect('swaps another brand’s layout for the fallback its brand names', () =>
     Effect.gen(function* () {
       const catalog = yield* kit();

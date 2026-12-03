@@ -21,7 +21,7 @@ Claude Code 2.1.325: signed in with claude.ai (max)
 Codex 0.169.0: signed in with ChatGPT
   Note: Codex 0.169.0 is installed; the adapter was tested with 0.167.x (recorded with 0.167.2). If turns fail, check the recorded transcripts against this version.
 
-The agent edits only the deck's content: slide files (.mdx, .tsx) in slides/ and media and data in assets/ and public/, in a working copy the editor copies into the deck; the slide list changes only through the deck tools, and anything else it writes is ignored.
+The agent edits only the deck's content: slide files (.mdx, .tsx) in slides/, media and data in assets/ and public/, and code layouts in layouts/, in a working copy the editor copies into the deck; the slide list changes only through the deck tools, and anything else it writes is ignored.
 ```
 
 Then start a deck with the panel (`a` toggles it), or serve only the MCP tools for an agent you
@@ -46,25 +46,25 @@ A turn may create, change or delete only the deck's content. The list is `CONTEN
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `slides/`                 | `mdx`, `tsx`                                                                                                                       |
 | `assets/`, `public/`      | `png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`, `svg`, `webm`, `mp4`, `mov`, `m4v`, `mp3`, `m4a`, `wav`, `ogg`, `opus`, `json`, `csv` |
+| `layouts/`                | `contract.ts`, `layout.tsx`, `layout.css`, `limits.ts` per layout, and `ts`, `tsx`, `css` helpers under `_shared/`                 |
 
 The slide list in `deck.config.ts` changes only through three MCP tools, `new_slide`,
 `reorder_slides` and `remove_slide`, which write the config themselves. The `comments` tool can
 list review comments and resolve one. There is no flag that widens the scope.
 
-A turn cannot change anything else: not `deck.config.ts` by hand, `package.json`, `tsconfig.json`,
-any stylesheet, `.ts` helper modules, code layouts (`layouts/`), `apps/`, `lib/`, `.feedback/`,
-fonts, brands, packages or anything outside the deck. How that holds:
+Deck configuration, package files, hidden layout files, `apps/`, `lib/`, `.feedback/`, fonts,
+brands and other decks remain read-only through the working copy.
 
 - The provider never writes in the deck. Each turn gets a fresh working copy under
   `.deck/agent/<deck>/work/` holding clones of the content files only, and the provider's limits
   name only that folder. Codex gets it through its OS sandbox (`-C <work>/slides`, `--add-dir` for
-  `assets/` and `public/`, no network). Claude gets it through permission rules (`Edit(...)` allow
-  rules per folder and extension, deny rules for `decks/`, `brands/`, the config, `*.css` and
-  `.claude/`, no `Skill`, `--setting-sources ""`). Claude's limits are rules, not a sandbox.
+  `assets/`, `public/` and `layouts/`, no network). Claude gets it through permission rules
+  (`Edit(...)` allow rules scoped to the working copy and deny rules for `decks/`, `brands/`, the
+  config, hidden layout files and `.claude/`, no `Skill`, `--setting-sources ""`).
 - The sync is the only way content enters the deck: every second while the provider runs, before
-  each deck tool that reads the deck, and once more when the turn ends. It takes plain content
-  files only; links, FIFOs, hard links, unsafe names and oversized files are ignored and reported
-  to the panel.
+  each deck tool that reads the deck, and once more when the turn ends. Layout files are copied
+  back only at the end, while the code hold is active. The sync ignores links, FIFOs, hard links,
+  unsafe names and oversized files, and reports them in the panel.
 - After the turn every other file of the deck and of its brand is compared with a record taken
   before it, and anything that changed is put back (a copy goes to `.deck/agent/<deck>/reverted/`).
   Until then the dev server does not import the deck's config or brand, nor the contracts of their

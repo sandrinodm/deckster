@@ -3,7 +3,7 @@ import type { AnyLayoutContract } from '@deckster/engine/layout';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { chromeTextNode, slideInput } from '#pptx/deck.fixture.ts';
+import { chromeTextNode, slideInput, titleNode } from '#pptx/deck.fixture.ts';
 import { layoutPlaceholders, masterSpecs, matchesSource } from '#pptx/layout-specs.ts';
 import { surfaceThemeFixture } from '#pptx/theme.fixture.ts';
 import { line, paragraph, run, runStyle, textNode } from '#scene/scene.fixture.ts';
@@ -74,6 +74,34 @@ describe('placeholder mapping', () => {
     const unused = master?.layouts.find(({ name }) => name === 'statement');
     expect(unused?.used).toBe(false);
     expect(unused?.chrome?.map(({ key }) => key).join(' ')).toContain('Internal');
+  });
+
+  it('uses the measured title box when a code layout replaces a brand layout', () => {
+    const name = 'brand-cover';
+    const dataLayout = {
+      name,
+      label: 'Old brand cover',
+      title: { box: [120, 420, 1200, 300] },
+      regions: [],
+      layers: {},
+    } as unknown as BrandLayoutTokens;
+    const replacement = {
+      name,
+      replaces: true,
+      pptx: {
+        type: 'content',
+        placeholders: [{ kind: 'title', from: { selector: '.kit-title' } }],
+      },
+    } as unknown as AnyLayoutContract;
+    const slides = [slideInput(0, [titleNode(1, 'Hello')], { layout: name })];
+    const [master] = masterSpecs(
+      { layouts: [replacement], slides, brand: { ...brand(), layouts: [dataLayout] } },
+      { themes: [surfaceThemeFixture()], font: undefined },
+    );
+    const spec = master?.layouts.find((layout) => layout.name === name);
+    expect(spec?.label).toBeNull();
+    expect(spec?.placeholders[0]?.rect).toMatchObject({ x: 128, y: 165.6, width: 800 });
+    expect(spec?.placeholders[0]?.rect.height).toBeCloseTo(63);
   });
 
   it('names a title slide title ctrTitle and numbers the other placeholders', () => {

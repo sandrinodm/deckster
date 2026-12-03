@@ -360,7 +360,9 @@ function describeLayout(
     name: contract.name,
     source,
     ...(replaces === undefined ? {} : { replaces }),
-    fallback: source.startsWith(BRAND_SOURCE_PREFIX) ? (brandLayout?.fallback ?? null) : null,
+    fallback: source.startsWith(BRAND_SOURCE_PREFIX)
+      ? (brandLayout?.fallback ?? null)
+      : (contract.fallback ?? null),
     label: source.startsWith(BRAND_SOURCE_PREFIX) ? (brandLayout?.label ?? null) : null,
     description: contract.description,
     frontmatter: withDefaults(jsonSchemaOf(contract.schema), fields),

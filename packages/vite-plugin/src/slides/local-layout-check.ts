@@ -1,11 +1,8 @@
-import type { Dirent } from 'node:fs';
-
 import { isSafeName } from '@deckster/brand';
-import { BRANDS_DIR } from '@deckster/brand/node';
+import { BRANDS_DIR, findCodeLayoutInBrands } from '@deckster/brand/node';
 import { DEFAULT_LAYOUT } from '@deckster/engine/frontmatter';
 import { KEBAB_CASE_PATTERN } from '@deckster/engine/names';
 import { Effect, Predicate } from 'effect';
-import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { LayoutProblemCode } from '#layouts/layout-problem.ts';
@@ -14,13 +11,7 @@ import type { BrandFallback } from '#slides/brand-layout-fallback.ts';
 
 import { unusableLayout, type DeckBuildError, type FileRef, type Problem } from '#errors.ts';
 import { skippedCodeLayoutProblem, type SkippedCodeLayouts } from '#layouts/brand-source.ts';
-import {
-  COMPONENT_FILE,
-  CONTRACT_FILE,
-  LAYOUTS_DIR,
-  type LocalLayout,
-  type LocalLayouts,
-} from '#layouts/local-layouts.ts';
+import { LAYOUTS_DIR, type LocalLayout, type LocalLayouts } from '#layouts/local-layouts.ts';
 
 /**
  * The problem id of a slide on a code layout that this brand does not have as code: one `brand add`
@@ -79,9 +70,8 @@ export const checkLocalLayout = Effect.fn('checkLocalLayout')(function* (
     return;
   }
 
-  const owners = yield* Effect.promise(() =>
-    brandsWithCodeLayout(fallback.workspaceRoot, name, fallback.brand),
-  );
+  const matches = yield* findCodeLayoutInBrands(fallback.workspaceRoot, name, fallback.brand);
+  const owners = matches.map((match) => match.brand);
   const [owner] = owners;
   if (owner !== undefined) {
     return yield* unusableLayout(ref, [otherBrandProblem(name, owner, owners, fallback.brand)]);
@@ -204,42 +194,10 @@ function otherBrandProblem(
     code: SKIPPED_CODE,
     message:
       `layout: There is no "${name}" layout in the ${brand} brand. It is a code layout of ` +
-      `the ${owners.join(', ')} brand, and a code layout has no fallback in another brand.`,
+      `the ${owners.join(', ')} brand, and has no usable static fallback.`,
     fix:
       `Switch the deck back to that brand (\`brand: "${owner}"\` in deck.config.ts), copy ` +
       `${BRANDS_DIR}/${owner}/${LAYOUTS_DIR}/${name}/ into ${BRANDS_DIR}/${brand}/${LAYOUTS_DIR}/, ` +
       'or use another layout.',
   };
-}
-
-/**
- * The brands in the workspace, other than `except`, that have a code layout folder with this name:
- * `brands/<brand>/layouts/<name>/` holding a `contract.ts` or a `layout.tsx`. Only folders are
- * listed; no file of another brand is read or imported. Like `findLayoutInBrands`, it reads the
- * disk directly, so checking a slide needs no file system service.
- *
- * @param workspaceRoot - The absolute workspace root.
- * @param name - The layout name, a safe kebab-case name.
- * @param except - The brand folder to leave out, the deck's own.
- * @returns The brand names, sorted; empty when `brands/` cannot be read.
- */
-async function brandsWithCodeLayout(
-  workspaceRoot: string,
-  name: string,
-  except: string,
-): Promise<string[]> {
-  const brandsDir = path.join(workspaceRoot, BRANDS_DIR);
-  const entries = await readdir(brandsDir, { withFileTypes: true }).catch((): Dirent[] => []);
-  const brands = entries
-    .filter((entry) => entry.isDirectory() && isSafeName(entry.name) && entry.name !== except)
-    .map((entry) => entry.name)
-    .toSorted();
-  const found = await Promise.all(
-    brands.map(async (brand) => {
-      const folder = path.join(brandsDir, brand, LAYOUTS_DIR, name);
-      const files = await readdir(folder).catch((): string[] => []);
-      return files.includes(CONTRACT_FILE) || files.includes(COMPONENT_FILE) ? [brand] : [];
-    }),
-  );
-  return found.flat();
 }

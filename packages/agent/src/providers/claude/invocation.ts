@@ -1,4 +1,9 @@
-import { CONTENT_FOLDER_NAMES, CONTENT_FOLDERS } from '@deckster/brand/node';
+import {
+  CONTENT_FOLDER_NAMES,
+  CONTENT_FOLDERS,
+  DECK_LAYOUT_FILES,
+  LAYOUT_HELPER_EXTENSIONS,
+} from '@deckster/brand/node';
 import path from 'node:path';
 
 import type { Invocation, InvocationContext } from '#providers/provider-types.ts';
@@ -57,16 +62,23 @@ export function claudeEditRules(
   context: Pick<InvocationContext, 'workspaceRoot' | 'workingCopy'>,
 ): readonly string[] {
   const base = workingCopyRelative(context);
-  return CONTENT_FOLDER_NAMES.flatMap((folder) =>
+  const content = CONTENT_FOLDER_NAMES.filter((folder) => folder !== 'layouts').flatMap((folder) =>
     (CONTENT_FOLDERS[folder] ?? []).map(
       (extension) => `Edit(/${base}/${folder}/**/*.${extension})`,
     ),
   );
+  return [
+    ...content,
+    ...DECK_LAYOUT_FILES.map((file) => `Edit(/${base}/layouts/*/${file})`),
+    ...LAYOUT_HELPER_EXTENSIONS.map(
+      (extension) => `Edit(/${base}/layouts/_shared/**/*.${extension})`,
+    ),
+  ];
 }
 
 /**
  * The deny rules, a second belt over the allow rules (deny wins): every deck and brand, the deck
- * config, every stylesheet, Claude Code's own `.claude/` folder, and the `Skill` tool.
+ * config, hidden files inside layouts, Claude Code's own `.claude/` folder, and the `Skill` tool.
  *
  * @param deck - The deck folder name.
  */
@@ -76,7 +88,8 @@ export function claudeDenyRules(deck: string): readonly string[] {
     'Edit(/brands/**)',
     `Edit(/decks/${deck}/deck.config.ts)`,
     'Edit(**/deck.config.ts)',
-    'Edit(**/*.css)',
+    'Edit(**/layouts/**/.*/**)',
+    'Edit(**/layouts/**/.*)',
     'Edit(/.claude/**)',
     'Skill',
   ];
@@ -112,8 +125,8 @@ export function claudeStdin(context: InvocationContext): string {
 
 /**
  * The command line of one Claude Code turn: run from the workspace root, edits allowed only to the
- * content files of the turn's working copy (and denied for decks, brands, the deck config,
- * stylesheets and `.claude/`), no skills, web search and fetch only with `--agent-web`, the deck
+ * content files of the turn's working copy (and denied for decks, brands, the deck config, hidden
+ * layout files and `.claude/`), no skills, web search and fetch only with `--agent-web`, the deck
  * MCP server from a 0600 file (never on the command line, where `ps` shows it), no settings file at
  * all (`--setting-sources ""`: a project's `.claude/settings.json` allow rules or hooks never
  * apply), and a clean environment.

@@ -143,9 +143,11 @@ describe('standingRules', () => {
 
   it('say the agent edits only its working copy, when edits reach the deck, and where to read', () => {
     const rules = standingRules('hello', false);
-    expect(rules).toContain('Edit only there: slide files (.mdx, .tsx) in slides/');
+    expect(rules).toContain("Edit only in the active deck's working copy");
     expect(rules).toContain('when you call a deck tool');
-    expect(rules).toContain('never change it: deck.config.ts');
+    expect(rules).toContain('Keep brands, other decks, packages, configuration');
+    expect(rules).toContain('Layout edits reach the deck after the turn');
+    expect(rules).toContain('deckster layouts check');
     expect(rules).toContain('Before you write a slide, read the parts you need');
     expect(rules).toContain('`new_slide`, `reorder_slides` and `remove_slide`');
     expect(rules).not.toMatch(/work\/\d/);
