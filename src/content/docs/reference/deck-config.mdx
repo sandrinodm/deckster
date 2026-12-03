@@ -33,7 +33,9 @@ export default defineDeck({
 
 Slide ids and the brand name are kebab-case: lowercase letters and digits joined by single hyphens (`request-flow`). A `duration` goes up to 999 minutes. How a brand is picked and overridden is on [use a brand](/brands/use-a-brand/); how the presenter window and `deckster lint` use `duration` is on [speaker notes](/write-slides/speaker-notes/).
 
-Any other key is an error: the object takes these five and nothing else.
+New in 0.12.0: `date` supplies `{date}` in page chrome, `chrome` overrides named brand chrome items for the deck or by slide role (`cover`, `section`, `content`, `closing`), and `metadata` sets exported PDF/PPTX document properties (`author`, `subject`, `keywords`, `classification` and `sensitivityLabel`). New in 0.11.0: `deckster` declares a `@deckster/cli` [version range](/brands/code-layout-checks/#the-version-range) for the deck's code layouts as a string literal.
+
+Any other key is an error: the object takes these nine fields and nothing else.
 
 ## Errors
 
@@ -54,7 +56,7 @@ A key the schema does not know:
 $ deckster lint launch-review
 decks/launch-review/deck.config.ts
   error   schema: "theme" is not a deck config field.
-          Fix: Remove it. Known fields: title, slides, brand, mouseNavigation, duration.
+          Fix: Remove it. Known fields: title, slides, brand, mouseNavigation, duration, date, chrome, metadata, deckster.
 
 launch-review: 1 error, 0 warnings.
 ```

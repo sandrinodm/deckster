@@ -121,6 +121,35 @@
       },
       "hidden": {
         "type": "boolean"
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "cover",
+          "section",
+          "content",
+          "closing"
+        ]
+      },
+      "chrome": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        ]
       }
     },
     "additionalProperties": false
@@ -141,6 +170,8 @@
       "fields": {},
       "title": null,
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -232,10 +263,6 @@
               "center"
             ],
             "default": "left"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": false
           }
         },
         "additionalProperties": false
@@ -282,15 +309,6 @@
             "center"
           ],
           "hint": "Write `align: center` to centre the logo, title and subtitle on the slide, or leave it out to set them from the left."
-        },
-        "chrome": {
-          "required": false,
-          "default": false,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -298,6 +316,8 @@
         "maxChars": 36
       },
       "surface": "gradient",
+      "role": "cover",
+      "defaultChrome": false,
       "slots": {
         "body": {
           "tag": null,
@@ -397,10 +417,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": false
           }
         },
         "additionalProperties": false
@@ -441,15 +457,6 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments."
-        },
-        "chrome": {
-          "required": false,
-          "default": false,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -457,6 +464,8 @@
         "maxChars": 40
       },
       "surface": "accent",
+      "role": "section",
+      "defaultChrome": false,
       "slots": {
         "body": {
           "tag": null,
@@ -572,10 +581,6 @@
                 ]
               }
             ]
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "additionalProperties": false
@@ -611,19 +616,12 @@
             "giant"
           ],
           "hint": "Write `size: giant` to set a statement of up to 5 words across most of the slide, or leave it out."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": null,
       "surface": "inverse",
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -725,10 +723,6 @@
               "full"
             ],
             "default": "text"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "additionalProperties": false
@@ -748,15 +742,6 @@
             "full"
           ],
           "hint": "Write `width: full` to run the body across all twelve columns (a table, a chart or a component), or leave it out for the eight-column reading measure."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -764,6 +749,8 @@
         "maxChars": 90
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -902,10 +889,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "additionalProperties": false
@@ -950,15 +933,6 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -966,6 +940,8 @@
         "maxChars": 44
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -1270,10 +1246,6 @@
             },
             "minItems": 2,
             "maxItems": 4
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -1293,15 +1265,6 @@
           "default": null,
           "allowed": null,
           "hint": "List 2 to 4 stats, each with `value` (as shown, such as \"34%\", up to 8 characters), `label` (up to 48 characters, 32 in a row of four), and optionally `delta` (\"+12% since 2023\", up to 24 characters), `tone` (positive, negative or neutral; set it when a fall is good news), `trend` (up, down or flat, for a delta without a sign) and `highlight: true` for the stat that matters most."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -1309,6 +1272,8 @@
         "maxChars": 90
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -1495,10 +1460,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -1534,15 +1495,6 @@
             false
           ],
           "hint": "Write `reveal: true` to bring the terms in one per step, left to right, and the result on the last step, or leave it out to show the whole equation at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -1550,6 +1502,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -1703,10 +1657,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -1744,15 +1694,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -1760,6 +1701,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -1876,10 +1819,6 @@
                 }
               }
             }
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "additionalProperties": false
@@ -1896,15 +1835,6 @@
           "default": null,
           "allowed": null,
           "hint": "List datasets by name, each a list of rows, and name one from a chart with `data=\"name\"`: `data: { regions: [{ region: EMEA, revenue: 4.2 }] }`. Inline rows (data={[...]}) and imported JSON or CSV files work too."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -1912,6 +1842,8 @@
         "maxChars": 90
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -2065,10 +1997,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -2103,15 +2031,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once. Headings and rules stay visible; only plots reveal, with the source always visible."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -2119,6 +2038,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -2217,10 +2138,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 40
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "additionalProperties": false
@@ -2231,15 +2148,6 @@
           "default": null,
           "allowed": null,
           "hint": "Write a few words of at most 40 characters, for example `eyebrow: Budget committee`, or leave it out."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -2247,6 +2155,8 @@
         "maxChars": 90
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -2385,10 +2295,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -2424,15 +2330,6 @@
             false
           ],
           "hint": "Use `reveal: true` to start with the visible service. The first click exposes backstage work and the second exposes owners and highlights the handoff. Omit it to start with the whole blueprint visible."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -2440,6 +2337,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -2516,10 +2415,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 40
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "additionalProperties": false
@@ -2530,15 +2425,6 @@
           "default": null,
           "allowed": null,
           "hint": "Write a few words of at most 40 characters, for example `eyebrow: Budget committee`, or leave it out."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -2546,6 +2432,8 @@
         "maxChars": 48
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -2619,10 +2507,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 40
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "additionalProperties": false
@@ -2633,15 +2517,6 @@
           "default": null,
           "allowed": null,
           "hint": "Write a few words of at most 40 characters, for example `eyebrow: Budget committee`, or leave it out."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -2649,6 +2524,8 @@
         "maxChars": 48
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -2835,10 +2712,6 @@
             ],
             "maxItems": 2,
             "minItems": 2
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -2865,15 +2738,6 @@
           "default": null,
           "allowed": null,
           "hint": "Write exactly 2 workflows, each with a distinct `name` (up to 34 characters), a `situation` and an `outcome` (up to 88 characters each). Give each branch 2 to 3 `steps`. Each pairs a verb-led `action` that fits on a button (up to 32 characters) with an explanatory `detail` (up to 88 characters)."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -2881,6 +2745,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -3003,10 +2869,6 @@
             "default": {
               "example": "Example"
             }
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -3052,15 +2914,6 @@
           },
           "allowed": null,
           "hint": "Write `labels.example` above the example, up to 16 characters; it defaults to \"Example\". Translate it to match the deck’s language."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -3068,6 +2921,8 @@
         "maxChars": 50
       },
       "surface": "inverse",
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -3175,10 +3030,6 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 7
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -3204,15 +3055,6 @@
           "default": null,
           "allowed": null,
           "hint": "Write the number of the part that starts now, `current: 2` for the second item, on an agenda shown between parts; leave it out on the first agenda."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -3220,6 +3062,8 @@
         "maxChars": 48
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -3367,10 +3211,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -3399,15 +3239,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -3415,6 +3246,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -3552,7 +3385,7 @@
       "source": "@deckster/kit",
       "fallback": null,
       "label": null,
-      "description": "A person speaking for the point: a testimonial, a resident, a user, a partner. The words are set large in the brand quote style with hanging marks; `name:` and `role:` say who said it, and `photo:` sets their portrait beside the quote (cropped to it, the face kept in view with `focal`). Keep it to one to three sentences; a longer quote steps down in size and past 36 words is cut. Use statement for the talk's own claim, and team or bio to introduce people; use voices for several testimonials or conversation for an exchange.",
+      "description": "A person speaking for the point: a testimonial, a resident, a user, a partner. The words are set large in the brand quote style with hanging marks; `name:` and `personRole:` say who said it, and `photo:` sets their portrait beside the quote (cropped to it, the face kept in view with `focal`). Keep it to one to three sentences; a longer quote steps down in size and past 36 words is cut. Use statement for the talk's own claim, and team or bio to introduce people; use voices for several testimonials or conversation for an exchange.",
       "frontmatter": {
         "type": "object",
         "properties": {
@@ -3566,7 +3399,7 @@
             "minLength": 1,
             "maxLength": 40
           },
-          "role": {
+          "personRole": {
             "type": "string",
             "minLength": 1,
             "maxLength": 64
@@ -3584,10 +3417,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -3608,11 +3437,11 @@
           "allowed": null,
           "hint": "Name who said it, for example `name: Mariam Haddad` (up to 40 characters)."
         },
-        "role": {
+        "personRole": {
           "required": false,
           "default": null,
           "allowed": null,
-          "hint": "Say who they are in a few words, for example `role: Charge nurse, Eastgate General` (up to 64 characters)."
+          "hint": "Say who they are in a few words, for example `personRole: Charge nurse, Eastgate General` (up to 64 characters)."
         },
         "photo": {
           "required": false,
@@ -3631,19 +3460,12 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": null,
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -3666,10 +3488,10 @@
           "title": "What the night nurses told us",
           "eyebrow": "From the ward",
           "name": "Mariam Haddad",
-          "role": "Charge nurse, Eastgate General Hospital"
+          "personRole": "Charge nurse, Eastgate General Hospital"
         },
         "body": "The worst nights are the second and third of a heatwave, when the flats never cool down.\n\n<Notes>\nRead the quote slowly, then pause before the next slide.\n</Notes>\n",
-        "mdx": "---\nlayout: quote\ntitle: What the night nurses told us\neyebrow: From the ward\nname: Mariam Haddad\nrole: \"Charge nurse, Eastgate General Hospital\"\n---\n\nThe worst nights are the second and third of a heatwave, when the flats never cool down.\n\n<Notes>\nRead the quote slowly, then pause before the next slide.\n</Notes>\n"
+        "mdx": "---\nlayout: quote\ntitle: What the night nurses told us\neyebrow: From the ward\nname: Mariam Haddad\npersonRole: \"Charge nurse, Eastgate General Hospital\"\n---\n\nThe worst nights are the second and third of a heatwave, when the flats never cool down.\n\n<Notes>\nRead the quote slowly, then pause before the next slide.\n</Notes>\n"
       },
       "pptx": {
         "type": "content",
@@ -3751,10 +3573,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -3789,15 +3607,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -3805,6 +3614,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -3961,10 +3772,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -3993,15 +3800,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -4009,6 +3807,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -4081,7 +3881,7 @@
       "source": "@deckster/kit",
       "fallback": null,
       "label": null,
-      "description": "A named case study: a customer saying what changed, beside the numbers that show it. The title states the result; the quote (the slide body, two or three sentences) takes the wider side, with the person under it (`name:`, `role:`, a small portrait from `photo:`) and the customer's logo set small in one tone (`logo:`). One to three `metrics:` stand on an accent panel that runs to the right edge, the first set largest, each with what it measures and optionally the figure before (`from:`, shown as before → after), under an optional `timeframe:` such as \"in 6 months\". `reveal: true` shows the quote first and brings in the metrics one per step. Use it for traction and sales proof, where one or two named customers with numbers carry more than a logo wall; use quote for words without numbers, stats for numbers without a voice, and logos for a list of customers.",
+      "description": "A named case study: a customer saying what changed, beside the numbers that show it. The title states the result; the quote (the slide body, two or three sentences) takes the wider side, with the person under it (`name:`, `personRole:`, a small portrait from `photo:`) and the customer's logo set small in one tone (`logo:`). One to three `metrics:` stand on an accent panel that runs to the right edge, the first set largest, each with what it measures and optionally the figure before (`from:`, shown as before → after), under an optional `timeframe:` such as \"in 6 months\". `reveal: true` shows the quote first and brings in the metrics one per step. Use it for traction and sales proof, where one or two named customers with numbers carry more than a logo wall; use quote for words without numbers, stats for numbers without a voice, and logos for a list of customers.",
       "frontmatter": {
         "type": "object",
         "properties": {
@@ -4095,7 +3895,7 @@
             "minLength": 1,
             "maxLength": 32
           },
-          "role": {
+          "personRole": {
             "type": "string",
             "minLength": 1,
             "maxLength": 48
@@ -4184,10 +3984,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -4209,11 +4005,11 @@
           "allowed": null,
           "hint": "Name who said it, for example `name: Priya Nair` (up to 32 characters)."
         },
-        "role": {
+        "personRole": {
           "required": false,
           "default": null,
           "allowed": null,
-          "hint": "Say who they are at the customer, for example `role: Head of estates, Holloway Housing` (up to 48 characters)."
+          "hint": "Say who they are at the customer, for example `personRole: Head of estates, Holloway Housing` (up to 48 characters)."
         },
         "photo": {
           "required": false,
@@ -4259,15 +4055,6 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -4275,6 +4062,8 @@
         "maxChars": 52
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -4308,7 +4097,7 @@
           "title": "Holloway Housing cut repair waits by four fifths",
           "eyebrow": "Customer story",
           "name": "Priya Nair",
-          "role": "Head of estates, Holloway Housing",
+          "personRole": "Head of estates, Holloway Housing",
           "timeframe": "In 6 months",
           "metrics": [
             {
@@ -4324,7 +4113,7 @@
           ]
         },
         "body": "Tenants used to chase us for weeks about a split branch. Now the crew is there before anyone has to ask twice.\n\n<Footnote>Holloway Housing repair log, March to August 2026.</Footnote>\n\n<Notes>\nLet the quote land, then walk the numbers from the top.\n</Notes>\n",
-        "mdx": "---\nlayout: proof\ntitle: Holloway Housing cut repair waits by four fifths\neyebrow: Customer story\nname: Priya Nair\nrole: \"Head of estates, Holloway Housing\"\ntimeframe: In 6 months\nmetrics:\n  - value: 3 days\n    from: 14 days\n    label: Median wait for a tree repair\n  - value: \"92%\"\n    from: \"61%\"\n    label: Repairs done on the first visit\n# Give the customer's logo and the speaker's portrait as files in the deck folder:\n#   logo: { name: Holloway Housing, src: assets/logos/holloway-housing.svg }\n#   photo: assets/people/priya-nair.jpg\n---\n\nTenants used to chase us for weeks about a split branch. Now the crew is there before anyone has to ask twice.\n\n<Footnote>Holloway Housing repair log, March to August 2026.</Footnote>\n\n<Notes>\nLet the quote land, then walk the numbers from the top.\n</Notes>\n"
+        "mdx": "---\nlayout: proof\ntitle: Holloway Housing cut repair waits by four fifths\neyebrow: Customer story\nname: Priya Nair\npersonRole: \"Head of estates, Holloway Housing\"\ntimeframe: In 6 months\nmetrics:\n  - value: 3 days\n    from: 14 days\n    label: Median wait for a tree repair\n  - value: \"92%\"\n    from: \"61%\"\n    label: Repairs done on the first visit\n# Give the customer's logo and the speaker's portrait as files in the deck folder:\n#   logo: { name: Holloway Housing, src: assets/logos/holloway-housing.svg }\n#   photo: assets/people/priya-nair.jpg\n---\n\nTenants used to chase us for weeks about a split branch. Now the crew is there before anyone has to ask twice.\n\n<Footnote>Holloway Housing repair log, March to August 2026.</Footnote>\n\n<Notes>\nLet the quote land, then walk the numbers from the top.\n</Notes>\n"
       },
       "pptx": {
         "type": "two-content",
@@ -4377,10 +4166,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": false
           }
         },
         "additionalProperties": false
@@ -4414,15 +4199,6 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments."
-        },
-        "chrome": {
-          "required": false,
-          "default": false,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -4430,6 +4206,8 @@
         "maxChars": 44
       },
       "surface": "inverse",
+      "role": "content",
+      "defaultChrome": false,
       "slots": {
         "body": {
           "tag": null,
@@ -4607,10 +4385,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": false
           }
         },
         "additionalProperties": false
@@ -4683,15 +4457,6 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments. With `fit: contain`, omitted treatment defaults to plain; `cover` uses the brand default."
-        },
-        "chrome": {
-          "required": false,
-          "default": false,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -4699,6 +4464,8 @@
         "maxChars": 44
       },
       "surface": "gradient",
+      "role": "content",
+      "defaultChrome": false,
       "slots": {
         "body": {
           "tag": null,
@@ -4809,10 +4576,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -4838,15 +4601,6 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -4854,6 +4608,8 @@
         "maxChars": 60
       },
       "surface": "inverse",
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -5060,10 +4816,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -5123,15 +4875,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -5139,6 +4882,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -5272,10 +5017,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -5334,15 +5075,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -5350,6 +5082,8 @@
         "maxChars": 60
       },
       "surface": "gradient",
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -5578,10 +5312,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -5640,15 +5370,6 @@
             false
           ],
           "hint": "Use reveal: true to build. Spotlight, wipe and handoff take one click. Filmstrip takes two clicks. Omit it to show the finished visual immediately."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -5656,6 +5377,8 @@
         "maxChars": 62
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -5734,10 +5457,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           },
           "scenes": {
             "type": "array",
@@ -5921,15 +5640,6 @@
           ],
           "hint": "Start on the first scene and reveal a scene on each click. All three appear on the final frame."
         },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": null
-        },
         "scenes": {
           "required": true,
           "default": null,
@@ -5942,6 +5652,8 @@
         "maxChars": 70
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -6020,10 +5732,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           },
           "sketch": {
             "type": "object",
@@ -6222,15 +5930,6 @@
           ],
           "hint": "Start with the marked-up sketch. The click exposes the shipping design and its corresponding annotations."
         },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": null
-        },
         "sketch": {
           "required": true,
           "default": null,
@@ -6261,6 +5960,8 @@
         "maxChars": 70
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -6343,10 +6044,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           },
           "future": {
             "type": "object",
@@ -6490,15 +6187,6 @@
           ],
           "hint": "Start at the illustrated outcome on the right. Reveal its capabilities to the left, then the immediate bet farther left."
         },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": null
-        },
         "future": {
           "required": true,
           "default": null,
@@ -6523,6 +6211,8 @@
         "maxChars": 70
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -6595,10 +6285,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           },
           "periods": {
             "type": "array",
@@ -6914,15 +6600,6 @@
           ],
           "hint": "Show the three lines first, then the dependency, then the milestone."
         },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": null
-        },
         "periods": {
           "required": true,
           "default": null,
@@ -6953,6 +6630,8 @@
         "maxChars": 70
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -7044,10 +6723,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           },
           "scopes": {
             "type": "array",
@@ -7174,15 +6849,6 @@
           ],
           "hint": "Show the earlier scope positions first and reveal their direction and new positions on the click."
         },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": null
-        },
         "scopes": {
           "required": true,
           "default": null,
@@ -7213,6 +6879,8 @@
         "maxChars": 70
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -7282,10 +6950,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           },
           "map": {
             "type": "object",
@@ -7484,15 +7148,6 @@
           ],
           "hint": "Start with the geography and districts, then expose the proposal and route, then the constraint."
         },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": null
-        },
         "map": {
           "required": true,
           "default": null,
@@ -7529,6 +7184,8 @@
         "maxChars": 70
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -7628,10 +7285,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           },
           "factors": {
             "type": "array",
@@ -7770,15 +7423,6 @@
           ],
           "hint": "Show the alternative curves first, then the featured curve, then the strategic choices."
         },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": null
-        },
         "factors": {
           "required": true,
           "default": null,
@@ -7815,6 +7459,8 @@
         "maxChars": 76
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -7950,10 +7596,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -7989,15 +7631,6 @@
             false
           ],
           "hint": "Use `reveal: true` to begin assembled, expose the second layer on click one and the third, if present, on click two. The finished export shows all labels and the takeaway. Omit it to start with the layers open."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -8005,6 +7638,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -8109,10 +7744,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -8141,15 +7772,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -8157,6 +7779,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -8320,10 +7944,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -8358,15 +7978,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the columns one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -8374,6 +7985,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -8550,10 +8163,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -8590,15 +8199,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -8606,6 +8206,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -8732,10 +8334,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -8764,15 +8362,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once. Each step shows a complete question and its answer together."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -8780,6 +8369,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -8929,10 +8520,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -8961,15 +8548,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show one complete row per step, in reading order, or leave it out to show the whole grid at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -8977,6 +8555,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -9167,10 +8747,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -9199,15 +8775,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -9215,6 +8782,8 @@
         "maxChars": 40
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -9378,10 +8947,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -9416,15 +8981,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -9432,6 +8988,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -9654,10 +9212,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -9708,15 +9262,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -9724,6 +9269,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -9839,10 +9386,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 24
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -9882,15 +9425,6 @@
           "default": null,
           "allowed": null,
           "hint": "Say who works together, up to 24 characters, such as `groups: In pairs`, or leave it out."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -9898,6 +9432,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -10082,10 +9618,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -10127,15 +9659,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -10143,6 +9666,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -10362,10 +9887,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -10414,15 +9935,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the axes first, then the other items, then the item marked `us` with the note, or leave it out to show the whole map at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -10430,6 +9942,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -10662,10 +10176,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -10700,15 +10210,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -10716,6 +10217,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -10909,10 +10412,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -10957,15 +10456,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the Do column on step 1 and the Don't column on step 2, or leave it out to show both together."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -10973,6 +10463,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -11094,10 +10586,6 @@
           "reveal": {
             "type": "boolean",
             "default": true
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -11153,15 +10641,6 @@
             false
           ],
           "hint": "Defaults to true: show all choices first, then the answer on step 1. Set `reveal: false` to show the answered recap immediately."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -11169,6 +10648,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -11323,10 +10804,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -11362,15 +10839,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the old state first and the new one on the next step, or leave it out to show both at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -11378,6 +10846,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -11503,10 +10973,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -11541,15 +11007,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -11557,6 +11014,8 @@
         "maxChars": 60
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -11784,10 +11243,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -11845,15 +11300,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -11861,6 +11307,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -12043,10 +11491,6 @@
               "left"
             ],
             "default": "right"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "additionalProperties": false
@@ -12072,15 +11516,6 @@
             "left"
           ],
           "hint": "Leave it out to align columns of numbers right, or write `numbers: left` to keep every column as the table writes it."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -12088,6 +11523,8 @@
         "maxChars": 90
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -12291,10 +11728,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -12338,15 +11771,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -12354,6 +11778,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -12555,10 +11981,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -12602,15 +12024,6 @@
             false
           ],
           "hint": "Write `reveal: true` to show the items one per step, in order, or leave it out to show them all at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -12618,6 +12031,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -12766,10 +12181,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -12804,15 +12215,6 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -12820,6 +12222,8 @@
         "maxChars": 72
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -13007,10 +12411,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9-]*$"
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -13036,15 +12436,6 @@
           "default": null,
           "allowed": null,
           "hint": "Name one of the brand's image treatments, for example `treatment: plain` (every brand has it) to show a screenshot, map or chart in its own colors; `deckster brand --json` lists them under imagery.treatments."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -13052,6 +12443,8 @@
         "maxChars": 56
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -13206,7 +12599,7 @@
       "source": "@deckster/kit",
       "fallback": null,
       "label": null,
-      "description": "Introduces one person, usually the speaker: a portrait filling the left five columns, their `name:` and `role:` beside it, a few facts as a sentence or up to three bullets, and up to two `contacts:` (email, site or handle) stacked on the bottom line. Without `photo:` the portrait is a tile with their initials. Use it once, near the start; use team for three or more people and quote for someone speaking for the point. `title:` names the slide in the outline and is not shown; use persona for a user profile with goals and frustrations.",
+      "description": "Introduces one person, usually the speaker: a portrait filling the left five columns, their `name:` and `personRole:` beside it, a few facts as a sentence or up to three bullets, and up to two `contacts:` (email, site or handle) stacked on the bottom line. Without `photo:` the portrait is a tile with their initials. Use it once, near the start; use team for three or more people and quote for someone speaking for the point. `title:` names the slide in the outline and is not shown; use persona for a user profile with goals and frustrations.",
       "frontmatter": {
         "type": "object",
         "properties": {
@@ -13220,7 +12613,7 @@
             "minLength": 1,
             "maxLength": 32
           },
-          "role": {
+          "personRole": {
             "type": "string",
             "minLength": 1,
             "maxLength": 48
@@ -13266,10 +12659,6 @@
               "additionalProperties": true
             },
             "maxItems": 2
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -13290,11 +12679,11 @@
           "allowed": null,
           "hint": "Write the person's name, up to 32 characters."
         },
-        "role": {
+        "personRole": {
           "required": false,
           "default": null,
           "allowed": null,
-          "hint": "Say what they do in a line, for example `role: Programme lead, Larkfield Urban Forestry` (up to 48 characters)."
+          "hint": "Say what they do in a line, for example `personRole: Programme lead, Larkfield Urban Forestry` (up to 48 characters)."
         },
         "photo": {
           "required": false,
@@ -13319,19 +12708,12 @@
           "default": null,
           "allowed": null,
           "hint": "List up to 2 contacts, each with `label` (up to 16 characters: Email, Slides), `text` (up to 40, as people should type it: dana@larkfield.example) and optionally `href` (mailto:, tel:, https: or a path; other schemes such as javascript: are refused), which makes it a link."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": null,
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -13355,7 +12737,7 @@
           "title": "Who is speaking",
           "eyebrow": "Your speaker",
           "name": "Dana Okafor",
-          "role": "Programme lead, Larkfield Urban Forestry",
+          "personRole": "Programme lead, Larkfield Urban Forestry",
           "contacts": [
             {
               "label": "Email",
@@ -13369,7 +12751,7 @@
           ]
         },
         "body": "- Twelve years planting street trees in three cities\n- Led the Holloway Road pilot, 2024 to 2026\n\n<Notes>\nKeep this to twenty seconds: why you, then straight into why Eastgate.\n</Notes>\n",
-        "mdx": "---\nlayout: bio\ntitle: Who is speaking\neyebrow: Your speaker\nname: Dana Okafor\nrole: \"Programme lead, Larkfield Urban Forestry\"\ncontacts:\n  - label: Email\n    text: \"dana.okafor@larkfield.example\"\n    href: \"mailto:dana.okafor@larkfield.example\"\n  - label: Slides\n    text: larkfield.example/canopy\n---\n\n- Twelve years planting street trees in three cities\n- Led the Holloway Road pilot, 2024 to 2026\n\n<Notes>\nKeep this to twenty seconds: why you, then straight into why Eastgate.\n</Notes>\n"
+        "mdx": "---\nlayout: bio\ntitle: Who is speaking\neyebrow: Your speaker\nname: Dana Okafor\npersonRole: \"Programme lead, Larkfield Urban Forestry\"\ncontacts:\n  - label: Email\n    text: \"dana.okafor@larkfield.example\"\n    href: \"mailto:dana.okafor@larkfield.example\"\n  - label: Slides\n    text: larkfield.example/canopy\n---\n\n- Twelve years planting street trees in three cities\n- Led the Holloway Road pilot, 2024 to 2026\n\n<Notes>\nKeep this to twenty seconds: why you, then straight into why Eastgate.\n</Notes>\n"
       },
       "pptx": {
         "type": "two-content",
@@ -13400,7 +12782,7 @@
       "source": "@deckster/kit",
       "fallback": null,
       "label": null,
-      "description": "A user persona grounded in research: a portrait with `name:` and `role:` on the left, a prominent quotation in their own words directly above two labelled lists, `goals:` and `frustrations:`, on the right. The title states what this person needs from the product, rather than repeating their name. Without `photo:` the portrait becomes an initials tile; `focal:` and `treatment:` work as on bio. Use it to connect a design decision to a participant’s motivations and obstacles. Use bio to introduce a speaker, quote when only their words matter, or proof to show a customer’s measured outcome. Use cards or columns for findings pooled across many participants rather than one person. Override the list headings with `labels:`.",
+      "description": "A user persona grounded in research: a portrait with `name:` and `personRole:` on the left, a prominent quotation in their own words directly above two labelled lists, `goals:` and `frustrations:`, on the right. The title states what this person needs from the product, rather than repeating their name. Without `photo:` the portrait becomes an initials tile; `focal:` and `treatment:` work as on bio. Use it to connect a design decision to a participant’s motivations and obstacles. Use bio to introduce a speaker, quote when only their words matter, or proof to show a customer’s measured outcome. Use cards or columns for findings pooled across many participants rather than one person. Override the list headings with `labels:`.",
       "frontmatter": {
         "type": "object",
         "properties": {
@@ -13414,7 +12796,7 @@
             "minLength": 1,
             "maxLength": 28
           },
-          "role": {
+          "personRole": {
             "type": "string",
             "minLength": 1,
             "maxLength": 40
@@ -13472,15 +12854,11 @@
             },
             "minItems": 2,
             "maxItems": 4
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
           "name",
-          "role",
+          "personRole",
           "goals",
           "frustrations"
         ],
@@ -13499,7 +12877,7 @@
           "allowed": null,
           "hint": "Name the research persona, up to 28 characters."
         },
-        "role": {
+        "personRole": {
           "required": true,
           "default": null,
           "allowed": null,
@@ -13543,15 +12921,6 @@
           "default": null,
           "allowed": null,
           "hint": "List 2 to 4 obstacles in the person’s day, each up to 40 characters."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -13559,6 +12928,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -13591,7 +12962,7 @@
           "title": "Residents need a watering plan they can keep",
           "eyebrow": "Resident research",
           "name": "Nia Mensah",
-          "role": "Volunteer tree warden, Eastgate",
+          "personRole": "Volunteer tree warden, Eastgate",
           "labels": {
             "goals": "Goals",
             "frustrations": "Frustrations"
@@ -13606,7 +12977,7 @@
           ]
         },
         "body": "I can water on Tuesdays, but I need to know someone has the rest of the week.\n\n<Footnote>Illustrative persona based on the Eastgate watering study.</Footnote>\n\n<Notes>\nConnect the need for shared rounds to the proposed watering rota.\n</Notes>\n",
-        "mdx": "---\nlayout: persona\ntitle: Residents need a watering plan they can keep\neyebrow: Resident research\nname: Nia Mensah\nrole: \"Volunteer tree warden, Eastgate\"\nlabels:\n  goals: Goals\n  frustrations: Frustrations\ngoals:\n  - Keep the new trees alive\n  - Share the watering rounds\nfrustrations:\n  - Unclear watering advice\n  - No cover during holidays\n---\n\nI can water on Tuesdays, but I need to know someone has the rest of the week.\n\n<Footnote>Illustrative persona based on the Eastgate watering study.</Footnote>\n\n<Notes>\nConnect the need for shared rounds to the proposed watering rota.\n</Notes>\n"
+        "mdx": "---\nlayout: persona\ntitle: Residents need a watering plan they can keep\neyebrow: Resident research\nname: Nia Mensah\npersonRole: \"Volunteer tree warden, Eastgate\"\nlabels:\n  goals: Goals\n  frustrations: Frustrations\ngoals:\n  - Keep the new trees alive\n  - Share the watering rounds\nfrustrations:\n  - Unclear watering advice\n  - No cover during holidays\n---\n\nI can water on Tuesdays, but I need to know someone has the rest of the week.\n\n<Footnote>Illustrative persona based on the Eastgate watering study.</Footnote>\n\n<Notes>\nConnect the need for shared rounds to the proposed watering rota.\n</Notes>\n"
       },
       "pptx": {
         "type": "two-content",
@@ -13715,10 +13086,6 @@
           "reveal": {
             "type": "boolean",
             "default": false
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -13766,15 +13133,6 @@
             false
           ],
           "hint": "Write `reveal: true` to bring the amount in first, then the milestones one per step, then the use of funds, or leave it out to show everything at once."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -13782,6 +13140,8 @@
         "maxChars": 40
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -13914,10 +13274,6 @@
             },
             "minItems": 3,
             "maxItems": 8
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": true
           }
         },
         "required": [
@@ -13937,15 +13293,6 @@
           "default": null,
           "allowed": null,
           "hint": "List 3 to 8 sources in citation order, each with `title` (up to 80 characters, 61 for 5 to 8 sources) and optionally `author` (up to 36, 23 in two columns), `publisher` (up to 36, 23 in two columns), `year` (text, up to 9) and `url` (a full http: or https: address, up to 240 characters). Long addresses display in shortened form at a slash, dot or hyphen boundary (64 characters in one column, 40 in two); hosts are never cut and links open their full destination."
-        },
-        "chrome": {
-          "required": false,
-          "default": true,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -13953,6 +13300,8 @@
         "maxChars": 50
       },
       "surface": null,
+      "role": "content",
+      "defaultChrome": true,
       "slots": {
         "body": {
           "tag": null,
@@ -14115,10 +13464,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 56
-          },
-          "chrome": {
-            "type": "boolean",
-            "default": false
           }
         },
         "additionalProperties": false
@@ -14141,15 +13486,6 @@
           "default": null,
           "allowed": null,
           "hint": "Give the web address the room should open on their phones, starting with https://, up to 56 characters, for example `qr: https://larkfield.example/canopy`; it is drawn as a QR code with the address under it, which takes up to 44 characters without the scheme and `www.`, and parts of up to 22 between its slashes and dots."
-        },
-        "chrome": {
-          "required": false,
-          "default": false,
-          "allowed": [
-            true,
-            false
-          ],
-          "hint": "Write `chrome: false` to hide the page number, logo and progress bar on this slide, or `chrome: true` to show them."
         }
       },
       "title": {
@@ -14157,6 +13493,8 @@
         "maxChars": 40
       },
       "surface": "gradient",
+      "role": "closing",
+      "defaultChrome": false,
       "slots": {
         "body": {
           "tag": null,

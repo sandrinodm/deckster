@@ -90,7 +90,13 @@ Named image `treatments` (`none`, `rounded`, `grayscale`, `duotone` or `tint`) a
 
 <SchemaReference of="brand" section="chrome" />
 
-What is drawn around every slide: the page number (its `format` must contain `{n}` and may contain `{total}`, as in `{n} / {total}`), a footer, a progress bar on the top or bottom edge, and the logo. `skipFirst: true` hides all of it on the first slide. New in 0.5.0: that is the first shown slide, the page number and the progress bar count shown slides only, and a [hidden slide](/write-slides/hidden-slides/#two-numbering-rules) has no page number.
+Updated in 0.12.0. `chrome.items` declares named items placed in the top or bottom margin bands (`top-left`, `top`, `top-right`, `bottom-left`, `bottom`, `bottom-right`):
+
+- **`logo`** draws the surface's logo variant.
+- **`page`** draws the slide number using `format`, which must contain `{n}` and may also use `{total}`, `{title}`, `{date}` and `{section}` (shown slides only; a [hidden slide](/write-slides/hidden-slides/#two-numbering-rules) has no page number).
+- **`text`** draws repeated text — a footer, date, running `{section}` title or classification label — as one string or a per-role map (`default`, `cover`, `section`, `content`, `closing`). `{section}` follows the most recent shown section slide's title, starting on the divider itself.
+
+Every item accepts `on` (slide roles `cover`, `section`, `content`, `closing`) and `keep: true` (stays visible even when a slide sets `chrome: false`, and fails lint with `chrome-label-hidden` if media or placed elements leave no clear slot). `progress` also accepts `on`. Optional `chrome.bands.top` and `chrome.bands.bottom` paint a `background` colour role and/or inner `rule` behind visible items in that margin band. Optional `chrome.sensitivityLabels` maps classification text (case-insensitively) to Microsoft Purview sensitivity label GUIDs (`id`, `siteId`, optional `name` and `method`) written to exported PDF and PPTX metadata. Legacy brands using `pageNumber`, `footer`, `logo` and `skipFirst` continue to decode into `items`.
 
 ## motion
 

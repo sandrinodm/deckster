@@ -77,7 +77,7 @@ It runs your own `git`, so your credential helper, SSH key and `url.<base>.inste
 What it copies and what it refuses:
 
 - **Plain data.** The importer reads `brand.ts` and `layouts.ts` without running them. Write `brand.ts` as one `defineBrand` call around plain values. The importer checks the brand before installing it. After you install any missing font packages, run `deckster brand check <name>` to check the installed files and layouts.
-- **Only brand files.** `brand.ts`, `layouts.ts`, images (`svg`, `png`, `webp`, `jpg`, `jpeg`), fonts (`woff2`, `woff`, `ttf`, `otf`), documents (`md`, `txt`, `json`) and licence files. Other code, symlinks, hidden files and package files (`package.json`, lock files, `tsconfig.json` and the like) are left out, and `Left out:` lists them. At most 500 files and 50 MiB. Since 0.11.0 it also lists the names of any [code layouts](/brands/code-layouts-and-trust/) it left out in `brands/<name>/.deckster-source.json`.
+- **Only brand files by default.** `brand.ts`, `layouts.ts`, images (`svg`, `png`, `webp`, `jpg`, `jpeg`), fonts (`woff2`, `woff`, `ttf`, `otf`), documents (`md`, `txt`, `json`) and licence files. Other code, symlinks, hidden files and package files (`package.json`, lock files, `tsconfig.json` and the like) are left out, and `Left out:` lists them. At most 500 files and 50 MiB. Since 0.11.0 it lists any skipped [code layouts](/brands/code-layouts-and-trust/) in `brands/<name>/.deckster-source.json`. New in 0.12.0: pass `--allow-code` to inspect the fetched commit and eligible layout files with byte sizes, confirm trust (or `--yes` non-interactively), validate the code layouts in staging and install them alongside the brand's data.
 - **Replacement.** When the workspace already has a brand of that name, the command stops with `The workspace already has brands/nocturne/.` Pass `--force` to replace it. A successful replacement starts its report with `Replaced`. See [Recover an interrupted replacement](#recover-an-interrupted-replacement) for the recovery behavior.
 
 A source that is not a brand folder fails before anything is written:
@@ -89,7 +89,7 @@ gh:sandrinodm/deckster/decks/hello#v0.6.0 has no brand.ts, so it is not a brand 
 Point at the folder that holds brand.ts, such as gh:owner/repo/brands/<name>.
 ```
 
-`--json` prints `{ ok, brand, dir, source, commit, replaced, files, written, skipped, fonts, warnings, next }`: `skipped` has each left-out file with its reason, `fonts` each font package with its version and whether it is `installed`, and `next` the commands to run. The full help is under [`deckster brand`](/reference/cli/#cli-brand).
+`--json` prints `{ ok, brand, dir, source, commit, replaced, files, written, skipped, codeLayoutsSkipped, allowCode, fonts, warnings, next }`: `skipped` has each left-out file with its reason, `fonts` each font package with its version and whether it is `installed`, and `next` the commands to run. The full help is under [`deckster brand`](/reference/cli/#cli-brand).
 
 ### SVG artwork during installation
 

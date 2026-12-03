@@ -17,22 +17,23 @@ A turn ends when the agent finishes, when you press Stop, after 2 minutes withou
 
 ## What a turn can change
 
-Only the deck's content:
+Only the deck's content and (new in 0.12.0) deck-local code layouts:
 
 - `.mdx` and `.tsx` files in `slides/`;
 - in `assets/` and `public/`: png, jpg, jpeg, gif, webp, avif, svg, webm, mp4, mov, m4v, mp3, m4a, wav, ogg, opus, json and csv files;
+- in `layouts/`: `contract.ts`, `layout.tsx`, `layout.css` and `limits.ts` under `layouts/<name>/`, plus `.ts`, `.tsx` and `.css` helpers under `layouts/_shared/`;
 - the slide list, only through the `new_slide`, `reorder_slides` and `remove_slide` deck tools;
 - review comments, only through the `comments` tool.
 
-Not `deck.config.ts` itself, stylesheets, `.ts` helper modules, the brand or anything outside the deck: the config, the brand and helpers are code the dev server runs, and a stylesheet can make the build load JavaScript. The same holds for [code layouts](/brands/code-layouts/) (new in 0.11.0): a turn cannot write a layout, and while it runs the contracts are held, so a contract is not evaluated again until the turn ends and one never loaded before the turn fails with `layout-held`. The agent can still read the layouts through its `catalog` tool and use them in slides. [Code layouts and trust](/brands/code-layouts-and-trust/)
+Not `deck.config.ts` itself, non-layout stylesheets, hidden layout files (such as `.eject/`), `lib/`, `apps/`, the brand (or brand layouts) or anything outside the deck: those stay outside the edit scope. While a turn runs, the contracts of the deck and its brand stay held, so no contract or `limits.ts` is evaluated again until the turn ends and every non-allowed file has been verified; one never loaded before the turn fails with `layout-held`. Deck layout files edited in the working copy are copied into `decks/<deck>/layouts/` only at the end of the turn, while the hold is still active. [Code layouts and trust](/brands/code-layouts-and-trust/)
 
 ## How that is enforced
 
 **A fresh working copy per turn.** Before the turn, the editor copies the deck's content files (plain files with an allowed extension; at most 2,000 files, 256 MB a file and 2 GB in all) into a new folder under `.deck/agent/<deck>/work/`. The agent edits there and reads everything else from the workspace as it is.
 
-**The provider can write only that copy.** Codex runs in its sandbox with the copy's `slides/` as its folder and `assets/` and `public/` as its only other writable folders, with no network. Claude Code gets one permission rule per content folder and extension inside the copy, is denied `decks/`, `brands/`, `deck.config.ts`, every `.css` file and `.claude/`, loads no settings file and is not offered skills.
+**The provider can write only that copy.** Codex runs in its sandbox with the copy's `slides/` as its folder and `assets/`, `public/` and `layouts/` as its only other writable folders, with no network. Claude Code gets permission rules for the allowed working-copy folders and extensions (`slides/`, `assets/`, `public/`, `layouts/<name>/{contract.ts,layout.tsx,layout.css,limits.ts}` and `layouts/_shared/**/*.{ts,tsx,css}`), is denied `decks/`, `brands/`, `deck.config.ts`, hidden layout files, non-layout `.css` files and `.claude/`, loads no settings file and is not offered skills.
 
-**One way into the deck.** The editor syncs content from the working copy into the deck about every second, before every deck tool that reads the deck, and when the turn ends. It takes only plain content files with safe names; links, FIFOs and anything else are ignored and listed in the turn's footer. A file deleted in the copy is deleted from the deck. Then the copy is retired.
+**One way into the deck.** The editor syncs slide and asset content from the working copy into the deck about every second, before every deck tool that reads the deck, and when the turn ends. Allowed layout files under `layouts/` are copied back only when the turn ends, while the code hold remains active. It takes only plain allowed files with safe names; links, FIFOs and anything else are ignored and listed in the turn's footer. A file deleted in the copy is deleted from the deck. Then the copy is retired.
 
 **A check of everything else.** Before the turn the editor records every other file of the deck and of its brand; afterwards it puts back any that changed, keeping the version it found in `.deck/agent/<deck>/reverted/<turn>/`. If the CLI is killed during a turn, the next command that loads the deck restores it to its state before the turn and discards the copy.
 

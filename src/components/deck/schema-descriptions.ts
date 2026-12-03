@@ -41,6 +41,38 @@ const DECK_CONFIG: Record<string, Entry> = {
   },
   duration:
     "The length of the talk in minutes and seconds (`20m`, `90s`, `1m30s`). The presenter window paces against it and `time-budget` checks the slide budgets against it.",
+  date: "Optional date string interpolated wherever `{date}` appears in page chrome text or page formats. New in 0.12.0.",
+  chrome:
+    "Per-deck overrides for named brand chrome items: `false` hides an item, `true` shows it, a string replaces its text/format, or an object sets per-role wording (`default`, `cover`, `section`, `content`, `closing`) and visible roles (`on`). New in 0.12.0.",
+  "chrome.<name>.default": "Default text or format for this chrome item across roles.",
+  "chrome.<name>.cover": "Text or format override on slides with the `cover` role.",
+  "chrome.<name>.section": "Text or format override on slides with the `section` role.",
+  "chrome.<name>.content": "Text or format override on slides with the `content` role.",
+  "chrome.<name>.closing": "Text or format override on slides with the `closing` role.",
+  "chrome.<name>.text": "Plain string or per-role map (`default`, `cover`, `section`, `content`, `closing`) for a text or page chrome item.",
+  "chrome.<name>.text.default": "Default text or format across roles.",
+  "chrome.<name>.text.cover": "Text or format on slides with the `cover` role.",
+  "chrome.<name>.text.section": "Text or format on slides with the `section` role.",
+  "chrome.<name>.text.content": "Text or format on slides with the `content` role.",
+  "chrome.<name>.text.closing": "Text or format on slides with the `closing` role.",
+  "chrome.<name>.on": "Slide roles (`cover`, `section`, `content`, `closing`) on which this chrome item appears.",
+  metadata: "Document metadata written to exported PDF and PPTX files, including classification and Microsoft Purview sensitivity labels. New in 0.12.0.",
+  "metadata.author": "Document author written to PDF and PPTX properties.",
+  "metadata.subject": "Document subject written to PDF and PPTX properties.",
+  "metadata.keywords": "Keywords list written to PDF and PPTX properties.",
+  "metadata.classification":
+    "Document-level classification label written to PDF/PPTX metadata; falls back to the deck or brand's default `classification` chrome text when omitted.",
+  "metadata.sensitivityLabel":
+    "Direct Microsoft Purview sensitivity label (`id`, `siteId`, optional `name` and `method`) written to PDF XMP and PPTX `docProps/custom.xml`; overrides any brand `chrome.sensitivityLabels` lookup.",
+  "metadata.sensitivityLabel.id": "Microsoft Purview sensitivity label GUID.",
+  "metadata.sensitivityLabel.siteId": "Microsoft Entra tenant (site) GUID.",
+  "metadata.sensitivityLabel.name": "Human-readable label name written alongside the GUID; defaults to the resolved classification text.",
+  "metadata.sensitivityLabel.method": {
+    text: "Purview assignment method (`Standard` or `Privileged`).",
+    default: "Standard",
+  },
+  deckster:
+    "Optional `@deckster/cli` version range required by the deck's code layouts, such as `>=0.11 <0.13`, read as a plain string literal. New in 0.11.0.",
 };
 
 // ------------------------------------------------------------------ brand: repeated groups
@@ -384,22 +416,90 @@ const BRAND: Record<string, Entry> = {
   "imagery.default": "The treatment images get when they name none.",
 
   // chrome
-  chrome: "What the engine draws around every slide.",
-  "chrome.pageNumber": "The slide number.",
-  "chrome.pageNumber.show": "Whether it is drawn.",
-  "chrome.pageNumber.format": "Text with `{n}` for the slide number and, optionally, `{total}` for the count: `{n} / {total}`.",
-  "chrome.pageNumber.corner": "The slide corner.",
-  "chrome.footer": "A line of footer text.",
-  "chrome.footer.show": "Whether it is drawn.",
-  "chrome.footer.text": "The footer text.",
-  "chrome.footer.corner": "The slide corner.",
+  chrome: "Named page chrome items, progress bar, margin band bars and export sensitivity label mappings. Updated in 0.12.0.",
+  "chrome.items":
+    "Named chrome items (`logo`, `page` or `text`) placed in the top or bottom margin band. Decks and slides override items by these names. New in 0.12.0.",
+  "chrome.items.<name>[kind=logo].kind": "Draws the brand logo variant for the slide's surface.",
+  "chrome.items.<name>[kind=logo].position":
+    "Band anchor: `top-left`, `top`, `top-right`, `bottom-left`, `bottom` or `bottom-right`.",
+  "chrome.items.<name>[kind=logo].on":
+    "Slide roles (`cover`, `section`, `content`, `closing`) that show this item; omitted shows on every role.",
+  "chrome.items.<name>[kind=logo].keep": {
+    text: "`true` keeps the item visible when a slide sets `chrome: false`, and fails lint (`chrome-label-hidden`) if media or placed elements leave it no clear slot.",
+    default: false,
+  },
+  "chrome.items.<name>[kind=page].kind": "Draws the slide number using `format`.",
+  "chrome.items.<name>[kind=page].position":
+    "Band anchor: `top-left`, `top`, `top-right`, `bottom-left`, `bottom` or `bottom-right`.",
+  "chrome.items.<name>[kind=page].on":
+    "Slide roles (`cover`, `section`, `content`, `closing`) that show this item; omitted shows on every role.",
+  "chrome.items.<name>[kind=page].keep": {
+    text: "`true` keeps the item visible when a slide sets `chrome: false`, and fails lint (`chrome-label-hidden`) if it has no clear slot.",
+    default: false,
+  },
+  "chrome.items.<name>[kind=page].type": {
+    text: "Type step from `typography.scale` used to render the page number.",
+    default: "label",
+  },
+  "chrome.items.<name>[kind=page].color": {
+    text: "Colour role used to render the page number.",
+    default: "muted",
+  },
+  "chrome.items.<name>[kind=page].format":
+    "Format containing `{n}` for the shown slide number; may also use `{total}`, `{title}`, `{date}` and `{section}`.",
+  "chrome.items.<name>[kind=text].kind": "Draws repeated text such as a footer, date, running section title or classification label.",
+  "chrome.items.<name>[kind=text].position":
+    "Band anchor: `top-left`, `top`, `top-right`, `bottom-left`, `bottom` or `bottom-right`.",
+  "chrome.items.<name>[kind=text].on":
+    "Slide roles (`cover`, `section`, `content`, `closing`) that show this item; omitted shows on every role.",
+  "chrome.items.<name>[kind=text].keep": {
+    text: "`true` keeps the item visible when a slide sets `chrome: false`, and fails lint (`chrome-label-hidden`) if it has no clear slot.",
+    default: false,
+  },
+  "chrome.items.<name>[kind=text].type": {
+    text: "Type step from `typography.scale` used to render the text.",
+    default: "label",
+  },
+  "chrome.items.<name>[kind=text].color": {
+    text: "Colour role used to render the text.",
+    default: "muted",
+  },
+  "chrome.items.<name>[kind=text].text":
+    "Plain string or per-role map (`default`, `cover`, `section`, `content`, `closing`); supports `{title}`, `{date}` and `{section}`.",
+  "chrome.items.<name>[kind=text].text.default": "Default text across slide roles.",
+  "chrome.items.<name>[kind=text].text.cover": "Text on slides with the `cover` role.",
+  "chrome.items.<name>[kind=text].text.section": "Text on slides with the `section` role.",
+  "chrome.items.<name>[kind=text].text.content": "Text on slides with the `content` role.",
+  "chrome.items.<name>[kind=text].text.closing": "Text on slides with the `closing` role.",
   "chrome.progress": "A progress bar along one edge.",
   "chrome.progress.show": "Whether it is drawn.",
-  "chrome.progress.edge": "The edge it runs along.",
+  "chrome.progress.edge": "The edge it runs along (`top` or `bottom`).",
   "chrome.progress.thickness": "Its thickness in canvas pixels.",
-  "chrome.logo": "The logo, placed by `logo.placement`.",
-  "chrome.logo.show": "Whether it is drawn.",
-  "chrome.skipFirst": "`true` hides all chrome on the first slide.",
+  "chrome.progress.on":
+    "Slide roles (`cover`, `section`, `content`, `closing`) that show the progress bar; omitted shows on every role. New in 0.12.0.",
+  "chrome.bands":
+    "Optional decorative fills and inner dividers drawn behind visible chrome items in the top and/or bottom margin bands. New in 0.12.0.",
+  "chrome.bands.<name>": "Band decoration for `top` or `bottom`.",
+  "chrome.bands.<name>.background": "Colour role filling the margin band behind its visible items.",
+  "chrome.bands.<name>.rule":
+    "`true` draws a 1 px inner divider in the `border` role, or pass `{ color, width }` to customise it.",
+  "chrome.bands.<name>.rule.color": {
+    text: "Colour role for the band divider.",
+    default: "border",
+  },
+  "chrome.bands.<name>.rule.width": {
+    text: "Divider stroke width in canvas pixels (1 to 8).",
+    default: 1,
+  },
+  "chrome.sensitivityLabels":
+    "Maps classification text (case-insensitively) to Microsoft Purview sensitivity label GUIDs written to exported PDF and PPTX metadata. New in 0.12.0.",
+  "chrome.sensitivityLabels.<name>.id": "Microsoft Purview sensitivity label GUID.",
+  "chrome.sensitivityLabels.<name>.siteId": "Microsoft Entra tenant (site) GUID.",
+  "chrome.sensitivityLabels.<name>.name": "Display name written alongside the GUID; defaults to the resolved classification text.",
+  "chrome.sensitivityLabels.<name>.method": {
+    text: "Purview assignment method (`Standard` or `Privileged`).",
+    default: "Standard",
+  },
 
   // motion
   motion: "Easing curves, durations and the default slide transition.",

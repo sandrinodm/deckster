@@ -47,6 +47,7 @@ The PDF is printed by Chromium from the deck in [static mode](/concepts/static-m
 - **Links**: links to the web, and links from one slide to another, stay clickable. [Links](/write-slides/links/) covers how to write both.
 - **A bookmark and a page label per slide**, so a PDF viewer's sidebar lists the slides.
 - **Tagged for screen readers**, with the deck title as the document title and the brand's language as its language.
+- **Document metadata and classification (new in 0.12.0)**: `metadata` in [`deck.config.ts`](/reference/deck-config/) writes `author`, `subject`, `keywords`, `classification` (falling back to the deck or brand's default `classification` chrome text when omitted) and optional Microsoft Purview sensitivity label properties (`metadata.sensitivityLabel`, or looked up by classification text in `chrome.sensitivityLabels` on the brand) into the PDF Info dictionary and XMP metadata.
 - **Posters for live media**: videos, iframes and apps show their poster image. Without a poster, live media exports as a stray frame or nothing; `deckster lint` warns about that (`export-missing-poster`).
 
 ## One page per step
