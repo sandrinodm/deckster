@@ -109,10 +109,15 @@ All sizes are canvas pixels on 1920x1080. A colour is a literal (`#1f2937` or `o
 
 **`imagery`**: named `treatments` (`none`, `rounded` with a radius name, `grayscale`, `duotone` with `shadow` and `highlight`, `tint` with `color` and `opacity`) and a `default`. Every brand also has `plain`, which draws a picture as it is, so slides can name it for screenshots in any brand: leave it out, or define it only as `{ type: 'none' }`.
 
-**`chrome`** contains `items` (named `logo`, `page` or `text` items) and
-`progress { show, edge, thickness, on? }`. Each item has a `position` in the top or bottom
-band (left, centre or right) and accepts `on` slide roles and `keep`. Page formats contain
-`{n}` and can use `{total}`. Text items can use `{title}` and `{date}`.
+**`chrome`** contains `items` (named `logo`, `page` or `text` items), optional `bands` (`top` and
+`bottom`, each with a `background` color role and/or `rule: true | { color?, width? }`), optional
+`sensitivityLabels` (mapping classification text to `{ id, siteId, name? }` Microsoft Purview GUIDs
+for PDF/PPTX export metadata) and `progress { show, edge, thickness, on? }`. Each item has a
+`position` in the top or bottom band (`top-left`, `top`, `top-right`, `bottom-left`, `bottom`,
+`bottom-right`) and accepts `on` slide roles (`cover`, `section`, `content`, `closing`), `keep`,
+and (for `text` and `page` items) `type` and `color` roles. Page formats contain `{n}` and can use
+`{total}`, `{title}`, `{date}` and `{section}`. Text items can use `{title}`, `{date}` and
+`{section}`.
 
 **`motion`**: named `easings` (cubic-bezier tuples), named `durations` (milliseconds), `transition { kind, duration, easing }` with kind one of `none fade slide rise push cover wipe zoom` and `duration` and `easing` naming entries of the two records. Write the easings `standard`, `emphasized` and `exit` and the durations `fast`, `base` and `slow`: they are what the kit's entrance, step reveals, chart builds and count-ups read. The records are open, so a brand without them still validates, and the framework derives each missing one (from `standard`, from `base`, or from the transition), but the brand file should state them.
 

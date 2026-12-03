@@ -126,18 +126,21 @@ values, content over budget, missing notes and a talk that runs over its `durati
 fix. `deckster shot` gives the agent, or you, a picture to look at.
 
 Brands are data. A brand is a typed `brand.ts` in `brands/<name>` with colours, surfaces, fonts,
-icons, motion and chart palettes; slides hold no raw colours or pixel positions. The same deck
-renders in another brand without an edit: `pnpm deckster lint hello --brand nocturne`. To use a
-brand that lives in another git repository, `pnpm deckster brand add gh:<owner>/<repo>/brands/<name>`
-copies its data into `brands/`; it leaves code out. The reasons behind these choices are in
-[docs/design.md](docs/design.md).
+icons, motion, page chrome and chart palettes; slides hold no raw colours or pixel positions. The
+same deck renders in another brand without an edit: `pnpm deckster lint hello --brand nocturne`. To
+use a brand that lives in another git repository, `pnpm deckster brand add gh:<owner>/<repo>/brands/<name>`
+copies its data into `brands/` (pass `--allow-code` after review to also check and copy a brand's
+code layouts). The reasons behind these choices are in [docs/design.md](docs/design.md).
 
 When the kit has no layout for a slide, a brand or a deck can ship one as React code: a folder
-`layouts/<name>/` with a `contract.ts` and a `layout.tsx`. The build, lint, export, `deckster
-layouts` and the agent treat it like a kit layout. `pnpm deckster layouts new <name> --brand
-<brand>` writes a starting point, `layouts check` renders it at its limits, and `layouts eject
-<name>` copies a kit layout so a brand or a deck can change it. [Writing a code
-layout](skills/create-presentation/references/code-layouts.md) has the rules and a worked example.
+`layouts/<name>/` with a `contract.ts` and a `layout.tsx` (with an optional static `fallback` for
+brand switching). The build, lint, export, `deckster layouts` and the agent treat it like a kit
+layout. `pnpm deckster layouts new <name> --brand <brand>` writes a starting point, `layouts check`
+renders it at its limits, `layouts eject <name>` (or `eject <name> --as <new-name>`) copies a kit
+layout so a brand or a deck can change it, and `layouts diff --apply` merges upstream kit updates
+into an ejected copy. A deck code layout with `replaces: true` can replace a kit, engine or brand
+layout. [Writing a code layout](skills/create-presentation/references/code-layouts.md) has the rules
+and a worked example.
 
 ## What it does
 
@@ -168,13 +171,17 @@ layout](skills/create-presentation/references/code-layouts.md) has the rules and
   blackout ([`@deckster/presenter`](packages/presenter/README.md)), or with `deckster present`, which opens
   the audience and presenter windows on the displays you pick
   ([deckster present and displays](https://sandrinodm.github.io/deckster/present/deck-present-and-displays/)).
-- Export a PDF with bookmarks and links, and a PPTX with editable text, a master per brand surface,
-  native charts and diagrams, speaker notes and click animations
+- Configure repeated page chrome (logo, page numbers, footers, dates, running `{section}` titles,
+  classification labels and top/bottom band bars) per brand, per deck, per slide role (`cover`,
+  `section`, `content`, `closing`) and per slide, with lint checks for hidden required labels.
+- Export a PDF with bookmarks, links, document metadata and classification/Purview sensitivity
+  properties, and a PPTX with editable text, a role-aware master per brand surface, native charts
+  and diagrams, speaker notes, custom classification/Purview properties and click animations
   ([`@deckster/export`](packages/export/README.md)).
 - Ask an agent: `pnpm deckster dev hello --agent claude` (or `codex`) opens a chat panel beside the
-  slide that runs your own signed-in CLI, limited to the deck's content, with undo per turn
-  ([the agent panel](https://sandrinodm.github.io/deckster/ai-agents/agent-panel/)). `--mcp` alone
-  serves the deck's tools to an agent you run yourself.
+  slide that runs your own signed-in CLI, limited to the deck's content and deck-local code layouts,
+  with undo per turn ([the agent panel](https://sandrinodm.github.io/deckster/ai-agents/agent-panel/)).
+  `--mcp` alone serves the deck's tools to an agent you run yourself.
 - Publish: `pnpm deckster build --all --out site` builds every deck into one static folder with a
   gallery page ([Build and host](https://sandrinodm.github.io/deckster/export-and-publish/build-and-host/)).
 
@@ -258,14 +265,14 @@ workspace packages are private and export TypeScript source directly:
 
 Brands and decks:
 
-| Folder                                       | What it is                                                                        |
-| -------------------------------------------- | --------------------------------------------------------------------------------- |
-| [brands/default](brands/default/README.md)   | Light, cool grays with a cobalt accent; every deck here uses it                   |
-| [brands/nocturne](brands/nocturne/README.md) | Dark and editorial; the tests render decks in it to check they fit both           |
-| [decks/hello](decks/hello/README.md)         | The 4-slide starter and the default deck of `deckster dev`                        |
-| [decks/showcase](decks/showcase/README.md)   | A 45-slide talk about deckster that uses 23 of the 63 layouts                     |
-| [decks/lookbook](decks/lookbook/README.md)   | One talk that shows every layout and option, every chart, diagram and component   |
-| [decks/\*](decks/README.md)                  | Six test decks the suites drive, one area of the kit each; run them like any deck |
+| Folder                                       | What it is                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [brands/default](brands/default/README.md)   | Light, cool grays with a cobalt accent; every deck here uses it                     |
+| [brands/nocturne](brands/nocturne/README.md) | Dark and editorial; the tests render decks in it to check they fit both             |
+| [decks/hello](decks/hello/README.md)         | The 4-slide starter and the default deck of `deckster dev`                          |
+| [decks/showcase](decks/showcase/README.md)   | A 45-slide talk about deckster that uses 23 of the 64 layouts                       |
+| [decks/lookbook](decks/lookbook/README.md)   | One talk that shows every layout and option, every chart, diagram and component     |
+| [decks/\*](decks/README.md)                  | Eight test decks the suites drive, one area of the kit each; run them like any deck |
 
 ## Requirements
 

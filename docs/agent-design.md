@@ -60,11 +60,14 @@ the prompt on stdin. What each part is for:
   to ask in a headless run.
 - `--tools "Read,Glob,Grep,Edit,Write"` limits the built-in tools. Without it Claude Code offers
   many more (sub-agents, workflows, tool search). With no tool search, the MCP tools load directly.
-- `--allowedTools` holds one `Edit(/<working copy>/<folder>/**/*.<ext>)` rule per content folder
-  and extension, plus `mcp__deck__*`. An `Edit(...)` rule governs the Write tool too; a `Write(...)`
-  rule never matches. A leading `/` anchors the pattern at the working directory.
-- `--disallowedTools` denies edits under `/decks/**`, `/brands/**`, any `deck.config.ts`, any
-  `.css` file and `/.claude/**`, and the `Skill` tool. Deny wins over allow.
+- `--allowedTools` holds one `Edit(/<working copy>/<folder>/**/*.<ext>)` rule per allowed folder
+  and extension (`slides/`, `assets/`, `public/`, `layouts/<name>/{contract.ts,layout.tsx,layout.css,limits.ts}`,
+  and `layouts/_shared/**/*.{ts,tsx,css}`), plus `mcp__deck__*`. An `Edit(...)` rule governs the
+  Write tool too; a `Write(...)` rule never matches. A leading `/` anchors the pattern at the
+  working directory.
+- `--disallowedTools` denies edits under `/decks/**`, `/brands/**`, any `deck.config.ts`, hidden
+  layout files, non-layout `.css` files and `/.claude/**`, and the `Skill` tool. Deny wins over
+  allow.
 - `Skill` is not offered. A skill's `allowed-tools` grants tools while the skill runs, which would
   widen the edit rules.
 - `--setting-sources ""` loads no settings file. A project's `.claude/settings.json` could add
@@ -106,9 +109,9 @@ Behaviour the parser and classifier depend on:
 root. `exec` has no system prompt option, so the standing rules come first on stdin, then the
 prompt.
 
-- `-C <working copy>/slides -s workspace-write` and `--add-dir` for the working copy's `assets/`
-  and `public/` make those three folders the only places the sandbox lets Codex write. This covers
-  its patch tool and its shell alike.
+- `-C <working copy>/slides -s workspace-write` and `--add-dir` for the working copy's `assets/`,
+  `public/` and `layouts/` make those four folders the only places the sandbox lets Codex write.
+  This covers its patch tool and its shell alike.
 - `sandbox_workspace_write.exclude_slash_tmp` and `exclude_tmpdir_env_var` are set because `/tmp`
   and `$TMPDIR` are writable by default. The sandbox has no network.
 - The shell stays on. Codex edits with its patch tool but reads files through shell commands;
@@ -147,23 +150,27 @@ then SIGKILL.
 
 ## What a turn may change
 
-A turn may create, change or delete only the deck's content: slide files (`.mdx`, `.tsx`) in
-`slides/`, and media and data in `assets/` and `public/`. The slide list changes only through the
-`new_slide`, `reorder_slides` and `remove_slide` deck tools, which write `deck.config.ts`
-themselves. There is one scope and no flag to widen it.
+A turn may create, change or delete the deck's content and deck-local code layouts: slide files
+(`.mdx`, `.tsx`) in `slides/`, media and data in `assets/` and `public/`, `contract.ts`,
+`layout.tsx`, `layout.css` and `limits.ts` under `layouts/<name>/`, and `.ts`, `.tsx` and `.css`
+helpers under `layouts/_shared/`. The slide list changes only through the `new_slide`,
+`reorder_slides` and `remove_slide` deck tools, which write `deck.config.ts` themselves. There is
+one scope and no flag to widen it.
 
-Everything else is code that Node runs or that decides what Node runs: the deck config, the brand,
-code layouts (`layouts/<name>/` in the deck or the brand), helper modules, and stylesheets. A stylesheet counts because Tailwind can load JavaScript from one
+Everything else is outside the edit scope: the deck config, the brand (and its layouts), package
+files, hidden layout files (such as `.eject/`), mini apps (`apps/`), `lib/`, fonts, and non-layout
+stylesheets. A stylesheet outside a layout counts because Tailwind can load JavaScript from one
 (`@plugin`, `@config`), also through an `@import` that Vite never sees. Slides are compiled for the
-browser and never run in Node.
+browser and never run in Node; deck layout files enter the real deck only at the end of the turn,
+while the code hold stays active until every non-allowed file has been checked.
 
 ## Rules and sandboxes
 
 The two providers are limited in different ways, and the design does not rely on either alone.
 
-- **Codex has a sandbox.** The operating system refuses its writes outside the three folders of
-  the working copy. That includes `.deck/` (the journal, the turn record, the token) and any
-  process its shell leaves running.
+- **Codex has a sandbox.** The operating system refuses its writes outside the four folders of
+  the working copy (`slides/`, `assets/`, `public/`, `layouts/`). That includes `.deck/` (the
+  journal, the turn record, the token) and any process its shell leaves running.
 - **Claude has rules.** Its limits are permission rules that Claude Code itself enforces. They are
   not a sandbox. `pnpm --filter @deckster/agent verify:claude` runs real turns against them.
 
@@ -172,10 +179,12 @@ So the framework adds its own layers, the same for both providers:
 1. **The provider never writes in the deck.** Each turn gets a fresh working copy under
    `.deck/agent/<deck>/work/` that holds clones of the content files only. The provider's limits
    name only that folder. It reads everything else from the repository, which it cannot write.
-2. **The sync is the one way content enters the deck.** The framework copies plain content files
-   from the working copy into the deck: every second while the provider runs, before each deck
-   tool that reads the deck, and once more when the turn ends, however it ended. Links, FIFOs,
-   sockets, devices, hard links, unsafe names and oversized files are ignored and reported.
+2. **The sync is the one way edits enter the deck.** The framework copies plain content files from
+   the working copy into the deck every second while the provider runs, before each deck tool that
+   reads the deck, and once more when the turn ends, however it ended. Allowed deck layout files
+   under `layouts/` are copied back only when the turn ends, while the code hold remains active.
+   Links, FIFOs, sockets, devices, hard links, unsafe names, hidden layout files and oversized files
+   are ignored and reported.
 3. **Everything else is compared.** Before the turn the framework reads every other file of the
    deck and of its brand. After the turn it compares them by content and puts back any that
    changed. This is the layer that covers Claude's rules failing.
@@ -261,14 +270,15 @@ follow-up turn, and only one.
   write there, which is what makes the gap between the two steps harmless.
 - **Claude's limits are rules.** See above. The comparison after the turn and the hold on loading
   code are there for this reason.
-- **Layout contracts are trusted local code.** The deck or brand author writes them. Agents cannot
-  write layout files during a turn, and `deckster brand add` never copies code layouts. A separate
-  Node process stops hangs and endless loops at the deadline and catches accidental file writes,
-  network access, child process creation, environment mutation, and imports outside the contract
-  allowlist. The check provides no sandbox protection. The server evaluates each passing contract
-  again with full rights, so code that behaves differently there can use those rights. A turn
-  that starts during the check kills the checker. During server evaluation, it blocks further
-  imports and drops the contract's value. Already running code can continue.
+- **Layout contracts are trusted local code.** The deck or brand author writes them; agent-authored
+  layout files enter the active deck at the end of a turn, and `deckster brand add --allow-code`
+  checks fetched contracts after explicit approval. A separate Node process stops hangs and endless
+  loops at the deadline and catches accidental file writes, network access, child process creation,
+  environment mutation, and imports outside the contract allowlist. The check provides no sandbox
+  protection. The server evaluates each passing contract again with full rights, so code that
+  behaves differently there can use those rights. A turn that starts during the check kills the
+  checker. During server evaluation, it blocks further imports and drops the contract's value.
+  Already running code can continue.
 - **Codex streams whole messages** in `exec` mode, and has no interactive approvals there.
 - **One turn at a time per deck.** A second host for the same deck refuses to start.
 - **A hand edit during a turn wins** for content files, and is put back for files that are not

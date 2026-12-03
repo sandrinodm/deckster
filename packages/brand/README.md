@@ -162,7 +162,7 @@ export default defineBrandLayouts([
       default: [{ type: 'image', file: 'layouts/cover-paper.svg', fit: 'cover' }],
       inverse: [{ type: 'image', file: 'layouts/cover-forest.svg', fit: 'cover' }],
     },
-    chrome: { logo: false, pageNumber: false },
+    chrome: { logo: false, page: false },
   },
 ]);
 ```
@@ -170,21 +170,22 @@ export default defineBrandLayouts([
 Every box is `[x, y, width, height]` in pixels on the 1920x1080 canvas, not inside the brand's
 margins. A layout has:
 
-| Field         | Meaning                                                                                                                                                                                      |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | Kebab-case, unique in the file. It cannot be the name of a kit or engine layout; prefix it with the brand (`fieldnote-cover`).                                                               |
-| `label`       | The layout's name in the source template. A PPTX export names the layout after it.                                                                                                           |
-| `description` | When to use it. `deckster layouts` prints it.                                                                                                                                                |
-| `fallback`    | The kit or engine layout the slide renders with in a brand that lacks this one. It also sets the layout's contract.                                                                          |
-| `surface`     | The surface the layout defaults to, else the fallback's.                                                                                                                                     |
-| `title`       | `{ box, type?, align?, anchor?, color? }`, or `false` for none. The fallback may require one.                                                                                                |
-| `regions`     | Up to 12 boxes. `bind: { slot: 'body' }` shows a slot of the fallback; `bind: { field: 'eyebrow' }` shows a frontmatter field as text. `kind` is `text` (the default), `media` or `content`. |
-| `fields`      | Fallback fields the layout accepts but does not draw, such as a setting.                                                                                                                     |
-| `background`  | The layout's art: one list of layers for every surface, or one list per surface name. A surface without an entry shows the surface's own layers.                                             |
-| `layers`      | `replace` (the default) puts the art in place of the surface's layers; `over` draws it on top of them.                                                                                       |
-| `chrome`      | `logo`, `footer`, `progress` and `pageNumber` set to `false` to hide them; `pageNumber` may also be a box to move the page number into.                                                      |
-| `budget`      | Per slot, `maxWords`, `maxBullets` and `maxLines`. Limits can only tighten the fallback's.                                                                                                   |
-| `source`      | Where the layout came from: `file`, and optionally `master`, `layout` and `placeholders`. The importer writes it; nothing reads it at build time.                                            |
+| Field         | Meaning                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Kebab-case, unique in the file. It cannot be the name of a kit or engine layout; prefix it with the brand (`fieldnote-cover`).                                                                |
+| `label`       | The layout's name in the source template. A PPTX export names the layout after it.                                                                                                            |
+| `description` | When to use it. `deckster layouts` prints it.                                                                                                                                                 |
+| `fallback`    | The kit or engine layout the slide renders with in a brand that lacks this one. It also sets the layout's contract.                                                                           |
+| `surface`     | The surface the layout defaults to, else the fallback's.                                                                                                                                      |
+| `title`       | `{ box, type?, align?, anchor?, color? }`, or `false` for none. The fallback may require one.                                                                                                 |
+| `regions`     | Up to 12 boxes. `bind: { slot: 'body' }` shows a slot of the fallback; `bind: { field: 'eyebrow' }` shows a frontmatter field as text. `kind` is `text` (the default), `media` or `content`.  |
+| `fields`      | Fallback fields the layout accepts but does not draw, such as a setting.                                                                                                                      |
+| `background`  | The layout's art: one list of layers for every surface, or one list per surface name. A surface without an entry shows the surface's own layers.                                              |
+| `layers`      | `replace` (the default) puts the art in place of the surface's layers; `over` draws it on top of them.                                                                                        |
+| `role`        | Slide role (`cover`, `section`, `content` or `closing`), used for role-scoped chrome; defaults to the fallback's role.                                                                        |
+| `chrome`      | Named chrome items (such as `logo`, `footer`, `page`, `progress`) set to `false` to hide them; `page` (or legacy `pageNumber`) may also be a `[x, y, w, h]` box to move the page number into. |
+| `budget`      | Per slot, `maxWords`, `maxBullets` and `maxLines`. Limits can only tighten the fallback's.                                                                                                    |
+| `source`      | Where the layout came from: `file`, and optionally `master`, `layout` and `placeholders`. The importer writes it; nothing reads it at build time.                                             |
 
 Art is made of ordinary background layers (`image`, `placed`, `pattern` and `gradient`, as in
 `color.surfaces.<name>.background`), with its files in the brand folder: fieldnote keeps its six

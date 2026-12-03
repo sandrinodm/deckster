@@ -52,15 +52,18 @@ PPTX, one slide at a time, then once for the deck:
    slide with notes and link hotspots.
 4. `captureSlide` does steps 1 to 3 and then screenshots what the plan rasterises, fetches the
    original image files and draws the brand's grain as a tile.
-5. `buildPptx` writes the OOXML itself: one theme and slide master per brand surface in use, one
-   slide layout per layout contract, then the slides with shapes, text, tables, native charts,
-   diagrams, notes, links and step animations. Fonts are embedded as static instances cut from the
-   brand's variable fonts at the axes the deck uses.
+5. `buildPptx` writes the OOXML itself: one theme and slide master per brand surface in use (with
+   only cross-role shared chrome on the master and modal role chrome on slide layouts), one slide
+   layout per layout contract and slide role, then the slides with shapes, text, tables, native
+   charts, diagrams, notes, links, step animations, core metadata and optional custom
+   classification / Microsoft Purview sensitivity label properties (`docProps/custom.xml`). Fonts
+   are embedded as static instances cut from the brand's variable fonts at the axes the deck uses.
 
 PDF: `printSlide` has Chromium print each slide (and step) as a one-page vector PDF from static
 mode, `printNotesPage` draws the optional notes pages, and `assemblePdf` merges them with pdf-lib,
-adding bookmarks, page labels, slide-to-slide links, metadata and the structure tree, and storing
-identical resources once.
+adding bookmarks, page labels, slide-to-slide links, document metadata (including classification and
+optional Microsoft Purview sensitivity label XMP/Info properties) and the structure tree, and
+storing identical resources once.
 
 `--verify` runs `validateOoxml` (the Open XML SDK) and the renderers from `detectRenderers`, then
 `compareImages` scores each text block, chart, diagram, picture and table region against the web

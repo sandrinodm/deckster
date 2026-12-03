@@ -151,11 +151,12 @@ checks that it is named like its folder and passes the build's contract checks.
    contracts at the same time against one deadline for the batch (`CONTRACT_TIMEOUT_MS`, 10 s);
    each one still running then fails with `layout-load-failed`, and the others still load.
 
-Contracts are trusted local code written by the deck or brand author. Agents cannot write layout
-files during a turn, and `deckster brand add` never copies code layouts. The check provides no
-sandbox protection. The server evaluates each passing contract again with full rights, so a
-contract that behaves differently there can still use those rights. Its `checks` and schema
-functions also run with those rights whenever a slide is validated.
+Contracts are trusted local code written by the deck or brand author. Agent-authored deck layout
+files enter the active deck at the end of a turn, and `deckster brand add --allow-code` checks
+fetched contracts after explicit approval. The check provides no sandbox protection. The server
+evaluates each passing contract again with full rights, so a contract that behaves differently
+there can still use those rights. Its `checks` and schema functions also run with those rights
+whenever a slide is validated.
 
 None of these steps fails the call: `localLayouts` and `importContracts` return problems as values,
 so every other layout still lists and only the slides that name a layout with a problem fail, with
@@ -168,10 +169,13 @@ It runs `localLayouts` and merges the result into the catalog. The `local` optio
 catalog modules, the brand's code layouts, the brand's data layouts (`layouts.ts`, whose fallback
 may be a brand code layout), then the deck's code layouts. A code layout whose name is taken (by a
 kit or engine layout, by a data layout of the same brand, or by a brand layout when it is the
-deck's) is left out. The exception is a contract that says `replaces: true`: it replaces a kit or
-engine layout of that name and keeps its place in the order, provided `checkReplacement` from
-`@deckster/kit/catalog` finds nothing that would break slides written for the replaced layout. The
-replaced names are listed in `local.replaced`, which is what `virtual:deck/kit-runtime` leaves out;
+deck's) is left out. The exception is a contract that says `replaces: true`: a brand or deck code
+layout can replace a kit or engine layout of that name, and a deck code layout can also replace a
+brand code or data layout, keeping its place in the order provided `checkReplacement` from
+`@deckster/kit/catalog` finds nothing that would break slides written for the replaced layout. A
+code layout may also declare a static `fallback` string naming a kit or engine layout so slides
+written for it can render when the deck switches to a brand without that layout. The replaced names
+are listed in `local.replaced`, which is what `virtual:deck/kit-runtime` leaves out;
 `local.warnings` holds the replacement's warnings and notes (no PowerPoint mapping, a different
 budget or title limit). The result is `{ index, local }`: the catalog, and the layouts found with
 their `catalogs`, `replaced`, `files`, `problems` and `warnings`.
