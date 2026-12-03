@@ -40,7 +40,7 @@ Claude Code 2.1.326: signed in with claude.ai (max)
 Codex 0.169.0: signed in with ChatGPT
   Note: Codex 0.169.0 is installed; the adapter was tested with 0.167.x (recorded with 0.167.2). If turns fail, check the recorded transcripts against this version.
 
-The agent edits only the deck's content: slide files (.mdx, .tsx) in slides/ and media and data in assets/ and public/, in a working copy the editor copies into the deck; the slide list changes only through the deck tools, and anything else it writes is ignored.
+The agent edits only the deck's content: slide files (.mdx, .tsx) in slides/, media and data in assets/ and public/, and code layouts in layouts/, in a working copy the editor copies into the deck; the slide list changes only through the deck tools, and anything else it writes is ignored.
 ```
 
 The doctor runs each CLI's version and sign-in check, never a turn, and never prints an e-mail address or a token. The adapters were recorded against Claude Code 2.1.325 and Codex 0.167.2; another version line gets a note like the one above. For a missing or signed-out CLI it prints the fix and exits with 1. `--agent <name>` checks one CLI.
@@ -109,7 +109,7 @@ If you edit a slide by hand while a turn runs and the agent changes the same fil
 
 ## What the agent may change
 
-Only the deck's content: `.mdx` and `.tsx` files in `slides/`, and images, video, audio, JSON and CSV in `assets/` and `public/`. It adds, reorders and removes slides only through its deck tools. Anything else it writes, such as `deck.config.ts` or a stylesheet, is ignored and listed in the footer. [How a turn runs](/ai-agents/how-a-turn-runs/) explains how this is enforced and what it does not protect against. With the `create-presentation` [skill](/ai-agents/skills/) installed in the workspace, the agent also reads its guidance on writing slides.
+Only the deck's content and deck-local code layouts: `.mdx` and `.tsx` files in `slides/`, images, video, audio, JSON and CSV in `assets/` and `public/`, and (new in 0.12.0) `contract.ts`, `layout.tsx`, `layout.css`, `limits.ts` and `_shared/` helpers under `decks/<deck>/layouts/`. Layout changes enter the deck only when the turn ends, while the code hold is still active, and can be undone like any slide edit. It adds, reorders and removes slides only through its deck tools. Anything else it writes, such as `deck.config.ts`, a brand file, a hidden layout file or a non-layout stylesheet, is ignored and listed in the footer. [How a turn runs](/ai-agents/how-a-turn-runs/) explains how this is enforced and what it does not protect against. With the `create-presentation` [skill](/ai-agents/skills/) installed in the workspace, the agent also reads its guidance on writing slides and code layouts.
 
 ## Claude or Codex
 

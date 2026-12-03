@@ -51,7 +51,7 @@ Problems are values, so a broken layout is left out and every other layout still
 | --- | --- | --- |
 | `layout-folder-incomplete` | error | A `layouts/<name>/` folder lacks `contract.ts` or `layout.tsx`, or a symbolic link stands where a layout folder, one of its files or `layouts/_shared/` belongs. |
 | `layout-name-mismatch` | error | The folder name and `name` in the contract or in `layout.tsx` differ. |
-| `layout-name-clash` | error | The name is a kit, engine or brand layout and the contract has no `replaces: true`, or a deck layout takes a brand layout's name. |
+| `layout-name-clash` | error | The name is a kit, engine or brand layout and the contract has no `replaces: true` (or a brand code layout clashes with a brand data layout of the same brand). |
 | `layout-contract-imports` | error | `contract.ts` or `limits.ts` imports something a contract may not. |
 | `layout-contract-invalid` | error | The contract loads but fails the build's checks: a name that is not kebab-case, no description, a slot without a description or with an unknown content kind, a budget for a slot it lacks, an example that fails its own schema, or `replaces: true` on a name nothing has. |
 | `layout-load-failed` | error | `contract.ts` throws, has no default export or is still loading when the 10-second deadline shared by all the contracts of one load passes, or `layout.tsx` throws on import or render, on the slides that use it. Content a layout takes out of `slots.body` and renders outside its `span.deck-slot` wrapper is not guarded, so what it throws is reported against the layout. |
@@ -109,6 +109,6 @@ When the installed deckster is outside the range, none of that brand's or deck's
 
 1. `deckster layouts check --brand <brand>`, or `--deck <deck>`, passes and `deckster brand check <brand>` has no error.
 2. `deckster layouts <deck> --summary` lists the layout where you expect it, with the budgets you meant, and prints no warning.
-3. Every slide that uses it lints clean, in each brand the deck must support. A code layout of a brand exists only in that brand: the same deck in another brand fails on those slides, where a data layout would fall back to its kit layout. Use a kit layout for slides that must travel between brands.
+3. Every slide that uses it lints clean, in each brand the deck must support. For a brand code layout that must travel between brands, set a static `fallback` in its contract (new in 0.12.0) and verify the slides render cleanly on that fallback, or use a kit layout.
 4. You have opened the screenshots of the example and of a slide at the budget's limits (`deckster shot`).
 5. `deckster export <deck> --pptx --dry-run` shows the title and body as native text, and the layout appears in its list.

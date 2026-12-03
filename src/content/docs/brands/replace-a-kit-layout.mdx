@@ -7,21 +7,21 @@ sidebar:
 
 A code layout can take the name of a kit layout such as `title` or `content`, so every deck on a brand, or one deck, gets your version of it. This page shows how to start from a copy of the kit's layout with `deckster layouts eject`, what the copy must keep accepting, and how `deckster layouts diff` shows what the kit changed after you ejected.
 
-<Aside type="note" title="New in v0.11.0">
-Replacing a kit layout, `deckster layouts eject` and `deckster layouts diff` shipped in 0.11.0.
+<Aside type="note" title="New in v0.11.0 (expanded in v0.12.0)">
+Replacing a kit layout, `deckster layouts eject` and `deckster layouts diff` shipped in 0.11.0. In 0.12.0, `eject --as` forks a kit layout under a new name, `diff --apply` merges upstream kit updates, and a deck code layout with `replaces: true` can replace a brand code or data layout.
 </Aside>
 
 ## Names and precedence
 
-Layouts join the catalog in this order: the engine's, the kit's, the brand's code layouts, the brand's data layouts, then the deck's code layouts. A name is taken once. The only way to take a name that is already there is a code layout whose contract says `replaces: true`, and only for a kit or engine layout.
+Layouts join the catalog in this order: the engine's, the kit's, the brand's code layouts, the brand's data layouts, then the deck's code layouts. A name is taken once. A code layout whose contract says `replaces: true` can replace a kit or engine layout, and since 0.12.0 a deck code layout with `replaces: true` can also replace a brand code or data layout (checked against that brand layout's contract and limit cases).
 
 | Case | Result |
 | --- | --- |
 | A new name | Added to the catalog. |
 | A code layout with a kit or engine name | `layout-name-clash`, unless the contract says `replaces: true`. |
-| `replaces: true` on a name no kit or engine layout has | `layout-contract-invalid`: it replaces nothing. Remove it. |
+| `replaces: true` on a name no earlier layout has | `layout-contract-invalid`: it replaces nothing. Remove it. |
 | A brand code layout and a brand data layout with one name | `layout-name-clash`: one brand, one meaning. |
-| A deck code layout with a brand layout's name | `layout-name-clash`, with or without `replaces: true`. Rename it. |
+| A deck code layout with a brand layout's name | `layout-name-clash` unless the deck contract says `replaces: true` and passes compatibility checks (new in 0.12.0; earlier versions always reject it). |
 | A data layout in `layouts.ts` with a kit layout's name | An error from `deckster brand check`: a data layout never replaces a kit layout. |
 | Two decks with the same layout name | Fine: decks never see each other's layouts. |
 
@@ -85,6 +85,16 @@ Write the replacement from a copy rather than from nothing, so it is compatible 
 
 `deckster layouts eject --all --brand <brand>` ejects every kit layout the brand has no folder for, 64 of them in this release, and leaves the rest out without failing: with `--json`, `skipped` lists the ones whose folder exists and `skippedForDecks`, as `[{ name, deck }]`, the ones a deck of the brand has a layout folder of. The copy is yours from then on, and kit fixes reach it only through `layout-parts` and `layout-fields`.
 
+### Fork a kit layout under a new name
+
+New in 0.12.0. Pass `--as <new-name>` with a single source layout to fork it without replacing the original:
+
+```sh
+deckster layouts eject title --as announcement --brand acme
+```
+
+The generated folder, contract `name`, component name and CSS selectors use `announcement`, the kit's `title` stays available, and `.eject/eject.json` records `sourceLayout: "title"` so `deckster layouts diff announcement --brand acme` still tracks upstream changes to `title`. `--as` takes one source layout and cannot be combined with `--all`.
+
 Eject refuses, and writes nothing, for a name that is not a kit layout (it names the closest one), a layout whose folder already exists, a brand outside the workspace, `--all` with `--deck`, a deck layout that its brand already replaces, a brand layout whose name one of the brand's decks already has a layout folder of (when you name the layouts: `--all` skips those), a path to write that runs through a symbolic link, and a helper in `layouts/_shared/` that differs from the one it would write because you edited it. `--keep-shared` keeps your helper and uses it as it is. A name given twice is ejected once, and a run that fails part way removes what it wrote.
 
 ## What a replacement must keep
@@ -110,4 +120,15 @@ A later kit release that adds a layout with the name of one of yours is a clash:
 deckster layouts diff title --brand acme > kit-title.patch
 ```
 
-When nothing changed it prints `The kit's title is the same as when it was ejected (deckster <ejected version>; this is <installed version>).` The explanations go to standard error, so the patch can be piped: how many files changed, a warning when the kit's layout no longer ejects cleanly, and a warning when a file in `.eject/` was edited after the eject. The exit code is 0, or 1 with `--fail-on-change` when the kit changed the layout, so a CI job can flag it after an upgrade. A layout with no `.eject/eject.json`, or a symbolic link on the way to `.eject/`, fails with exit 1. With `--json` each file has a `status` of `unchanged`, `changed`, `added` or `removed`. The flags and the JSON shapes are under [`deckster layouts`](/reference/cli/#code-layout-subcommands).
+When nothing changed it prints `The kit's title is the same as when it was ejected (deckster <ejected version>; this is <installed version>).` The explanations go to standard error, so the patch can be piped: how many files changed, a warning when the kit's layout no longer ejects cleanly, and a warning when a file in `.eject/` was edited after the eject. The exit code is 0, or 1 with `--fail-on-change` when the kit changed the layout, so a CI job can flag it after an upgrade. A layout with no `.eject/eject.json`, or a symbolic link on the way to `.eject/`, fails with exit 1. With `--json` each file has a `status` of `unchanged`, `changed`, `added` or `removed`.
+
+### Apply upstream kit updates
+
+New in 0.12.0. Pass `--apply` to three-way merge upstream kit changes into your working files (preview first with `--dry-run`):
+
+```sh
+deckster layouts diff title --brand acme --apply --dry-run
+deckster layouts diff title --brand acme --apply
+```
+
+A clean merge updates the working files and refreshes `.eject/` to the new kit baseline. A retired helper under `layouts/_shared/` that another local layout still imports is retained. Overlapping edits write `<<<<<<< ours`, `=======` and `>>>>>>> kit` conflict markers in the affected file, keep the old baseline in `.eject/` and exit 1 so you can resolve them before re-checking. The flags and the JSON shapes are under [`deckster layouts`](/reference/cli/#code-layout-subcommands).

@@ -7,7 +7,7 @@ sidebar:
 
 Use this page to look up a rule id from a `deckster lint` finding: what it checks, whether it fails the run, and the short fix. How to run lint, read a finding and fix the common ones is on [lint](/review/lint/).
 
-The tables list the 50 rules `deckster lint --help` prints in 0.10.0, plus `schema` and `brand`, and then the findings the slide compiler adds. An `error` makes `deckster lint` exit with 1; a `warning` does not, and neither does an `info` finding (new in 0.10.0), which points at something allowed that has a better form. Each finding prints its own fix, which names the file and is usually longer than the one here. The minimum type size is 20px on the 1920x1080 canvas. To skip decoration in the overflow and text rules, see [exempt decoration](/review/lint/#exempt-decoration).
+The tables list the 54 rules `deckster lint --help` prints in 0.12.0, plus `schema` and `brand`, and then the findings the slide compiler adds. An `error` makes `deckster lint` exit with 1; a `warning` does not, and neither does an `info` finding (new in 0.10.0), which points at something allowed that has a better form. Each finding prints its own fix, which names the file and is usually longer than the one here. The minimum type size is 20px on the 1920x1080 canvas. To skip decoration in the overflow and text rules, see [exempt decoration](/review/lint/#exempt-decoration).
 
 ## Schema and rendering
 
@@ -43,6 +43,17 @@ New in 0.10.0. These rules check `<Shape>`, `<Text>` and `<Place>` elements on e
 | `placed-pixels` | info | The element is placed with `box={[x, y, w, h]}`. Replace it with the named place or grid cell the fix suggests, so it follows the brand's margins and grid. |
 
 A placed element nested inside another element, a non-literal placement prop in MDX and a `<Shape fill>` whose text fails contrast stop the build, and lint reports them as `schema` errors.
+
+## Page chrome
+
+New in 0.12.0. These rules check named [brand chrome items](/reference/brand-schema/#chrome) declared in `brand.ts` and overridden in `deck.config.ts` or slide frontmatter.
+
+| Rule | Severity | Fix |
+| --- | --- | --- |
+| `chrome-label-hidden` | error | A required (`keep: true`) chrome item has no clear position because media or placed elements cover every available band anchor. Move or shrink the conflicting media or placed element, or remove the item explicitly by name if intended. |
+| `chrome-label-removed` | info | The slide explicitly removes a required (`keep: true`) chrome item by name (such as `chrome: { classification: false }`). Kept as an audit notice; remove the override if the label should stay. |
+| `chrome-overlap` | warning | Rendered chrome items overlap each other or extend outside their margin band or page box. Shorten the label text, move items to separate band anchors, or widen the brand margin. |
+| `chrome-unknown-item` | error | `deck.config.ts` or a slide's `chrome:` names an item the active brand does not declare under `chrome.items`. Check `deckster brand <name> --json` and use a declared name. |
 
 ## Colour
 

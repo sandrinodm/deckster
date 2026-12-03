@@ -9,14 +9,14 @@ Use this page to see which version of deckster these docs describe, upgrade to t
 
 ## The version these pages describe
 
-These pages describe **@deckster/cli 0.11.0**. Check the version installed in your workspace with this command.
+These pages describe **@deckster/cli 0.12.0**. Check the version installed in your workspace with this command.
 
 ```console
 $ deckster --version
-0.11.0
+0.12.0
 ```
 
-The guides mark new features with the version that introduced them. See the [changelog](/project/changelog/) for code layouts and the `deckster layouts` subcommands.
+The guides mark new features with the version that introduced them. See the [changelog](/project/changelog/) for page chrome, export classification metadata, and Phase 5 code layouts.
 
 ## Published versions
 
@@ -24,7 +24,7 @@ The guides mark new features with the version that introduced them. See the [cha
 npm view @deckster/cli versions
 ```
 
-The npm `latest` tag points at 0.11.0. Run `npm view @deckster/cli dist-tags.latest` to check it. `0.0.0-stage` is not a release. There is a `v0.2.0` tag and GitHub release but no 0.2.0 on npm.
+The npm `latest` tag points at 0.12.0. Run `npm view @deckster/cli dist-tags.latest` to check it. `0.0.0-stage` is not a release. There is a `v0.2.0` tag and GitHub release but no 0.2.0 on npm.
 
 ## Upgrade
 
@@ -47,6 +47,8 @@ Mapped 71 @deckster/* entry points. The paths name this install: run `deckster t
 For a first install, see [quickstart](/get-started/quickstart/).
 
 ## What changed
+
+[0.12.0](https://github.com/sandrinodm/deckster/releases/tag/v0.12.0) adds named per-deck, per-role (`cover`, `section`, `content`, `closing`) and per-slide [page chrome](/reference/brand-schema/#chrome) (`{section}`, `{date}`, `{title}`, top/bottom `chrome.bands`, four `chrome-*` lint rules, role-aware PPTX master chrome, and PDF/PPTX classification & Microsoft Purview sensitivity label [metadata](/reference/deck-config/)) and Phase 5 [code layouts](/brands/code-layouts/): `deckster layouts eject <layout> --as <new-name>`, `deckster layouts diff --apply [--dry-run]`, `deckster brand add --allow-code [--yes]`, deck code layouts replacing brand layouts, static `fallback` on code layouts, and agent-authored deck code layouts. The [changelog](/project/changelog/#v0120) links each change to its guide.
 
 [0.11.0](https://github.com/sandrinodm/deckster/releases/tag/v0.11.0) adds [code layouts](/brands/code-layouts/): a brand or a deck can bring layouts written as React code, a `contract.ts` that declares the frontmatter, slots and budgets and a `layout.tsx` that draws them, and a code layout can [replace a kit layout](/brands/replace-a-kit-layout/) of the same name. `deckster layouts new`, `check`, `eject` and `diff` scaffold, check, copy and compare them. `deckster brand add` never copies code, and an agent turn cannot write or load a layout; see [code layouts and trust](/brands/code-layouts-and-trust/). The [changelog](/project/changelog/#v0110) links each change to its guide.
 

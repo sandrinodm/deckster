@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-Use this page to check the keys every slide's frontmatter takes, whatever its layout: `layout`, `title`, `surface`, `background`, `budget`, `transition` and `hidden`. A layout adds its own keys (`eyebrow`, `align`, `stats` and so on); those are on each layout's page under [layouts](/reference/layouts/).
+Use this page to check the keys every slide's frontmatter takes, whatever its layout: `layout`, `title`, `surface`, `background`, `budget`, `transition`, `hidden`, `role` and `chrome`. A layout adds its own keys (`eyebrow`, `align`, `stats` and so on); those are on each layout's page under [layouts](/reference/layouts/).
 
 ## Keys
 
@@ -22,6 +22,8 @@ The table gives each key's type, allowed values and limits. It marks no key as r
 | `budget` | none | How long you mean to speak on the slide: minutes and seconds, such as `90s`, `2m` or `1m30s` (up to 999 minutes and 9999 seconds). The presenter window paces against it, and the `time-budget` lint rule adds the budgets up against the deck's `duration`. See [speaker notes](/write-slides/speaker-notes/). |
 | `transition` | the brand's transition | The transition for the move between the previous slide and this one, both ways: `none`, `fade`, `slide`, `rise`, `push`, `cover`, `wipe` or `zoom`. See [transitions and morphs](/write-slides/transitions-and-morphs/). |
 | `hidden` | `false` | `true` keeps the slide in the deck and the build and skips it in a talk: next and previous pass over it, exports leave it out, and its `budget` is not counted. A link, the slide sidebar and go-to still open it. Anything but `true` or `false` is a `schema` error. New in 0.5.0. See [hidden slides](/write-slides/hidden-slides/). |
+| `role` | the layout's role, else `content` | Slide role for role-scoped page chrome: `cover`, `section`, `content` or `closing`. Set `role: cover` when using a content layout as a cover. New in 0.12.0. |
+| `chrome` | the layout's `defaultChrome`, else `true` | `false` hides regular chrome on this slide while keeping `keep: true` labels visible; `true` shows regular chrome; an object overrides named brand items on this slide (for example `{ classification: 'Draft', page: false }`, or `{ classification: false }` to deliberately remove a required label, reported as `chrome-label-removed`). Naming an undeclared item fails with `chrome-unknown-item`. New in 0.12.0. |
 
 The table shows `budget` as a plain string because the schema cannot carry its pattern; the build checks it.
 

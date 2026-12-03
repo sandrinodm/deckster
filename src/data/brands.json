@@ -1596,25 +1596,59 @@
           "default": "rounded"
         },
         "chrome": {
-          "pageNumber": {
-            "show": true,
-            "format": "{n} / {total}",
-            "corner": "bottom-right"
-          },
-          "footer": {
-            "show": false,
-            "text": "",
-            "corner": "top-right"
+          "items": {
+            "logo": {
+              "position": "top-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "logo"
+            },
+            "footer": {
+              "position": "top-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "text",
+              "text": ""
+            },
+            "page": {
+              "position": "bottom-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "page",
+              "format": "{n} / {total}"
+            },
+            "classification": {
+              "position": "bottom",
+              "on": [
+                "cover",
+                "section",
+                "content",
+                "closing"
+              ],
+              "keep": true,
+              "kind": "text",
+              "text": ""
+            }
           },
           "progress": {
             "show": false,
             "edge": "bottom",
-            "thickness": 4
-          },
-          "logo": {
-            "show": true
-          },
-          "skipFirst": true
+            "thickness": 4,
+            "on": [
+              "section",
+              "content",
+              "closing"
+            ]
+          }
         },
         "motion": {
           "easings": {
@@ -3213,25 +3247,65 @@
           "default": "duotone"
         },
         "chrome": {
-          "pageNumber": {
-            "show": true,
-            "format": "No. {n}",
-            "corner": "bottom-left"
-          },
-          "footer": {
-            "show": true,
-            "text": "Confidential",
-            "corner": "bottom-right"
+          "items": {
+            "logo": {
+              "position": "top-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "logo"
+            },
+            "footer": {
+              "position": "bottom-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "text",
+              "text": ""
+            },
+            "page": {
+              "position": "bottom-left",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "page",
+              "format": "No. {n}"
+            },
+            "classification": {
+              "position": "bottom",
+              "on": [
+                "cover",
+                "section",
+                "content",
+                "closing"
+              ],
+              "keep": true,
+              "kind": "text",
+              "text": ""
+            }
           },
           "progress": {
             "show": true,
             "edge": "top",
-            "thickness": 3
+            "thickness": 3,
+            "on": [
+              "section",
+              "content",
+              "closing"
+            ]
           },
-          "logo": {
-            "show": true
-          },
-          "skipFirst": true
+          "bands": {
+            "top": {
+              "background": "surface",
+              "rule": true
+            }
+          }
         },
         "motion": {
           "easings": {
@@ -5363,25 +5437,59 @@
           "default": "print"
         },
         "chrome": {
-          "pageNumber": {
-            "show": true,
-            "format": "{n}",
-            "corner": "bottom-right"
-          },
-          "footer": {
-            "show": false,
-            "text": "",
-            "corner": "top-right"
+          "items": {
+            "logo": {
+              "position": "bottom-left",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "logo"
+            },
+            "footer": {
+              "position": "top-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "text",
+              "text": ""
+            },
+            "page": {
+              "position": "bottom-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "page",
+              "format": "{n}"
+            },
+            "classification": {
+              "position": "bottom",
+              "on": [
+                "cover",
+                "section",
+                "content",
+                "closing"
+              ],
+              "keep": true,
+              "kind": "text",
+              "text": ""
+            }
           },
           "progress": {
             "show": false,
             "edge": "bottom",
-            "thickness": 3
-          },
-          "logo": {
-            "show": true
-          },
-          "skipFirst": true
+            "thickness": 3,
+            "on": [
+              "section",
+              "content",
+              "closing"
+            ]
+          }
         },
         "motion": {
           "easings": {
@@ -5749,9 +5857,10 @@
             "layersMode": "replace",
             "fields": [],
             "chrome": {
-              "pageNumber": false,
-              "logo": false
+              "logo": false,
+              "page": false
             },
+            "role": "cover",
             "budget": {}
           },
           {
@@ -5821,6 +5930,7 @@
             "layersMode": "over",
             "fields": [],
             "chrome": {},
+            "role": "section",
             "budget": {}
           },
           {
@@ -5921,13 +6031,14 @@
             "layersMode": "replace",
             "fields": [],
             "chrome": {
-              "pageNumber": [
+              "page": [
                 872,
                 972,
                 80,
                 40
               ]
             },
+            "role": "content",
             "budget": {}
           },
           {
@@ -6025,6 +6136,7 @@
             "layersMode": "replace",
             "fields": [],
             "chrome": {},
+            "role": "content",
             "budget": {}
           }
         ]
@@ -7906,25 +8018,59 @@
           "default": "raw"
         },
         "chrome": {
-          "pageNumber": {
-            "show": true,
-            "format": "{n}/{total}",
-            "corner": "bottom-right"
-          },
-          "footer": {
-            "show": true,
-            "text": "Kinetic",
-            "corner": "bottom-left"
+          "items": {
+            "logo": {
+              "position": "top-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "logo"
+            },
+            "footer": {
+              "position": "bottom-left",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "text",
+              "text": "Kinetic"
+            },
+            "page": {
+              "position": "bottom-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "page",
+              "format": "{n}/{total}"
+            },
+            "classification": {
+              "position": "bottom",
+              "on": [
+                "cover",
+                "section",
+                "content",
+                "closing"
+              ],
+              "keep": true,
+              "kind": "text",
+              "text": ""
+            }
           },
           "progress": {
             "show": true,
             "edge": "bottom",
-            "thickness": 6
-          },
-          "logo": {
-            "show": true
-          },
-          "skipFirst": true
+            "thickness": 6,
+            "on": [
+              "section",
+              "content",
+              "closing"
+            ]
+          }
         },
         "motion": {
           "easings": {
@@ -10308,25 +10454,59 @@
           "default": "soft"
         },
         "chrome": {
-          "pageNumber": {
-            "show": true,
-            "format": "{n}",
-            "corner": "bottom-right"
-          },
-          "footer": {
-            "show": false,
-            "text": "",
-            "corner": "bottom-left"
+          "items": {
+            "logo": {
+              "position": "top-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "logo"
+            },
+            "footer": {
+              "position": "bottom-left",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "text",
+              "text": ""
+            },
+            "page": {
+              "position": "bottom-right",
+              "on": [
+                "section",
+                "content",
+                "closing"
+              ],
+              "kind": "page",
+              "format": "{n}"
+            },
+            "classification": {
+              "position": "bottom",
+              "on": [
+                "cover",
+                "section",
+                "content",
+                "closing"
+              ],
+              "keep": true,
+              "kind": "text",
+              "text": ""
+            }
           },
           "progress": {
             "show": true,
             "edge": "top",
-            "thickness": 4
-          },
-          "logo": {
-            "show": true
-          },
-          "skipFirst": true
+            "thickness": 4,
+            "on": [
+              "section",
+              "content",
+              "closing"
+            ]
+          }
         },
         "motion": {
           "easings": {

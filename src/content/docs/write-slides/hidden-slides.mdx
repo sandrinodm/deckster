@@ -60,7 +60,7 @@ Two kinds of number appear around a deck, and hiding a slide treats them differe
 | The position in the slide list | every slide, hidden or not | The slide number in the address (`#/4`), the numbers in the sidebar and the overview, "Slide 4 of 4" in the presenter window, go-to, the file names of `deckster shot`, and `--slides` |
 | What the audience sees | shown slides only | The brand's page number and its total, the progress bar, and the slide count in the controls of an embedded deck |
 
-The first kind never moves when you hide or show a slide, so a saved link, a review comment and a screenshot name keep pointing at the same slide. The second kind has no gap: a deck of 35 slides with 5 hidden ones shows pages 1 to 30. A hidden slide that you open on purpose shows no page number, and the progress bar stays where the last shown slide before it left it. A brand whose chrome skips the first slide (`skipFirst`) skips the first shown slide.
+The first kind never moves when you hide or show a slide, so a saved link, a review comment and a screenshot name keep pointing at the same slide. The second kind has no gap: a deck of 35 slides with 5 hidden ones shows pages 1 to 30. A hidden slide that you open on purpose shows no page number, and the progress bar stays where the last shown slide before it left it. A brand using legacy `skipFirst` skips the first shown slide; in 0.12.0 and later, `chrome.items` filters by slide role (`on`) instead.
 
 ## Hiding is not removing
 

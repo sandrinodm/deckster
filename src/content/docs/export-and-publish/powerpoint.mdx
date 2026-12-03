@@ -96,8 +96,9 @@ The output is cut to the `deploy` slide.
 
 ## What comes across
 
-- **A theme and a slide master per brand surface the deck uses**, with the brand's chrome and a slide number (the `masters:` list in the output).
+- **A theme and a slide master per brand surface the deck uses**, with the brand's cross-role shared chrome and a slide number (the `masters:` list in the output). Since 0.12.0, role-specific chrome stays on the slide layouts for each role (`cover`, `section`, `content`, `closing`) and unused layouts carry their role's modal chrome.
 - **The deck's layouts** as PowerPoint layouts, with placeholders placed and styled as the deck sets them. A brand layout (new in 0.6.0) becomes a slide layout named after its `label`, with its art placed once in the layout. The first media region bound to a slot becomes a picture placeholder. The dry run marks its slides `art in layout`. Starting in v0.8.0, the exporter also writes separate placeholders for both bodies of a brand layout mapped to PowerPoint's two-content layout. [Brand layouts in PowerPoint](/brands/brand-layouts/#in-powerpoint)
+- **Document metadata and classification (new in 0.12.0)**: `metadata` in [`deck.config.ts`](/reference/deck-config/) sets core properties (`author`, `subject`, `keywords`) and writes `classification` (falling back to the deck or brand's default `classification` chrome text) plus optional Microsoft Purview sensitivity label properties (`metadata.sensitivityLabel` or brand `chrome.sensitivityLabels` lookup) into `docProps/custom.xml`.
 - **Editable text** that wraps where the web wraps.
 - **Shapes, gradients and pictures**; a picture is stored once and as JPEG when it is opaque.
 - **SVG image files** keep their vector original when the exporter can embed it. The file also carries a PNG for viewers that use a raster copy. As of v0.6.1, a cropped SVG uses the same crop on both versions. If an image source cannot be fetched, the exporter captures the visible image and keeps that framing.

@@ -11,7 +11,7 @@
           "title": "Hello, deck",
           "layout": "default",
           "file": "decks/hello/slides/title.mdx",
-          "source": "---\ntitle: Hello, deck\nsurface: gradient\nbudget: 30s\n---\n\n# Hello, deck\n\nA code-first slide system: one MDX or TSX file per slide, ordered by `deck.config.ts`.\n\n<Notes>\nWelcome everyone. This deck exercises the engine: steps, notes and a TSX slide.\n</Notes>\n"
+          "source": "---\ntitle: Hello, deck\nrole: cover\nsurface: gradient\nbudget: 30s\n---\n\n# Hello, deck\n\nA code-first slide system: one MDX or TSX file per slide, ordered by `deck.config.ts`.\n\n<Notes>\nWelcome everyone. This deck exercises the engine: steps, notes and a TSX slide.\n</Notes>\n"
         },
         {
           "id": "steps",
@@ -58,7 +58,7 @@
           "title": "Who is speaking",
           "layout": "bio",
           "file": "decks/showcase/slides/speaker.mdx",
-          "source": "---\nlayout: bio\ntitle: Who is speaking\neyebrow: Your speaker\nname: Dana Okafor\nrole: Design engineer at Halden, a fictional studio\nphoto: ../assets/people/dana-okafor.svg\ncontacts:\n  - label: Email\n    text: dana@halden.example\n    href: mailto:dana@halden.example\n  - label: Slides\n    text: halden.example/showcase\n    href: https://halden.example/showcase\nbudget: 20s\n---\n\n- Keeps Halden's two brands as code\n- Writes talks in MDX, reviews them in the browser\n- Lets an agent draft, then edits the argument\n\n<Notes>\nI am Dana. Halden is the made-up studio this deck uses for its examples, so every Halden number you see tonight is illustrative.\n\nMy day job is the boring half of decks: making sure forty people's slides still look like ours.\n\nIf asked: Halden, Dana and the client names are fictional; the framework's own numbers are real.\n\nTransition: here is the claim I will defend.\n</Notes>\n"
+          "source": "---\nlayout: bio\ntitle: Who is speaking\neyebrow: Your speaker\nname: Dana Okafor\npersonRole: Design engineer at Halden, a fictional studio\nphoto: ../assets/people/dana-okafor.svg\ncontacts:\n  - label: Email\n    text: dana@halden.example\n    href: mailto:dana@halden.example\n  - label: Slides\n    text: halden.example/showcase\n    href: https://halden.example/showcase\nbudget: 20s\n---\n\n- Keeps Halden's two brands as code\n- Writes talks in MDX, reviews them in the browser\n- Lets an agent draft, then edits the argument\n\n<Notes>\nI am Dana. Halden is the made-up studio this deck uses for its examples, so every Halden number you see tonight is illustrative.\n\nMy day job is the boring half of decks: making sure forty people's slides still look like ours.\n\nIf asked: Halden, Dana and the client names are fictional; the framework's own numbers are real.\n\nTransition: here is the claim I will defend.\n</Notes>\n"
         },
         {
           "id": "the-claim",
@@ -338,7 +338,7 @@
           "title": "The designer reviews the point, because the margins cannot be wrong",
           "layout": "quote",
           "file": "decks/showcase/slides/designer-quote.mdx",
-          "source": "---\nlayout: quote\ntitle: The designer reviews the point, because the margins cannot be wrong\neyebrow: Halden, after six months\nname: Mariam Haddad\nrole: Design lead at Halden, a fictional studio\nphoto: ../assets/people/mariam-haddad.svg\nfocal: 30% 40%\nbudget: 30s\n---\n\nI used to review margins. Now I review whether the slide has a point, because the margins cannot be wrong.\n\n<Notes>\nMariam is as fictional as Halden, so take this as the outcome I would want rather than a testimonial. [pause]\n\nThe designer's time moves from policing the look to judging the argument. That is the sign-off in the title of this talk.\n\nTransition: then comes the day of the talk.\n</Notes>\n"
+          "source": "---\nlayout: quote\ntitle: The designer reviews the point, because the margins cannot be wrong\neyebrow: Halden, after six months\nname: Mariam Haddad\npersonRole: Design lead at Halden, a fictional studio\nphoto: ../assets/people/mariam-haddad.svg\nfocal: 30% 40%\nbudget: 30s\n---\n\nI used to review margins. Now I review whether the slide has a point, because the margins cannot be wrong.\n\n<Notes>\nMariam is as fictional as Halden, so take this as the outcome I would want rather than a testimonial. [pause]\n\nThe designer's time moves from policing the look to judging the argument. That is the sign-off in the title of this talk.\n\nTransition: then comes the day of the talk.\n</Notes>\n"
         },
         {
           "id": "presenter",
@@ -473,7 +473,7 @@
           "title": "Ines Kowalczyk, who presents",
           "layout": "bio",
           "file": "decks/lookbook/slides/bio-founder.mdx",
-          "source": "---\nlayout: bio\ntitle: Ines Kowalczyk, who presents\neyebrow: Your speaker\nname: Ines Kowalczyk\nrole: Co-founder and CEO, Wrenhaul\nphoto: ../assets/people/ines-kowalczyk.svg\nfocal: center 30%\ncontacts:\n  - label: Email\n    text: ines@wrenhaul.example\n    href: mailto:ines@wrenhaul.example\n  - label: Open Network\n    text: wrenhaul.example/network\n    href: https://wrenhaul.example/network\nbudget: 20s\n---\n\n- Eight years running night routing at Northline Parcel\n- Co-founded Wrenhaul when the Old Town closed to vans\n- Six cities, 14 hubs and 310 riders since\n\n<Notes>\n`bio` with a portrait, three facts and two contacts; use it once, near the start, to say why the speaker is worth listening to.\nTwenty seconds at most: eight years of routing vans at night is why I know what a van cannot do in an old town. Then straight into the first question.\n</Notes>\n"
+          "source": "---\nlayout: bio\ntitle: Ines Kowalczyk, who presents\neyebrow: Your speaker\nname: Ines Kowalczyk\npersonRole: Co-founder and CEO, Wrenhaul\nphoto: ../assets/people/ines-kowalczyk.svg\nfocal: center 30%\ncontacts:\n  - label: Email\n    text: ines@wrenhaul.example\n    href: mailto:ines@wrenhaul.example\n  - label: Open Network\n    text: wrenhaul.example/network\n    href: https://wrenhaul.example/network\nbudget: 20s\n---\n\n- Eight years running night routing at Northline Parcel\n- Co-founded Wrenhaul when the Old Town closed to vans\n- Six cities, 14 hubs and 310 riders since\n\n<Notes>\n`bio` with a portrait, three facts and two contacts; use it once, near the start, to say why the speaker is worth listening to.\nTwenty seconds at most: eight years of routing vans at night is why I know what a van cannot do in an old town. Then straight into the first question.\n</Notes>\n"
         },
         {
           "id": "agenda-current",
@@ -497,7 +497,7 @@
           "title": "Aoife Brennan, the first rider",
           "layout": "bio",
           "file": "decks/lookbook/slides/bio-initials.mdx",
-          "source": "---\nlayout: bio\ntitle: Aoife Brennan, the first rider\neyebrow: Your ride-along lead\nname: Aoife Brennan\nrole: Rider lead, Kestwick Old Town\ncontacts:\n  - label: Email\n    text: aoife@wrenhaul.example\n    href: mailto:aoife@wrenhaul.example\nbudget: 20s\n---\n\nThe first rider we hired, in March 2022. Every one of our 310 riders rode their first loop behind her.\n\n<Notes>\n`bio` without `photo`, so the portrait is an initials tile, and one contact; use it when there is no portrait on file.\nAoife leads the ride-alongs at half past ten. If you want to know what a loop is like in the rain, ask her.\n</Notes>\n"
+          "source": "---\nlayout: bio\ntitle: Aoife Brennan, the first rider\neyebrow: Your ride-along lead\nname: Aoife Brennan\npersonRole: Rider lead, Kestwick Old Town\ncontacts:\n  - label: Email\n    text: aoife@wrenhaul.example\n    href: mailto:aoife@wrenhaul.example\nbudget: 20s\n---\n\nThe first rider we hired, in March 2022. Every one of our 310 riders rode their first loop behind her.\n\n<Notes>\n`bio` without `photo`, so the portrait is an initials tile, and one contact; use it when there is no portrait on file.\nAoife leads the ride-alongs at half past ten. If you want to know what a loop is like in the rain, ask her.\n</Notes>\n"
         },
         {
           "id": "section-center",
@@ -561,7 +561,7 @@
           "title": "Bread that arrives warm is a different product",
           "layout": "quote",
           "file": "decks/lookbook/slides/quote-portrait.mdx",
-          "source": "---\nlayout: quote\ntitle: Bread that arrives warm is a different product\neyebrow: Our first merchant, since April 2022\nname: Odile Ferrand\nrole: Owner, Brightloaf Bakery, Kestwick\nphoto: ../assets/people/odile-ferrand.svg\nfocal: center 30%\ntransition: fade\nbudget: 30s\n---\n\nBread that arrives warm is a different product.\n\n<Notes>\n`quote` with a portrait in `photo:` and `focal:` keeping the face in view, entered with `transition: fade`; use it when a customer says the point better than you can.\nOdile was our first merchant. Before us, 41% of her orders arrived warm; now 93% do, and her online orders went from 120 a week to 410.\n</Notes>\n"
+          "source": "---\nlayout: quote\ntitle: Bread that arrives warm is a different product\neyebrow: Our first merchant, since April 2022\nname: Odile Ferrand\npersonRole: Owner, Brightloaf Bakery, Kestwick\nphoto: ../assets/people/odile-ferrand.svg\nfocal: center 30%\ntransition: fade\nbudget: 30s\n---\n\nBread that arrives warm is a different product.\n\n<Notes>\n`quote` with a portrait in `photo:` and `focal:` keeping the face in view, entered with `transition: fade`; use it when a customer says the point better than you can.\nOdile was our first merchant. Before us, 41% of her orders arrived warm; now 93% do, and her online orders went from 120 a week to 410.\n</Notes>\n"
         },
         {
           "id": "image-bottom",
@@ -593,7 +593,7 @@
           "title": "A sample used to wait for the van",
           "layout": "quote",
           "file": "decks/lookbook/slides/quote-plain.mdx",
-          "source": "---\nlayout: quote\ntitle: A sample used to wait for the van\neyebrow: Nine clinics, one lab\nname: Dr Imogen Hale\nrole: Lab services manager, St Brenna Hospital\nsurface: inverse\nbudget: 30s\n---\n\nA sample used to wait for the van; now the van is the thing that waits.\n\n<Notes>\n`quote` without `photo:`, on the inverse surface, so the words take the width of the slide; use it when there is no portrait or the words should stand alone.\nSt Brenna moves blood samples between nine clinics and its lab. Since June 2025 a sample's trip from clinic to lab has fallen from 74 minutes to 31.\n</Notes>\n"
+          "source": "---\nlayout: quote\ntitle: A sample used to wait for the van\neyebrow: Nine clinics, one lab\nname: Dr Imogen Hale\npersonRole: Lab services manager, St Brenna Hospital\nsurface: inverse\nbudget: 30s\n---\n\nA sample used to wait for the van; now the van is the thing that waits.\n\n<Notes>\n`quote` without `photo:`, on the inverse surface, so the words take the width of the slide; use it when there is no portrait or the words should stand alone.\nSt Brenna moves blood samples between nine clinics and its lab. Since June 2025 a sample's trip from clinic to lab has fallen from 74 minutes to 31.\n</Notes>\n"
         },
         {
           "id": "image-left",
@@ -641,7 +641,7 @@
           "title": "We stopped turning down same-day orders at noon",
           "layout": "quote",
           "file": "decks/lookbook/slides/quote-accent.mdx",
-          "source": "---\nlayout: quote\ntitle: We stopped turning down same-day orders at noon\neyebrow: Our largest merchant\nname: Lotte Brandsma\nrole: Head of operations, Pantry Lane Grocers\nphoto: ../assets/people/lotte-brandsma.svg\nfocal: center 30%\nsurface: accent\nbudget: 30s\n---\n\nWe stopped turning down same-day orders at noon.\n\n<Notes>\n`quote` with a portrait on the accent surface; use it for the one testimonial that should stand out from the rest.\nPantry Lane runs 34 grocery shops in four cities. Each shop now takes 62 same-day orders a week, up from 38, and pays €3.20 a delivery instead of €6.80.\n</Notes>\n"
+          "source": "---\nlayout: quote\ntitle: We stopped turning down same-day orders at noon\neyebrow: Our largest merchant\nname: Lotte Brandsma\npersonRole: Head of operations, Pantry Lane Grocers\nphoto: ../assets/people/lotte-brandsma.svg\nfocal: center 30%\nsurface: accent\nbudget: 30s\n---\n\nWe stopped turning down same-day orders at noon.\n\n<Notes>\n`quote` with a portrait on the accent surface; use it for the one testimonial that should stand out from the rest.\nPantry Lane runs 34 grocery shops in four cities. Each shop now takes 62 same-day orders a week, up from 38, and pays €3.20 a delivery instead of €6.80.\n</Notes>\n"
         },
         {
           "id": "image-alone",
@@ -1729,7 +1729,7 @@
           "title": "Hub leads need time to rescue a late loop",
           "layout": "persona",
           "file": "decks/lookbook/slides/persona-hub-lead.mdx",
-          "source": "---\nlayout: persona\ntitle: Hub leads need time to rescue a late loop\neyebrow: Hub research\nname: Sofia Lindqvist\nrole: Runs the day in Dispatch\nphoto: ../assets/people/persona-hub-lead.svg\nfocal: center 30%\ngoals:\n  - Spot a late loop before a window slips\n  - Move spare capacity to the next hub\n  - Keep riders focused on the road\nfrustrations:\n  - Alerts arriving after the window closes\n  - Calling each rider for an update\n  - Comparing screens during a rush\nbudget: 45s\n---\n\nShow me which loop needs help while I still have time to send another rider.\n\n<Footnote>Illustrative research archetype for hub leads using Dispatch.</Footnote>\n\n<Notes>\n`persona` with an illustrated portrait, a quotation and three goals and frustrations; use it to connect a product decision to a research archetype's working day.\nDispatch should put the window at risk beside the rider who can help. This is a composite role, rather than a named customer testimonial.\n</Notes>\n"
+          "source": "---\nlayout: persona\ntitle: Hub leads need time to rescue a late loop\neyebrow: Hub research\nname: Sofia Lindqvist\npersonRole: Runs the day in Dispatch\nphoto: ../assets/people/persona-hub-lead.svg\nfocal: center 30%\ngoals:\n  - Spot a late loop before a window slips\n  - Move spare capacity to the next hub\n  - Keep riders focused on the road\nfrustrations:\n  - Alerts arriving after the window closes\n  - Calling each rider for an update\n  - Comparing screens during a rush\nbudget: 45s\n---\n\nShow me which loop needs help while I still have time to send another rider.\n\n<Footnote>Illustrative research archetype for hub leads using Dispatch.</Footnote>\n\n<Notes>\n`persona` with an illustrated portrait, a quotation and three goals and frustrations; use it to connect a product decision to a research archetype's working day.\nDispatch should put the window at risk beside the rider who can help. This is a composite role, rather than a named customer testimonial.\n</Notes>\n"
         },
         {
           "id": "logos-customers",
@@ -1745,7 +1745,7 @@
           "title": "Pantry Lane takes 63% more same-day orders",
           "layout": "proof",
           "file": "decks/lookbook/slides/proof-pantry-lane.mdx",
-          "source": "---\nlayout: proof\ntitle: Pantry Lane takes 63% more same-day orders\neyebrow: Customer story\nname: Lotte Brandsma\nrole: Head of operations, Pantry Lane Grocers\nphoto: ../assets/people/lotte-brandsma.svg\nlogo:\n  name: Pantry Lane Grocers\n  src: ../assets/logos/pantry-lane-grocers.svg\ntimeframe: 2024 to 2026\nmetrics:\n  - value: \"62\"\n    from: \"38\"\n    label: Same-day orders per shop a week\n  - value: €3.20\n    from: €6.80\n    label: Cost per delivery\n  - value: \"4\"\n    from: \"14\"\n    label: Complaints per 1,000 orders\nreveal: true\nbudget: 1m\n---\n\nWe stopped turning down same-day orders at noon. Our shops take them until four now.\n\n<Footnote>Pantry Lane Grocers order data, 2024 against 2026.</Footnote>\n\n<Notes>\n`proof` with a portrait, a logo, three `metrics` with `from` and a `timeframe`, and `reveal: true`; use it for a named customer whose numbers carry the claim, one number per click.\nLotte runs operations for Pantry Lane, our largest customer: 34 shops in four cities. [click] Same-day orders per shop went from 38 a week to 62, because they stopped closing the same-day list at noon. [click] Each delivery costs them €3.20, down from €6.80 with their own vans. [click] And complaints fell from 14 per thousand orders to 4.\n</Notes>\n"
+          "source": "---\nlayout: proof\ntitle: Pantry Lane takes 63% more same-day orders\neyebrow: Customer story\nname: Lotte Brandsma\npersonRole: Head of operations, Pantry Lane Grocers\nphoto: ../assets/people/lotte-brandsma.svg\nlogo:\n  name: Pantry Lane Grocers\n  src: ../assets/logos/pantry-lane-grocers.svg\ntimeframe: 2024 to 2026\nmetrics:\n  - value: \"62\"\n    from: \"38\"\n    label: Same-day orders per shop a week\n  - value: €3.20\n    from: €6.80\n    label: Cost per delivery\n  - value: \"4\"\n    from: \"14\"\n    label: Complaints per 1,000 orders\nreveal: true\nbudget: 1m\n---\n\nWe stopped turning down same-day orders at noon. Our shops take them until four now.\n\n<Footnote>Pantry Lane Grocers order data, 2024 against 2026.</Footnote>\n\n<Notes>\n`proof` with a portrait, a logo, three `metrics` with `from` and a `timeframe`, and `reveal: true`; use it for a named customer whose numbers carry the claim, one number per click.\nLotte runs operations for Pantry Lane, our largest customer: 34 shops in four cities. [click] Same-day orders per shop went from 38 a week to 62, because they stopped closing the same-day list at noon. [click] Each delivery costs them €3.20, down from €6.80 with their own vans. [click] And complaints fell from 14 per thousand orders to 4.\n</Notes>\n"
         },
         {
           "id": "team-row",
@@ -1769,7 +1769,7 @@
           "title": "Samples reach the lab in 31 minutes, not 74",
           "layout": "proof",
           "file": "decks/lookbook/slides/proof-st-brenna.mdx",
-          "source": "---\nlayout: proof\ntitle: Samples reach the lab in 31 minutes, not 74\neyebrow: Customer story\nsurface: inverse\nname: Dr Imogen Hale\nrole: Lab services manager, St Brenna Hospital\nlogo:\n  name: St Brenna Hospital\n  src: ../assets/logos/st-brenna-hospital.svg\ntimeframe: Since June 2025\nmetrics:\n  - value: 31 min\n    from: 74 min\n    label: Sample transit, clinic to lab\nbudget: 40s\n---\n\nA sample used to wait for the van; now the van is the thing that waits. Nine clinics send to one lab, and nothing sits on a counter for an hour.\n\n<Footnote>St Brenna Hospital lab transit log, 2025 and 2026.</Footnote>\n\n<Notes>\n`proof` with no portrait and a single metric, on the inverse surface; use it when one number says it all and the customer has no photo to give.\nSt Brenna moves blood samples between nine clinics and its lab. A sample used to take 74 minutes to arrive; now it takes 31, and the lab's day starts earlier.\n</Notes>\n"
+          "source": "---\nlayout: proof\ntitle: Samples reach the lab in 31 minutes, not 74\neyebrow: Customer story\nsurface: inverse\nname: Dr Imogen Hale\npersonRole: Lab services manager, St Brenna Hospital\nlogo:\n  name: St Brenna Hospital\n  src: ../assets/logos/st-brenna-hospital.svg\ntimeframe: Since June 2025\nmetrics:\n  - value: 31 min\n    from: 74 min\n    label: Sample transit, clinic to lab\nbudget: 40s\n---\n\nA sample used to wait for the van; now the van is the thing that waits. Nine clinics send to one lab, and nothing sits on a counter for an hour.\n\n<Footnote>St Brenna Hospital lab transit log, 2025 and 2026.</Footnote>\n\n<Notes>\n`proof` with no portrait and a single metric, on the inverse surface; use it when one number says it all and the customer has no photo to give.\nSt Brenna moves blood samples between nine clinics and its lab. A sample used to take 74 minutes to arrive; now it takes 31, and the lab's day starts earlier.\n</Notes>\n"
         },
         {
           "id": "team-grid",
@@ -1785,7 +1785,7 @@
           "title": "Recipients need a window they can plan around",
           "layout": "persona",
           "file": "decks/lookbook/slides/persona-recipient.mdx",
-          "source": "---\nlayout: persona\ntitle: Recipients need a window they can plan around\neyebrow: Recipient research\nsurface: inverse\nname: Amara Quist\nrole: Watches a delivery on Track\nphoto: ../assets/people/persona-recipient.svg\nfocal: center 30%\ngoals:\n  - Know when to come downstairs\n  - Leave the parcel with a neighbour\nfrustrations:\n  - Refreshing a vague delivery estimate\n  - Missing the door during a short errand\nbudget: 30s\n---\n\nI need to know if I can step out for milk before the rider gets here.\n\n<Notes>\n`persona` with an illustrated portrait, two items in each list and `surface: inverse`; use it for a compact research archetype. The illustration represents a composite participant.\nTrack should help the recipient make a small decision about their day: wait, step out or choose a neighbour. Keep the delivery estimate and handover choices together.\n</Notes>\n"
+          "source": "---\nlayout: persona\ntitle: Recipients need a window they can plan around\neyebrow: Recipient research\nsurface: inverse\nname: Amara Quist\npersonRole: Watches a delivery on Track\nphoto: ../assets/people/persona-recipient.svg\nfocal: center 30%\ngoals:\n  - Know when to come downstairs\n  - Leave the parcel with a neighbour\nfrustrations:\n  - Refreshing a vague delivery estimate\n  - Missing the door during a short errand\nbudget: 30s\n---\n\nI need to know if I can step out for milk before the rider gets here.\n\n<Notes>\n`persona` with an illustrated portrait, two items in each list and `surface: inverse`; use it for a compact research archetype. The illustration represents a composite participant.\nTrack should help the recipient make a small decision about their day: wait, step out or choose a neighbour. Keep the delivery estimate and handover choices together.\n</Notes>\n"
         },
         {
           "id": "logos-wall",
@@ -1801,7 +1801,7 @@
           "title": "Brightloaf delivers 93% of its bread warm",
           "layout": "proof",
           "file": "decks/lookbook/slides/proof-brightloaf.mdx",
-          "source": "---\nlayout: proof\ntitle: Brightloaf delivers 93% of its bread warm\neyebrow: Customer story\nsurface: accent\nname: Odile Ferrand\nrole: Owner, Brightloaf Bakery\nphoto: ../assets/people/odile-ferrand.svg\nlogo:\n  name: Brightloaf Bakery\n  src: ../assets/logos/brightloaf-bakery.svg\ntimeframe: Since April 2022\nmetrics:\n  - value: 93%\n    from: 41%\n    label: Orders at the door within 40 minutes\n  - value: \"410\"\n    from: \"120\"\n    label: Online orders a week\nbudget: 40s\n---\n\nBread that arrives warm is a different product. People order it for breakfast now, not just for the weekend.\n\n<Footnote>Brightloaf Bakery order data, 2021 against 2026.</Footnote>\n\n<Notes>\n`proof` with a portrait and two metrics on the accent surface; use it for a small customer whose story is warmer than its numbers are large.\nBrightloaf was our first merchant, in April 2022. Bread under forty minutes from the oven is still warm: 93% of their orders arrive that way now, against 41% before. And online orders went from 120 a week to 410.\n</Notes>\n"
+          "source": "---\nlayout: proof\ntitle: Brightloaf delivers 93% of its bread warm\neyebrow: Customer story\nsurface: accent\nname: Odile Ferrand\npersonRole: Owner, Brightloaf Bakery\nphoto: ../assets/people/odile-ferrand.svg\nlogo:\n  name: Brightloaf Bakery\n  src: ../assets/logos/brightloaf-bakery.svg\ntimeframe: Since April 2022\nmetrics:\n  - value: 93%\n    from: 41%\n    label: Orders at the door within 40 minutes\n  - value: \"410\"\n    from: \"120\"\n    label: Online orders a week\nbudget: 40s\n---\n\nBread that arrives warm is a different product. People order it for breakfast now, not just for the weekend.\n\n<Footnote>Brightloaf Bakery order data, 2021 against 2026.</Footnote>\n\n<Notes>\n`proof` with a portrait and two metrics on the accent surface; use it for a small customer whose story is warmer than its numbers are large.\nBrightloaf was our first merchant, in April 2022. Bread under forty minutes from the oven is still warm: 93% of their orders arrive that way now, against 41% before. And online orders went from 120 a week to 410.\n</Notes>\n"
         },
         {
           "id": "team-roster",
@@ -2232,7 +2232,7 @@
           "title": "A resident on the first summer",
           "layout": "quote",
           "file": "decks/layouts/slides/quote-portrait.mdx",
-          "source": "---\nlayout: quote\ntitle: A resident on the first summer\neyebrow: Holloway Road\nname: Priya Nair\nrole: Tenants' association, Holloway estate\nphoto: ../assets/people/priya-nair.svg\nbudget: 30s\n---\n\nFor the first time in years my mother sat outside in August. The trees outside her block did that, not the air conditioner.\n\n<Notes>\nLet the quote land. Priya chairs the tenants' association; her mother is 81 and lives on the fourth floor.\n</Notes>\n"
+          "source": "---\nlayout: quote\ntitle: A resident on the first summer\neyebrow: Holloway Road\nname: Priya Nair\npersonRole: Tenants' association, Holloway estate\nphoto: ../assets/people/priya-nair.svg\nbudget: 30s\n---\n\nFor the first time in years my mother sat outside in August. The trees outside her block did that, not the air conditioner.\n\n<Notes>\nLet the quote land. Priya chairs the tenants' association; her mother is 81 and lives on the fourth floor.\n</Notes>\n"
         },
         {
           "id": "quote-plain",
@@ -2240,7 +2240,7 @@
           "title": "What the night nurses told us",
           "layout": "quote",
           "file": "decks/layouts/slides/quote-plain.mdx",
-          "source": "---\nlayout: quote\ntitle: What the night nurses told us\neyebrow: From the ward\nname: Mariam Haddad\nrole: Charge nurse, Eastgate General Hospital\nsurface: accent\nbudget: 30s\n---\n\nThe worst nights are the second and third of a heatwave, when the flats never cool down.\n\n<Notes>\nWithout a photo the quote takes the width of the slide. Read it slowly, then pause.\n</Notes>\n"
+          "source": "---\nlayout: quote\ntitle: What the night nurses told us\neyebrow: From the ward\nname: Mariam Haddad\npersonRole: Charge nurse, Eastgate General Hospital\nsurface: accent\nbudget: 30s\n---\n\nThe worst nights are the second and third of a heatwave, when the flats never cool down.\n\n<Notes>\nWithout a photo the quote takes the width of the slide. Read it slowly, then pause.\n</Notes>\n"
         },
         {
           "id": "conversation-min",
@@ -2312,7 +2312,7 @@
           "title": "Who is speaking",
           "layout": "bio",
           "file": "decks/layouts/slides/bio-speaker.mdx",
-          "source": "---\nlayout: bio\ntitle: Who is speaking\neyebrow: Your speaker\nname: Dana Okafor\nrole: Programme lead, Larkfield Urban Forestry\nphoto: ../assets/people/dana-okafor.svg\ncontacts:\n  - label: Email\n    text: dana.okafor@larkfield.example\n    href: mailto:dana.okafor@larkfield.example\n  - label: Slides\n    text: larkfield.example/canopy\n    href: https://larkfield.example/canopy\nbudget: 20s\n---\n\n- Twelve years planting street trees in three cities\n- Led the Holloway Road pilot, 2024 to 2026\n- Trained 140 volunteer tree wardens\n\n<Notes>\nKeep this to twenty seconds: why you, then straight into why Eastgate.\n</Notes>\n"
+          "source": "---\nlayout: bio\ntitle: Who is speaking\neyebrow: Your speaker\nname: Dana Okafor\npersonRole: Programme lead, Larkfield Urban Forestry\nphoto: ../assets/people/dana-okafor.svg\ncontacts:\n  - label: Email\n    text: dana.okafor@larkfield.example\n    href: mailto:dana.okafor@larkfield.example\n  - label: Slides\n    text: larkfield.example/canopy\n    href: https://larkfield.example/canopy\nbudget: 20s\n---\n\n- Twelve years planting street trees in three cities\n- Led the Holloway Road pilot, 2024 to 2026\n- Trained 140 volunteer tree wardens\n\n<Notes>\nKeep this to twenty seconds: why you, then straight into why Eastgate.\n</Notes>\n"
         },
         {
           "id": "bio-initials",
@@ -2320,7 +2320,7 @@
           "title": "Our guest",
           "layout": "bio",
           "file": "decks/layouts/slides/bio-initials.mdx",
-          "source": "---\nlayout: bio\ntitle: Our guest\neyebrow: Guest speaker\nname: Dr. Amaka Bello\nrole: Public health officer, Larkfield Council\nsurface: inverse\ncontacts:\n  - label: Email\n    text: a.bello@larkfield.example\n    href: mailto:a.bello@larkfield.example\nbudget: 20s\n---\n\nAmaka leads the council's heat-health plan and wrote the hospital's heat-alert protocol. She will take questions on the health data.\n\n<Notes>\nNo photo on file, so the portrait is an initials tile. Hand over to Amaka after this slide.\n</Notes>\n"
+          "source": "---\nlayout: bio\ntitle: Our guest\neyebrow: Guest speaker\nname: Dr. Amaka Bello\npersonRole: Public health officer, Larkfield Council\nsurface: inverse\ncontacts:\n  - label: Email\n    text: a.bello@larkfield.example\n    href: mailto:a.bello@larkfield.example\nbudget: 20s\n---\n\nAmaka leads the council's heat-health plan and wrote the hospital's heat-alert protocol. She will take questions on the health data.\n\n<Notes>\nNo photo on file, so the portrait is an initials tile. Hand over to Amaka after this slide.\n</Notes>\n"
         },
         {
           "id": "persona-min",
@@ -2328,7 +2328,7 @@
           "title": "Wardens need a shared rota",
           "layout": "persona",
           "file": "decks/layouts/slides/persona-min.mdx",
-          "source": "---\nlayout: persona\ntitle: Wardens need a shared rota\nname: Nia Mensah\nrole: Volunteer tree warden\ngoals:\n  - Keep trees alive\n  - Share the rounds\nfrustrations:\n  - Unclear advice\n  - No holiday cover\nbudget: 20s\n---\n\nI can water on Tuesdays. Who takes Wednesday?\n\n<Notes>\n`persona` at minimum content: no optional fields, two short items in each list, a short quotation and an initials tile.\nA shared rota answers the participant's immediate need.\n</Notes>\n"
+          "source": "---\nlayout: persona\ntitle: Wardens need a shared rota\nname: Nia Mensah\npersonRole: Volunteer tree warden\ngoals:\n  - Keep trees alive\n  - Share the rounds\nfrustrations:\n  - Unclear advice\n  - No holiday cover\nbudget: 20s\n---\n\nI can water on Tuesdays. Who takes Wednesday?\n\n<Notes>\n`persona` at minimum content: no optional fields, two short items in each list, a short quotation and an initials tile.\nA shared rota answers the participant's immediate need.\n</Notes>\n"
         },
         {
           "id": "persona-max",
@@ -2336,7 +2336,7 @@
           "title": "Wardens need cover throughout the dry season",
           "layout": "persona",
           "file": "decks/layouts/slides/persona-max.mdx",
-          "source": "---\nlayout: persona\ntitle: Wardens need cover throughout the dry season\neyebrow: Eastgate watering research\nsurface: inverse\nname: Alexandra Montgomery-Clarke\nrole: Eastgate volunteer watering coordinator\nphoto: ../assets/people/alexandra-montgomery-clarke.svg\nfocal: center 30%\ntreatment: plain\ngoals:\n  - Share the summer watering rounds fairly\n  - Know which new trees need extra water\n  - Find a replacement before taking leave\n  - Report damaged guards in one place\nfrustrations:\n  - Different watering advice from each team\n  - No record of the last maintenance visit\n  - Volunteers discovering empty water tanks\n  - Requests lost between city departments\nbudget: 45s\n---\n\nI can cover the Tuesday watering round, but I need to know who takes over when I am away for two weeks in August.\n\n<Footnote>Illustrative persona from Eastgate watering interviews; findings describe volunteer coordination, rather than the whole city.</Footnote>\n\n<Notes>\n`persona` near its maximum: a long identity, four long items in each list, a full quotation and a research footnote.\nSeparate the coordination need from the practical work of watering. The rota must show cover and the last visit before the dry season starts.\n</Notes>\n"
+          "source": "---\nlayout: persona\ntitle: Wardens need cover throughout the dry season\neyebrow: Eastgate watering research\nsurface: inverse\nname: Alexandra Montgomery-Clarke\npersonRole: Eastgate volunteer watering coordinator\nphoto: ../assets/people/alexandra-montgomery-clarke.svg\nfocal: center 30%\ntreatment: plain\ngoals:\n  - Share the summer watering rounds fairly\n  - Know which new trees need extra water\n  - Find a replacement before taking leave\n  - Report damaged guards in one place\nfrustrations:\n  - Different watering advice from each team\n  - No record of the last maintenance visit\n  - Volunteers discovering empty water tanks\n  - Requests lost between city departments\nbudget: 45s\n---\n\nI can cover the Tuesday watering round, but I need to know who takes over when I am away for two weeks in August.\n\n<Footnote>Illustrative persona from Eastgate watering interviews; findings describe volunteer coordination, rather than the whole city.</Footnote>\n\n<Notes>\n`persona` near its maximum: a long identity, four long items in each list, a full quotation and a research footnote.\nSeparate the coordination need from the practical work of watering. The rota must show cover and the last visit before the dry season starts.\n</Notes>\n"
         },
         {
           "id": "part-cards",
@@ -2848,7 +2848,7 @@
           "title": "Holloway flats stayed three degrees cooler in August",
           "layout": "proof",
           "file": "decks/layouts/slides/proof-holloway.mdx",
-          "source": "---\nlayout: proof\ntitle: Holloway flats stayed three degrees cooler in August\neyebrow: Partner story\nname: Priya Nair\nrole: Tenants' association, Holloway estate\nphoto: ../assets/people/priya-nair.svg\nlogo:\n  name: Holloway Housing\n  src: ../assets/logos/holloway-housing.svg\ntimeframe: Two summers on\nmetrics:\n  - value: 27.4 °C\n    from: 30.5 °C\n    label: Peak indoor heat on the fourth floor\n  - value: 64%\n    from: 22%\n    label: Residents who sit outside on hot days\n  - value: 11\n    from: 37\n    label: Heat calls to the estate office\nbudget: 40s\n---\n\nWe used to dread August on the fourth floor. Now the street is shaded by noon, the flats cool down at night, and people sit outside again.\n\n<Footnote>Holloway Housing indoor loggers and tenant survey, summers 2024 and 2026.</Footnote>\n\n<Notes>\nRead Priya's words, then the panel from the top: the peak temperature is the number the housing board asked for.\n</Notes>\n"
+          "source": "---\nlayout: proof\ntitle: Holloway flats stayed three degrees cooler in August\neyebrow: Partner story\nname: Priya Nair\npersonRole: Tenants' association, Holloway estate\nphoto: ../assets/people/priya-nair.svg\nlogo:\n  name: Holloway Housing\n  src: ../assets/logos/holloway-housing.svg\ntimeframe: Two summers on\nmetrics:\n  - value: 27.4 °C\n    from: 30.5 °C\n    label: Peak indoor heat on the fourth floor\n  - value: 64%\n    from: 22%\n    label: Residents who sit outside on hot days\n  - value: 11\n    from: 37\n    label: Heat calls to the estate office\nbudget: 40s\n---\n\nWe used to dread August on the fourth floor. Now the street is shaded by noon, the flats cool down at night, and people sit outside again.\n\n<Footnote>Holloway Housing indoor loggers and tenant survey, summers 2024 and 2026.</Footnote>\n\n<Notes>\nRead Priya's words, then the panel from the top: the peak temperature is the number the housing board asked for.\n</Notes>\n"
         },
         {
           "id": "proof-eastgate",
@@ -2856,7 +2856,7 @@
           "title": "Eastgate General admitted fewer people for heat",
           "layout": "proof",
           "file": "decks/layouts/slides/proof-eastgate.mdx",
-          "source": "---\nlayout: proof\ntitle: Eastgate General admitted fewer people for heat\neyebrow: Partner story\nsurface: inverse\nname: Dr. Amaka Bello\nrole: Public health officer, Eastgate General\nlogo:\n  name: Eastgate General Hospital\n  src: ../assets/logos/eastgate-general.svg\ntimeframe: Summer 2026\nmetrics:\n  - value: −18%\n    label: Heat admissions from the planted streets\n  - value: 4.2 days\n    from: 6.1 days\n    label: Average stay for heat illness\nreveal: true\nbudget: 40s\n---\n\nThe wards nearest the new canopy were the first to notice. Fewer older patients came in dehydrated, and those who did went home sooner.\n\n<Notes>\nDr. Bello has no photo on file, so her name stands after a rule. Click once for the admissions figure, once more for the length of stay.\n</Notes>\n"
+          "source": "---\nlayout: proof\ntitle: Eastgate General admitted fewer people for heat\neyebrow: Partner story\nsurface: inverse\nname: Dr. Amaka Bello\npersonRole: Public health officer, Eastgate General\nlogo:\n  name: Eastgate General Hospital\n  src: ../assets/logos/eastgate-general.svg\ntimeframe: Summer 2026\nmetrics:\n  - value: −18%\n    label: Heat admissions from the planted streets\n  - value: 4.2 days\n    from: 6.1 days\n    label: Average stay for heat illness\nreveal: true\nbudget: 40s\n---\n\nThe wards nearest the new canopy were the first to notice. Fewer older patients came in dehydrated, and those who did went home sooner.\n\n<Notes>\nDr. Bello has no photo on file, so her name stands after a rule. Click once for the admissions figure, once more for the length of stay.\n</Notes>\n"
         },
         {
           "id": "proof-single",
@@ -2864,7 +2864,7 @@
           "title": "Volunteers kept nine in ten young trees alive",
           "layout": "proof",
           "file": "decks/layouts/slides/proof-single.mdx",
-          "source": "---\nlayout: proof\ntitle: Volunteers kept nine in ten young trees alive\neyebrow: Adopt-a-tree\nname: Kwame Asante\nrole: Community organiser, Eastgate\nmetrics:\n  - value: 94%\n    label: Young trees alive after the first summer\nbudget: 30s\n---\n\nOnce a neighbour had a tree with their name on it, nobody needed reminding to water it.\n\n<Notes>\nOne number is enough here. Kwame's volunteers watered 412 trees through the dry July.\n</Notes>\n"
+          "source": "---\nlayout: proof\ntitle: Volunteers kept nine in ten young trees alive\neyebrow: Adopt-a-tree\nname: Kwame Asante\npersonRole: Community organiser, Eastgate\nmetrics:\n  - value: 94%\n    label: Young trees alive after the first summer\nbudget: 30s\n---\n\nOnce a neighbour had a tree with their name on it, nobody needed reminding to water it.\n\n<Notes>\nOne number is enough here. Kwame's volunteers watered 412 trees through the dry July.\n</Notes>\n"
         },
         {
           "id": "part-structure",
@@ -3214,7 +3214,7 @@
           "title": "Auth runs before every route",
           "layout": "code",
           "file": "decks/components/slides/middleware-order.mdx",
-          "source": "---\nlayout: code\ntitle: Auth runs before every route\neyebrow: Request flow\nbudget: 1m30s\n---\n\n```ts title=\"server.ts\" {3-5|4|7} lineNumbers /authenticate/\nconst app = createApp();\n\napp.use(cors());\napp.use(authenticate());\napp.use(rateLimit({ perMinute: 60 }));\n\napp.get('/orders', listOrders);\napp.listen(3000);\n```\n\n<Aside>\n- Middleware runs in the order it is registered\n- `authenticate` answers 401 before any route code\n- Rate limits count signed-in users, not IPs\n</Aside>\n\n<Notes>\nPress next three times: first the three `use` calls, then `authenticate` on its own, then the route that depends on it.\n\nThe point for the room: order is the contract. Move `authenticate` below the route and the route is public.\n\nIf asked about the limit of 60: it is per user per minute, and the dashboard lets support raise it per account.\n</Notes>\n"
+          "source": "---\nlayout: code\nchrome: false\ntitle: Auth runs before every route\neyebrow: Request flow\nbudget: 1m30s\n---\n\n```ts title=\"server.ts\" {3-5|4|7} lineNumbers /authenticate/\nconst app = createApp();\n\napp.use(cors());\napp.use(authenticate());\napp.use(rateLimit({ perMinute: 60 }));\n\napp.get('/orders', listOrders);\napp.listen(3000);\n```\n\n<Aside>\n- Middleware runs in the order it is registered\n- `authenticate` answers 401 before any route code\n- Rate limits count signed-in users, not IPs\n</Aside>\n\n<Notes>\nPress next three times: first the three `use` calls, then `authenticate` on its own, then the route that depends on it.\n\nThe point for the room: order is the contract. Move `authenticate` below the route and the route is public.\n\nIf asked about the limit of 60: it is per user per minute, and the dashboard lets support raise it per account.\n</Notes>\n"
         },
         {
           "id": "video-cues",

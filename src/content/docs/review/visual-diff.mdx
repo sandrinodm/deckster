@@ -92,7 +92,7 @@ Report: /Users/you/talks/.deck/diff/launch-review/index.html
 Summary for a pull request: /Users/you/talks/.deck/diff/launch-review/summary.md
 ```
 
-The title slide stays `unchanged` because the `default` brand draws no page number on the first slide (`chrome.skipFirst`).
+The title slide stays `unchanged` because the `default` brand draws no page number on `cover` slides (its `page` item sets `on: ['content', 'closing']`).
 
 ## Options
 
@@ -144,7 +144,7 @@ Compared with `HEAD`: 1 changed, 2 unchanged.
 That workflow uses the repository's pnpm set-up, so it is not ready to copy into an npm workspace. In an npm workspace, the job's commands for steps 3 and 4 are these, with `main` as the base branch:
 
 ```sh
-npm install --global @deckster/cli@0.11.0
+npm install --global @deckster/cli@0.12.0
 npx playwright@1.65.1 install chromium
 git fetch origin main
 deckster diff launch-review --base origin/main

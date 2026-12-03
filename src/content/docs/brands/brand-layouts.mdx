@@ -133,7 +133,7 @@ decks/launch-review/slides/part-one.mdx
 launch-review: 0 errors, 1 warning in 2 slides (2 steps checked).
 ```
 
-The swap happens when the deck is built, from the `layouts.ts` of the other brands in the workspace's `brands/` folder, which are read as data and never run. The built deck names only the kit layout. A slide is valid on its fallback whenever it is valid on the brand layout, because the brand layout's contract is cut from the fallback's. A layout that no brand in the workspace defines is an error, as for any unknown layout: `layout: There is no "acme-cover" layout.` When two brands define the same layout name with different fallbacks, the build fails and asks you to rename one.
+The swap happens when the deck is built, from the `layouts.ts` and static `fallback` code layout contracts (new in 0.12.0) of the other brands in the workspace's `brands/` folder, which are read as data and never run. The built deck names only the kit layout. A slide is valid on its fallback whenever it is valid on the brand layout, because the brand layout's contract is cut from the fallback's. A layout that no brand in the workspace defines is an error, as for any unknown layout: `layout: There is no "acme-cover" layout.` When two brands define the same layout name with different fallbacks, the build fails and asks you to rename one.
 
 ## Write layouts.ts
 
@@ -179,7 +179,8 @@ Every box is `[x, y, width, height]` in pixels on the 1920x1080 canvas, measured
 | `fields` | Fields of the fallback the layout accepts but does not draw, such as a setting. |
 | `background` | The layout's art: one list of background layers for every surface, or one list per surface name. A surface without an entry shows its own layers. |
 | `layers` | `replace` (the default) draws the art in place of the surface's background layers; `over` draws it on top of them. |
-| `chrome` | `logo`, `footer`, `progress` and `pageNumber` set to `false` to hide them on the layout; `pageNumber` also takes a box to move the page number into. |
+| `role` | Slide role (`cover`, `section`, `content` or `closing`) for role-scoped page chrome; defaults to the fallback's role. New in 0.12.0. |
+| `chrome` | Named chrome items (such as `logo`, `footer`, `page`, `progress`) set to `false` to hide them on the layout; `page` (or legacy `pageNumber`) also takes a box to move the page number into. |
 | `budget` | Per slot, `maxWords`, `maxBullets` and `maxLines`. Each limit is the lower of this one and the fallback's, so a budget can only tighten. |
 | `source` | Where the layout came from: `file`, and optionally `master`, `layout` and `placeholders`. The `brand-import` skill writes it; the build does not read it. |
 

@@ -1,9 +1,32 @@
 ---
 title: "Changelog"
-description: "Deckster v0.11.0, v0.10.1, v0.10.0, v0.9.0, v0.8.0 and v0.7.0 changes, with guides and links to the code."
+description: "Deckster v0.12.0, v0.11.0, v0.10.1, v0.10.0, v0.9.0, v0.8.0 and v0.7.0 changes, with guides and links to the code."
 sidebar:
   order: 6
 ---
+
+## v0.12.0
+
+[Release notes](https://github.com/sandrinodm/deckster/releases/tag/v0.12.0).
+
+### Per-deck, per-role and per-slide page chrome
+
+Brands now declare named `chrome.items` (`logo`, `page` and `text`) across six top and bottom band positions, with optional `on` slide roles (`cover`, `section`, `content`, `closing`), `type` and `color` roles, and `keep: true` for required classification labels. Decks override named items and supply `date` in `deck.config.ts`, and slides can set `role:` or per-item `chrome:` overrides in frontmatter (`chrome: false` leaves `keep: true` labels visible). Four lint rules (`chrome-label-hidden`, `chrome-label-removed`, `chrome-overlap`, `chrome-unknown-item`) check required labels and placement, and PowerPoint exports keep only cross-role shared chrome on slide masters while placing role-specific chrome on layouts. [Brand schema](/reference/brand-schema/#chrome) · [deck.config.ts](/reference/deck-config/) · [Slide frontmatter](/reference/slide-frontmatter/) · [Lint rules](/reference/lint-rules/#page-chrome) · [PR #48](https://github.com/sandrinodm/deckster/pull/48)
+
+### Running `{section}`, margin band bars and PDF/PPTX classification metadata
+
+Text and page chrome formats now interpolate `{section}` from the most recent shown titled section slide, starting on the section divider itself. Brands can decorate top and bottom margin bands behind visible chrome with `chrome.bands` (`background` colour role and `rule`). `deck.config.ts` gains `metadata` (`author`, `subject`, `keywords`, `classification`, `sensitivityLabel`) and brands gain `chrome.sensitivityLabels`, writing document properties and Microsoft Purview sensitivity label metadata into exported PDF (Info/XMP) and PPTX (`docProps/custom.xml`) files. [PDF](/export-and-publish/pdf/) · [PowerPoint](/export-and-publish/powerpoint/) · [PR #50](https://github.com/sandrinodm/deckster/pull/50)
+
+### Code layouts Phase 5: `eject --as`, `diff --apply`, `brand add --allow-code`, `fallback` and agent layouts
+
+- **`deckster layouts eject <layout> --as <new-name>`** forks a kit layout under a new name without replacing the original while still tracking upstream changes via `sourceLayout` in `.eject/eject.json`.
+- **`deckster layouts diff <name> --apply [--dry-run]`** performs a three-way merge of upstream kit updates into your working files, refreshes `.eject/` on clean merges, retains still-referenced `_shared/` helpers, and writes conflict markers on overlap.
+- **Deck code layouts replacing brand layouts** — a deck code layout with `replaces: true` can now replace a brand code or data layout (checked against the brand layout's contract and `limits.ts`).
+- **Static `fallback` on brand code layouts** lets decks switch to a brand without that code layout and fall back cleanly to a kit or engine layout without running the other brand's contract.
+- **`deckster brand add --allow-code [--yes]`** displays the fetched commit and every eligible code layout file with its byte size, asks for confirmation, validates the code in staging and installs it.
+- **Agent-authored deck layouts** — `deckster dev --agent` can now create and edit deck-local code layouts under `decks/<deck>/layouts/`, synced into the deck only at turn end while the code hold stays active and recorded in the undo journal.
+
+[Replace a kit layout](/brands/replace-a-kit-layout/) · [Code layouts and trust](/brands/code-layouts-and-trust/) · [How a turn runs](/ai-agents/how-a-turn-runs/) · [CLI reference](/reference/cli/#code-layout-subcommands) · [PR #49](https://github.com/sandrinodm/deckster/pull/49)
 
 ## v0.11.0
 

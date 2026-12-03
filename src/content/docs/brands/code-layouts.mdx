@@ -244,7 +244,7 @@ These steps write a `kpi-wall` layout for the `acme` brand in a workspace called
    decks/launch-review/deck.config.ts
    ```
 
-   The deck's `brand` must be `acme`: a code layout of a brand exists only in that brand. [Check a code layout](/brands/code-layout-checks/) covers the rest of the command and what a failure looks like.
+   The deck's `brand` must be `acme`: a brand's code layout renders in another brand only when its contract declares a static `fallback` string naming a kit or engine layout (new in 0.12.0; the build reads it without running the other brand's contract). [Check a code layout](/brands/code-layout-checks/) covers the rest of the command and what a failure looks like.
 
 </Steps>
 
@@ -279,12 +279,13 @@ Lint, export and comments read the rendered slide. A layout that follows these r
 
 ## What to build from
 
-`@deckster/kit/layout-parts` is the layout author's toolbox: `Frame` and `Region`, `Eyebrow`, `SlideHeader` and `Footnote`, `FittedText` and the fit hooks, `TreatedMedia` and `BrandLogo`, `StatValue` and `StatDelta`, `Step`, `useEnter` and `enterProps`. `@deckster/kit/layout-fields` is plain Node, so a contract may import it: `EyebrowField`, `chromeField`, `TreatmentField`, `IconNameField`, `FocalField`, `AlignField` and the hints that go with them. Both are public and held by a test: adding a name is a minor change, removing or renaming one is a breaking change. Everything else in the kit is private.
+`@deckster/kit/layout-parts` is the layout author's toolbox: `Frame` and `Region`, `Eyebrow`, `SlideHeader` and `Footnote`, `FittedText` and the fit hooks, `TreatedMedia` and `BrandLogo`, `StatValue` and `StatDelta`, `Step`, `useEnter` and `enterProps`. `@deckster/kit/layout-fields` is plain Node, so a contract may import it: `EyebrowField`, `TreatmentField`, `IconNameField`, `FocalField`, `AlignField` and the hints that go with them (since 0.12.0 every slide already accepts `chrome` and `role`, so new contracts set `role` and `defaultChrome` on the contract instead of importing the deprecated `chromeField`). Both are public and held by a test: adding a name is a minor change, removing or renaming one is a breaking change. Everything else in the kit is private.
 
 A layout built on these parts changes when the kit changes `Frame` or `FittedText`, within that promise. To have nothing move under you, write plain React and CSS instead. Every tool still works as long as the rules above hold, but the layout then brings its own type, spacing and fitting, and loses the kit's table and type styling unless it keeps `.kit-frame`.
 
 ## Budgets, limit cases and PowerPoint
 
+- **Static `fallback` and slide role (new in 0.12.0).** Set `fallback: 'content'` (any kit or engine layout as a string literal) on a brand code layout's contract so decks using it can still render when switched to another brand (with a `brand-layout-fallback` warning, without running the original brand's contract). Set `role` (`'cover'`, `'section'`, `'content'` or `'closing'`) and optional `defaultChrome: false` so role-scoped [page chrome](/reference/brand-schema/#chrome) behaves as expected.
 - **Budgets** count words, bullets and lines of code, so they hold in every brand. Lint's `content-budget` checks them on the rendered slide. State a budget the layout fits in the brands you use.
 - **Limit cases** in `limits.ts` are slides at the edge of the contract. A case has a kebab-case `name`, unique in the file and never `example`, the `frontmatter` at its limits, `filled`, the named slots to fill besides `body`, and optionally `body: false` and `bodyMdx`. `deckster layouts check` adds the longest title and eyebrow and fills the body to its budget, as a paragraph and, when the body takes bullets, as a list. A body that takes no text needs `bodyMdx`. Without `limits.ts` only the `example` is checked.
 - **PowerPoint.** `pptx.type` is the PowerPoint layout kind: `title`, `section`, `content`, `two-content`, `title-only` or `blank`. Each placeholder takes `from: { slot }`, `from: { selector }` or `from: { field }`. Text no placeholder covers still exports as native text boxes, and a layout with no mapping exports that way entirely. Check the result with `deckster export <deck> --pptx --dry-run`; see [PowerPoint](/export-and-publish/powerpoint/).
