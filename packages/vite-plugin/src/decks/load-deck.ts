@@ -12,7 +12,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { checkShownSlides } from '#decks/check-shown-slides.ts';
-import { displayPath, SLIDES_DIR, type DeckLocation } from '#decks/deck-paths.ts';
+import { fileRef, SLIDES_DIR, type DeckLocation } from '#decks/deck-paths.ts';
 import { resolveSlideOrder, type SlideFile } from '#decks/resolve-slides.ts';
 import { invalidSlideList, unreadableFile, type DeckBuildError, type FileRef } from '#errors.ts';
 import { decodeFields, describeValue } from '#validation/decode-fields.ts';
@@ -93,11 +93,8 @@ export const loadDeck = Effect.fn('loadDeck')(function* (
   workspaceRoot: string,
   location: DeckLocation,
 ): Effect.fn.Return<LoadedDeck, DeckBuildError, FileSystem.FileSystem> {
-  const ref = {
-    file: location.configFile,
-    displayPath: displayPath(workspaceRoot, location.configFile),
-  };
-  const config = yield* loadDeckConfig(workspaceRoot, location, ref);
+  const config = yield* loadDeckConfig(workspaceRoot, location);
+  const ref = fileRef(workspaceRoot, location.configFile);
   const fileNames = yield* listSlideFiles(location, ref);
   const order = resolveSlideOrder(config.slides, fileNames);
   if (order.problems.length > 0) {
@@ -114,17 +111,17 @@ export const loadDeck = Effect.fn('loadDeck')(function* (
 });
 
 /**
- * Imports `deck.config.ts` and validates its default export.
+ * Imports `deck.config.ts` and validates its default export without reading the deck's slides.
  *
  * @param workspaceRoot - The absolute workspace root.
  * @param location - The deck.
- * @param ref - The config file.
+ * @throws DeckBuildError in the error channel when the config cannot be read or validated.
  */
-const loadDeckConfig = Effect.fn('loadDeckConfig')(function* (
+export const loadDeckConfig = Effect.fn('loadDeckConfig')(function* (
   workspaceRoot: string,
   location: DeckLocation,
-  ref: FileRef,
 ): Effect.fn.Return<DeckConfig, DeckBuildError, FileSystem.FileSystem> {
+  const ref = fileRef(workspaceRoot, location.configFile);
   const exported = yield* importConfig(workspaceRoot, location, ref);
   if (!Predicate.isObject(exported)) {
     return yield* unreadableFile(ref, WHAT, {

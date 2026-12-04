@@ -1,5 +1,7 @@
 import path from 'node:path';
 
+import type { FileRef } from '#errors.ts';
+
 /**
  * The folder under the workspace root that holds one folder per deck.
  */
@@ -64,4 +66,14 @@ export function deckLocation(workspaceRoot: string, id: string): DeckLocation {
  */
 export function displayPath(workspaceRoot: string, file: string): string {
   return path.relative(workspaceRoot, file).split(path.sep).join('/');
+}
+
+/**
+ * Identifies a file on disk and in build errors.
+ *
+ * @param workspaceRoot - The absolute workspace root.
+ * @param file - The absolute file path.
+ */
+export function fileRef(workspaceRoot: string, file: string): FileRef {
+  return { file, displayPath: displayPath(workspaceRoot, file) };
 }
