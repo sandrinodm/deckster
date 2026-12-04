@@ -159,13 +159,62 @@ export function layoutArtCount(
   brand: BrandTokens,
   mode: ExportMode | undefined,
 ): number {
-  const own = slides.filter(
-    (other) =>
-      other.scene.layout === slide.scene.layout &&
-      other.scene.surface === slide.scene.surface &&
-      other.scene.role === slide.scene.role,
+  const own = slides.filter((other) => partKey(other) === partKey(slide));
+  return artCountFrom(slide, layoutSource(own, brand, mode));
+}
+
+/**
+ * How many of each slide's elements are art its layout part draws for it, as {@link layoutArtCount}
+ * gives one, in the order of `slides`. Each layout part's source is worked out once for all of its
+ * slides, where calling {@link layoutArtCount} for every slide works it out again for each one,
+ * which grows with the cube of a part's slide count.
+ *
+ * @param slides - Every slide of the export, in order.
+ * @param brand - The brand.
+ * @param mode - The export mode.
+ * @returns One count per slide.
+ */
+export function layoutArtCounts(
+  slides: readonly PptxSlideInput[],
+  brand: BrandTokens,
+  mode: ExportMode | undefined,
+): number[] {
+  const keyed = slides.map((slide) => ({ slide, key: partKey(slide) }));
+  const parts = new Map<string, PptxSlideInput[]>();
+  for (const { slide, key } of keyed) {
+    const own = parts.get(key);
+    if (own === undefined) {
+      parts.set(key, [slide]);
+    } else {
+      own.push(slide);
+    }
+  }
+
+  const sources = new Map(
+    [...parts].map(([key, own]) => [key, layoutSource(own, brand, mode)] as const),
   );
-  const source = layoutSource(own, brand, mode);
+  return keyed.map(({ slide, key }) => {
+    const source = sources.get(key);
+    return source === undefined ? 0 : artCountFrom(slide, source);
+  });
+}
+
+/**
+ * The layout part a slide is on: its layout, surface and role.
+ *
+ * @param slide - The slide.
+ */
+function partKey(slide: PptxSlideInput): string {
+  return JSON.stringify([slide.scene.layout, slide.scene.surface, slide.scene.role ?? null]);
+}
+
+/**
+ * How many of a slide's elements are art its layout part draws for it, given the part's source.
+ *
+ * @param slide - The slide.
+ * @param source - What the slide's layout part draws.
+ */
+function artCountFrom(slide: PptxSlideInput, source: LayoutSource): number {
   return showsLayoutArt(slide, source) ? (source.art?.items.length ?? 0) : 0;
 }
 

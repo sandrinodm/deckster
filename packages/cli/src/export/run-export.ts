@@ -1,12 +1,15 @@
+import type { BrandTokens } from '@deckster/brand';
 import type { AnyLayoutContract } from '@deckster/engine/layout';
 import type { FileSystem, Scope } from 'effect';
 
 import {
   dryRunReport,
-  layoutArtCount,
+  layoutArtCounts,
   systemFontsStyle,
   type AssembledPdf,
   type DryRunReport,
+  type ExportMode,
+  type PlannedSlide,
   type PptxResult,
 } from '@deckster/export';
 import { deckCatalog, findDeck } from '@deckster/vite-plugin';
@@ -218,19 +221,7 @@ const exportFromPage = Effect.fn('exportFromPage')(function* (
       ? null
       : dryRunReport(
           options.mode,
-          capture.captured.map((entry) => ({
-            number: entry.target.slide.index + 1,
-            id: entry.target.slide.id,
-            layout: entry.target.slide.layout,
-            step: entry.target.stepLabel,
-            plan: entry.input.plan,
-            layoutArt: layoutArtCount(
-              entry.input,
-              capture.captured.map((other) => other.input),
-              opened.brand.tokens,
-              options.mode,
-            ),
-          })),
+          dryRunEntries(capture.captured, opened.brand.tokens, options.mode),
         );
   if (options.dryRun || capture === null || !wantsPptx) {
     const pdf: AssembledPdf | null = wantsPdf
@@ -341,6 +332,34 @@ const captureForExport = Effect.fn('captureForExport')(function* (
     wants.wantsPptx && options.verify,
   );
 });
+
+/**
+ * The dry-run report's view of each captured target. Layout art is counted for all targets at once,
+ * so each layout part's shared art is worked out a single time.
+ *
+ * @param captured - The captured targets, in order.
+ * @param brand - The brand's tokens.
+ * @param mode - The export mode.
+ */
+function dryRunEntries(
+  captured: PptxCapture['captured'],
+  brand: BrandTokens,
+  mode: ExportMode,
+): PlannedSlide[] {
+  const layoutArt = layoutArtCounts(
+    captured.map((entry) => entry.input),
+    brand,
+    mode,
+  );
+  return captured.map((entry, index) => ({
+    number: entry.target.slide.index + 1,
+    id: entry.target.slide.id,
+    layout: entry.target.slide.layout,
+    step: entry.target.stepLabel,
+    plan: entry.input.plan,
+    layoutArt: layoutArt[index] ?? 0,
+  }));
+}
 
 /**
  * The font files the verification renderers install: one per cut instance, named by its family.
