@@ -7,7 +7,6 @@ import { chooseInteractiveDeck } from '#chooser/deck-choice.ts';
 import { EXIT_OK, type Command } from '#command.ts';
 import { parseCommandArgs, readBrandName, readPort } from '#parse-command-args.ts';
 import { registerDevServer } from '#server/dev-registry.ts';
-import { startDevServer } from '#server/dev-server.ts';
 import { awaitShutdown, bindQuitKey, requestShutdown } from '#server/shutdown.ts';
 import { Workspace } from '#workspace.ts';
 
@@ -57,6 +56,7 @@ export const run: Command['run'] = Effect.fn('deck.dev')(function* (argv) {
       ...options,
       open: Effect.fn('deck.dev.openSelection')(function* (id, chooser) {
         yield* loadDeck(workspaceRoot, yield* findDeck(workspaceRoot, id));
+        const { startDevServer } = yield* Effect.promise(() => import('#server/dev-server.ts'));
         const selected = yield* startDevServer({ ...options, deck: id, chooser, port: 0 });
         return {
           url: selected.url,
@@ -68,6 +68,7 @@ export const run: Command['run'] = Effect.fn('deck.dev')(function* (argv) {
     yield* bindQuitKey;
     yield* Console.log(`  Deck chooser: ${url}`);
   } else {
+    const { startDevServer } = yield* Effect.promise(() => import('#server/dev-server.ts'));
     const { server, url } = yield* startDevServer({ ...options, deck });
     yield* registerDevServer(workspaceRoot, { url, deck });
     // Vite's default q exits before the command's scoped cleanup runs.

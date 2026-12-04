@@ -6,8 +6,6 @@ import { build } from 'vite';
 import type { CommandError, CommandServices } from '#command.ts';
 
 import { ViteError } from '#cli-error.ts';
-import { defaultExportOptions } from '#export/export-options.ts';
-import { runExport } from '#export/run-export.ts';
 
 /**
  * Builds one deck to `decks/<deck>/dist`, and with `withExports` also exports its PDF and PPTX
@@ -28,6 +26,10 @@ export const buildDeck = Effect.fn('buildDeck')(function* (
     catch: (cause) => new ViteError({ cause }),
   });
   if (withExports) {
+    const { defaultExportOptions } = yield* Effect.promise(
+      () => import('#export/export-options.ts'),
+    );
+    const { runExport } = yield* Effect.promise(() => import('#export/run-export.ts'));
     yield* runExport({ ...defaultExportOptions(deck.id), out: path.join(deck.dir, 'dist') });
   }
 });
