@@ -32,6 +32,25 @@ const HIDDEN_TSX =
   'export const frontmatter = { hidden: true };\nexport default function A() { return null; }\n';
 
 layer(NodeFileSystem.layer)('checkShownSlides', (it) => {
+  it.effect('reads only the first slide when it is shown', () =>
+    Effect.gen(function* () {
+      const reads: string[] = [];
+      yield* checkDeck({ 'first.mdx': '# Shown\n', 'backup.tsx': HIDDEN_TSX }).pipe(
+        Effect.updateService(FileSystem.FileSystem, (fs) => ({
+          ...fs,
+          readFileString: (file, encoding) => {
+            if (path.basename(path.dirname(file)) === 'slides') {
+              reads.push(path.basename(file));
+            }
+
+            return fs.readFileString(file, encoding);
+          },
+        })),
+      );
+      expect(reads).toEqual(['first.mdx']);
+    }),
+  );
+
   it.effect('accepts a deck with one shown slide among hidden ones', () =>
     Effect.gen(function* () {
       yield* checkDeck({ 'a.mdx': HIDDEN_MDX, 'b.mdx': '# Shown\n', 'c.tsx': HIDDEN_TSX });
