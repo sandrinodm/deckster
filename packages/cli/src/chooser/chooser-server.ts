@@ -1,6 +1,6 @@
 import { isSafeName } from '@deckster/brand';
 import { hostnameOf, originRefusal, requestUrl } from '@deckster/comments/dev-session';
-import { discoverDecks, loadDeck, type DeckLocation } from '@deckster/vite-plugin';
+import { discoverDecks, loadDeckConfig, type DeckLocation } from '@deckster/vite-plugin';
 import { Effect, FileSystem, type Scope } from 'effect';
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -10,7 +10,7 @@ import type { DeckBrowser } from '#browser/deck-browser.ts';
 import type { DeckServer } from '#server/deck-server.ts';
 
 import { CHOOSER_PATH } from '#chooser/chooser-link.ts';
-import { renderChooser } from '#chooser/chooser-page.ts';
+import { renderChooser, type ChooserCard } from '#chooser/chooser-page.ts';
 import { HTTP_CONFLICT, HTTP_START_FAILED, SELECTION_HEADER } from '#chooser/chooser-protocol.ts';
 import {
   makeChooserSelection,
@@ -142,6 +142,23 @@ type ChooserOptions<R> = {
 };
 
 /**
+ * Reads the card title from the config, falling back to the folder name when it cannot be read.
+ *
+ * @param workspaceRoot - The absolute workspace root.
+ * @param deck - The discovered deck.
+ */
+export const readChooserCard = Effect.fn('readChooserCard')(function* (
+  workspaceRoot: string,
+  deck: DeckLocation,
+): Effect.fn.Return<ChooserCard, never, FileSystem.FileSystem> {
+  const title = yield* loadDeckConfig(workspaceRoot, deck).pipe(
+    Effect.map((config) => config.title),
+    Effect.orElseSucceed(() => deck.id),
+  );
+  return { id: deck.id, title };
+});
+
+/**
  * Serves a stable launcher URL and opens each selected deck in a separate scope. Other devices can
  * view the current deck with `host`, while only the local chooser can select or close it. Fails if
  * the listener cannot bind.
@@ -253,10 +270,7 @@ export const startDeckChooser = Effect.fn('startDeckChooser')(function* <R>(
 
       const decks = operator ? yield* discoverDecks(options.workspaceRoot) : [];
       const cards = yield* Effect.forEach(decks.filter(safeDeck), (deck) =>
-        loadDeck(options.workspaceRoot, deck).pipe(
-          Effect.map((loaded) => ({ id: deck.id, title: loaded.config.title })),
-          Effect.orElseSucceed(() => ({ id: deck.id, title: deck.id })),
-        ),
+        readChooserCard(options.workspaceRoot, deck),
       );
       const nonce = randomUUID();
       const active = selection.current();

@@ -3,7 +3,7 @@ export { deckBrandName } from '#brand/deck-brand-name.ts';
 export { DECK_CONFIG_FILE, DECKS_DIR, SLIDES_DIR, type DeckLocation } from '#decks/deck-paths.ts';
 export { discoverDecks, findDeck } from '#decks/discover-decks.ts';
 export { appendSlideId, reorderSlideIds, slideListProblem } from '#decks/slide-list-edit.ts';
-export { loadDeck, type LoadedDeck, type LoadedSlide } from '#decks/load-deck.ts';
+export { loadDeck, loadDeckConfig, type LoadedDeck, type LoadedSlide } from '#decks/load-deck.ts';
 export { reorderDeck } from '#decks/reorder-deck.ts';
 export { DeckBuildError, type Problem } from '#errors.ts';
 export { layoutChromeDefault, slideHintsFor, slideSchemaFor } from '#layouts/check-contract.ts';

@@ -1,5 +1,5 @@
 import { DEFAULT_BRAND } from '@deckster/brand';
-import { loadDeck, type DeckLocation } from '@deckster/vite-plugin';
+import { loadDeckConfig, type DeckLocation } from '@deckster/vite-plugin';
 import { Effect, FileSystem, Semaphore } from 'effect';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -72,8 +72,8 @@ export const makeCoverPreviews = Effect.fn('makeCoverPreviews')(function* (
    */
   function readCover(location: DeckLocation) {
     return Effect.gen(function* () {
-      const deck = yield* loadDeck(options.workspaceRoot, location);
-      const brand = options.brand ?? deck.config.brand ?? DEFAULT_BRAND;
+      const config = yield* loadDeckConfig(options.workspaceRoot, location);
+      const brand = options.brand ?? config.brand ?? DEFAULT_BRAND;
       const stamp = fingerprint(options.workspaceRoot, location, brand);
       const folder = path.join(options.workspaceRoot, '.deck', 'chooser', 'previews', location.id);
 

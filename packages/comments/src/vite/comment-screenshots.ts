@@ -1,8 +1,9 @@
+import type { Browser, Page } from 'playwright';
+
 import { guardedWrite, playwrightInstallCommand } from '@deckster/brand/node';
 import { Context, Effect, FileSystem, Layer, Scope, Semaphore } from 'effect';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright';
 
 import type { Comment, Rect } from '#model/comment-schema.ts';
 
@@ -199,7 +200,10 @@ export function screenshotClip(comment: Pick<Comment, 'box' | 'region'>): Rect {
  */
 function launchBrowser(): Effect.Effect<Browser, FeedbackError> {
   return Effect.tryPromise({
-    try: () => chromium.launch(),
+    try: async () => {
+      const { chromium } = await import('playwright');
+      return chromium.launch();
+    },
     catch: (cause) =>
       feedbackError(
         'io',
